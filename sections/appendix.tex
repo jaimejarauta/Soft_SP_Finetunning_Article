@@ -1,0 +1,69 @@
+\newpage
+
+\section{Full Per-Seed Results}
+\label{app:per_seed}
+
+Per-seed validation BERTScore-F1 for the two sweeps whose aggregated values
+appear in \S\ref{sec:experiments}. The attention sweep is omitted here: its
+scalar metrics are not the primary signal (the attention profiles in
+\S\ref{sec:exp_attention} are), and its grid (3 models $\times$ 3 datasets
+$\times$ 2 seeds) is small enough to read directly from the main-text plots.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
+  BERTScore-F1 per seed.}
+  \label{tab:main_per_seed}
+  \small
+  \begin{tabular}{llcccc}
+    \toprule
+    Model & Dataset & Seed 0 & Seed 1 & Seed 2 & Mean (std) \\
+    \midrule
+    \multirow{6}{*}{Qwen3-0.6B}
+      & SST-2     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & MNLI      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & SQuAD     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & TriviaQA  & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & GSM8K     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & XSum      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \midrule
+    \multirow{6}{*}{Qwen3-4B}
+      & SST-2     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & MNLI      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & SQuAD     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & TriviaQA  & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & GSM8K     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & XSum      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \midrule
+    \multirow{6}{*}{Qwen3-8B}
+      & SST-2     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & MNLI      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & SQuAD     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & TriviaQA  & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & GSM8K     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+      & XSum      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Init-mode ablation (\texttt{final\_sweep\_init\_ablation.yaml})
+  on Qwen3-4B: validation BERTScore-F1 per seed.}
+  \label{tab:init_per_seed}
+  \small
+  \begin{tabular}{llcccc}
+    \toprule
+    Init mode & Dataset & Seed 0 & Seed 1 & Seed 2 & Mean (std) \\
+    \midrule
+    \texttt{cluster\_answer} & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{cluster\_answer} & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{text}            & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{text}            & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{random\_vocab}   & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{random\_vocab}   & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{task\_text}      & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{task\_text}      & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

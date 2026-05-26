@@ -124,25 +124,6 @@ their training domain;
 (classification, extractive QA, open-domain QA, generative, numeric);}
 }
 
-\begin{figure}[H]
-  \centering
-  \textcolor{red}{[INSERT TRANSFER MATRIX HEATMAP HERE]}
-  \caption{Cross-dataset $\Delta$BERTScore-F1 for Qwen3-4B. Rows: source
-  dataset (training); columns: target dataset (evaluation). Diagonal
-  entries reproduce Table~\ref{tab:main_indomain}.}
-  \label{fig:transfer_matrix}
-\end{figure}
-
-\paragraph{Scaling with model size.}
-\textcolor{red}{INSERT PARAGRAPH DESCRIBING HOW IN-DOMAIN $\Delta$ AND
-TRANSFER QUALITY CHANGE FROM 0.6B $\to$ 4B $\to$ 8B,
-AND WHETHER THE SOFT PROMPT NARROWS OR WIDENS THE GAP RELATIVE TO
-THE NO-SP BASELINE.}
-
-\paragraph{Seed stability.}
-\textcolor{red}{INSERT PARAGRAPH ON SEED VARIANCE:
-BERTSCORE ACROSS THE 3 SEEDS, DATASETS WHERE SEED VARIANCE IS LARGEST.}
-
 % ── 13. CROSS-DATASET TRANSFER MATRIX (placeholder) ──────────────────────────
 % Placement: Experiments § main results (referenced as fig:transfer_matrix)
 % Shows: 6x6 heatmap of Δ BERTScore-F1 from train dataset → eval dataset.
@@ -202,6 +183,18 @@ BERTSCORE ACROSS THE 3 SEEDS, DATASETS WHERE SEED VARIANCE IS LARGEST.}
            and the no-SP baseline.}
   \label{fig:transfer_matrix}
 \end{figure}
+
+\paragraph{Scaling with model size.}
+\textcolor{red}{INSERT PARAGRAPH DESCRIBING HOW IN-DOMAIN $\Delta$ AND
+TRANSFER QUALITY CHANGE FROM 0.6B $\to$ 4B $\to$ 8B,
+AND WHETHER THE SOFT PROMPT NARROWS OR WIDENS THE GAP RELATIVE TO
+THE NO-SP BASELINE.}
+
+\paragraph{Seed stability.}
+\textcolor{red}{INSERT PARAGRAPH ON SEED VARIANCE:
+BERTSCORE ACROSS THE 3 SEEDS, DATASETS WHERE SEED VARIANCE IS LARGEST.}
+
+
 
 \subsection{Initialisation Ablation}
 \label{sec:exp_init}
@@ -405,9 +398,7 @@ AND (v) THE LIMITATIONS THIS LEAVES FOR \S\ref{sec:discussion}.}
            (\textcolor{red}{insert model + dataset}).
            Left axis: continuous-prompt and snapped-prompt BERTScore-F1 across
            validation checkpoints. Right axis: L2 drift of $\mathbf{E}_t$ from
-           initialisation. The vertical gap between the two BERTScore curves is
-           $\Delta_\text{snap}$; the rising drift curve indicates the optimiser is
-           moving off the token manifold. All traces are placeholder until the
-           final sweeps complete.}
+           initialisation. The rising drift curve indicates the optimiser is
+           moving off the token manifold.}
   \label{fig:training_dynamics}
 \end{figure}

@@ -19,6 +19,7 @@
 \usepackage{bm}
 \usepackage{makecell}
 \usepackage{float}
+\usepackage{multirow}
 
 
 
@@ -71,16 +72,26 @@
 
 \input{sections/intro}
 
+\input{sections/notation}
+
 \input{sections/method}
 
 \input{sections/experiments}
 
 \input{sections/related}
 
+\input{sections/limitations}
+
 \input{sections/conclusion}
+
+\input{sections/reproducibility}
 
 % ============================================================
 \bibliographystyle{plainnat}
 \bibliography{references}
+
+% ---- Appendix ----
+\appendix
+\input{sections/appendix}
 
 \end{document}

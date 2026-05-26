@@ -4,7 +4,7 @@ The system prompt is one of the primary mechanisms for steering and improving an
 Automated system prompt optimization techniques are split into \emph{discrete search} of the token
 vocabulary \citep{deng2022rlprompt,pryzant2023automatic} and \emph{continuous
 optimization} in the embedding space \citep{lester2021power,li2021prefix}.
-\citet{divis2026gradient} formalize the continuous path for a Qwen-3-style chat
+\citet{divis2025revisiting} formalize the continuous path for a Qwen-3-style chat
 decoder, tracking the gradient flow from the output cross-entropy loss back to the
 system-prompt embedding layer.
 We extend that framework along four methodological axes---the choice of validation metric, semantic weighting of the training loss, the quantification of the soft-to-discrete gap during training, and the role of soft-prompt positions in attention---and complement them with two empirical contributions: an ablation of soft-prompt initializations and a cross-dataset transfer study across three model scales.
@@ -18,7 +18,7 @@ generation-quality monitor.
 \paragraph{Snap validation.}
 Soft embeddings are continuous and lack a direct correspondence to any token sequence from the LLM's vocabulary.
 The gap between the optimized continuous prompt and its nearest-token approximation
-\citep{wen2023hard,divis2026gradient} is rarely tracked.
+\citep{wen2023hard,divis2025revisiting} is rarely tracked.
 At every checkpoint, we project each soft embedding to its nearest
 vocabulary token and evaluate the resulting discrete prompt
 alongside the continuous one.
