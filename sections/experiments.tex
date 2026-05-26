@@ -1,0 +1,413 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+
+\paragraph{Models.}
+We train soft prompts on three sizes of the Qwen3 family
+\citep{qwen3}: \texttt{Qwen3-0.6B}, \texttt{Qwen3-4B}, and \texttt{Qwen3-8B}.
+All weights remain frozen; only the soft-prompt matrix
+$\E \in \R^{L \times d}$ is updated.
+
+\paragraph{Benchmarks.}
+Six datasets cover four answer-format regimes:
+binary/3-way classification (SST-2, MNLI),
+extractive QA (SQuAD), open-domain factual QA (TriviaQA),
+abstractive summarisation (XSum), and numeric reasoning (GSM8K).
+SQuAD and TriviaQA are scored against all gold references for
+EM/F1/BLEU/ROUGE; BERTScore is computed against the primary reference.
+
+\paragraph{Training configuration.}
+Unless stated otherwise, every run uses the configuration
+locked in \texttt{configs/final\_sweep\_main.yaml}:
+soft-prompt length $L{=}16$, learning rate $\eta{=}10^{-3}$,
+\texttt{cluster\_answer} initialisation, $\lambda{=}0$ (no semantic loss),
+at most $150$ optimisation iterations with $50$ training batches per
+iteration, validation every $25$ iterations on $100$ held-out samples,
+and BERTScore-F1 early stopping with patience~$3$ and
+minimum improvement~$10^{-3}$. Each configuration is repeated with
+$3$ random seeds ($0, 1, 2$).
+
+\paragraph{Hardware and runtime.}
+\textcolor{red}{INSERT PARAGRAPH ABOUT GPU / WALLCLOCK / TOTAL COMPUTE BUDGET.}
+
+\paragraph{Sweep overview.}
+We run three orthogonal sweeps, each pinned to the configuration above
+except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
+
+\begin{table}[H]
+  \centering
+  \caption{Overview of the three final sweeps. All sweeps share the
+  reference configuration of \S\ref{sec:exp_setup}; columns list only the
+  axes that vary.}
+  \label{tab:sweep_overview}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Sweep & Models & Datasets & Init modes & Seeds \\
+    \midrule
+    Main (\S\ref{sec:exp_main})
+      & 0.6B, 4B, 8B
+      & \makecell[l]{SST-2, MNLI, SQuAD, \\ TriviaQA, GSM8K, XSum}
+      & \texttt{cluster\_answer}
+      & 0, 1, 2 \\
+    \addlinespace
+    Init ablation (\S\ref{sec:exp_init})
+      & 4B
+      & SQuAD, GSM8K
+      & 4 modes
+      & 0, 1, 2 \\
+    \addlinespace
+    Attention (\S\ref{sec:exp_attention})
+      & 0.6B, 4B, 8B
+      & SST-2, SQuAD, GSM8K
+      & \texttt{cluster\_answer}
+      & 0, 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+
+
+\subsection{Main Results: Cross-Dataset Transfer}
+\label{sec:exp_main}
+
+The main sweep (\texttt{final\_sweep\_main.yaml}, $3{\times}6{\times}3 = 54$ runs)
+trains a soft prompt on each (model, dataset) pair, then evaluates the
+trained prompt on the validation split of every benchmark in our suite.
+The primary metric is in-domain validation BERTScore-F1;
+the cross-evaluation provides the transfer matrix discussed below.
+
+\paragraph{In-domain performance.}
+Table~\ref{tab:main_indomain} reports the per-(model, dataset) gain over
+the no-soft-prompt baseline, averaged over seeds.
+\textcolor{red}{INSERT PARAGRAPH SUMMARISING THE IN-DOMAIN GAINS, WHICH
+DATASETS SEE THE LARGEST IMPROVEMENT, AND WHETHER GAINS SCALE WITH
+MODEL SIZE.}
+
+\begin{table}[H]
+  \centering
+  \caption{In-domain BERTScore-F1 after soft-prompt training,
+  $\Delta$ vs.\ the no-SP baseline (mean over $3$ seeds, std in parentheses).}
+  \label{tab:main_indomain}
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSum \\
+    \midrule
+    Qwen3-0.6B
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    Qwen3-4B
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    Qwen3-8B
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Cross-dataset transfer.}
+For each trained prompt we measure $\Delta$BERTScore-F1 on every other
+benchmark, creating the $6{\times}6$ transfer matrix in
+Figure~\ref{fig:transfer_matrix} (4B model shown; 0.6B and 8B in
+Appendix~\textcolor{red}{X}).
+\textcolor{red}{\textcolor{red}{INSERT PARAGRAPH ANSWERING:
+(i) which source datasets transfer broadly and which collapse off
+their training domain;
+(ii) whether the transfer matrix clusters along the answer-format
+(classification, extractive QA, open-domain QA, generative, numeric);}
+}
+
+\begin{figure}[H]
+  \centering
+  \textcolor{red}{[INSERT TRANSFER MATRIX HEATMAP HERE]}
+  \caption{Cross-dataset $\Delta$BERTScore-F1 for Qwen3-4B. Rows: source
+  dataset (training); columns: target dataset (evaluation). Diagonal
+  entries reproduce Table~\ref{tab:main_indomain}.}
+  \label{fig:transfer_matrix}
+\end{figure}
+
+\paragraph{Scaling with model size.}
+\textcolor{red}{INSERT PARAGRAPH DESCRIBING HOW IN-DOMAIN $\Delta$ AND
+TRANSFER QUALITY CHANGE FROM 0.6B $\to$ 4B $\to$ 8B,
+AND WHETHER THE SOFT PROMPT NARROWS OR WIDENS THE GAP RELATIVE TO
+THE NO-SP BASELINE.}
+
+\paragraph{Seed stability.}
+\textcolor{red}{INSERT PARAGRAPH ON SEED VARIANCE:
+BERTSCORE ACROSS THE 3 SEEDS, DATASETS WHERE SEED VARIANCE IS LARGEST.}
+
+% ── 13. CROSS-DATASET TRANSFER MATRIX (placeholder) ──────────────────────────
+% Placement: Experiments § main results (referenced as fig:transfer_matrix)
+% Shows: 6x6 heatmap of Δ BERTScore-F1 from train dataset → eval dataset.
+% Cells filled with red X% placeholders; structure ready for paste-in numbers.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      cell/.style={draw=gray!50, minimum width=1.5cm, minimum height=0.85cm,
+                   text centered, font=\footnotesize\sffamily, thick, inner sep=0pt},
+      lbl/.style={font=\footnotesize\sffamily\bfseries, color=gray!70!black},
+  ]
+
+  % Column headers (eval dataset)
+  \node[lbl] at (0.0, 3.6) {SST-2};
+  \node[lbl] at (1.5, 3.6) {MNLI};
+  \node[lbl] at (3.0, 3.6) {SQuAD};
+  \node[lbl] at (4.5, 3.6) {TriviaQA};
+  \node[lbl] at (6.0, 3.6) {GSM8K};
+  \node[lbl] at (7.5, 3.6) {XSum};
+  \node[lbl, anchor=south] at (3.75, 4.1) {Evaluated on $\rightarrow$};
+
+  % Row headers (train dataset)
+  \node[lbl, anchor=east] at (-0.85, 3.0) {SST-2};
+  \node[lbl, anchor=east] at (-0.85, 2.15) {MNLI};
+  \node[lbl, anchor=east] at (-0.85, 1.30) {SQuAD};
+  \node[lbl, anchor=east] at (-0.85, 0.45) {TriviaQA};
+  \node[lbl, anchor=east] at (-0.85, -0.40) {GSM8K};
+  \node[lbl, anchor=east] at (-0.85, -1.25) {XSum};
+  \node[lbl, rotate=90, anchor=south] at (-2.65, 0.85) {Trained on $\downarrow$};
+
+  % 6x6 grid of placeholder cells with diagonal highlighted
+  \foreach \row in {0,1,2,3,4,5}{
+    \foreach \col in {0,1,2,3,4,5}{
+      \pgfmathsetmacro{\xc}{\col*1.5}
+      \pgfmathsetmacro{\yc}{3.0 - \row*0.85}
+      \pgfmathparse{ifthenelse(\row==\col, "yellow!25", "white")}
+      \edef\fillc{\pgfmathresult}
+      \node[cell, fill=\fillc] at (\xc, \yc) {\textcolor{red}{X\%}};
+    }
+  }
+
+  % Legend strip below
+  \begin{scope}[yshift=-2.4cm, xshift=2.5cm]
+    \node[lbl, anchor=east] at (-0.5, 0) {$\Delta$BERTScore-F1:};
+    \shade[left color=red!50, right color=green!50]
+        (-0.3, -0.15) rectangle (4.5, 0.15);
+    \draw[gray!50] (-0.3, -0.15) rectangle (4.5, 0.15);
+    \node[font=\scriptsize\sffamily, anchor=north] at (-0.3, -0.18) {$-$};
+    \node[font=\scriptsize\sffamily, anchor=north] at (2.1, -0.18) {0};
+    \node[font=\scriptsize\sffamily, anchor=north] at (4.5, -0.18) {$+$};
+  \end{scope}
+
+  \end{tikzpicture}
+  \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over 3 seeds).
+           Each cell reports $\Delta$BERTScore-F1 between the trained soft prompt
+           and the no-SP baseline.}
+  \label{fig:transfer_matrix}
+\end{figure}
+
+\subsection{Initialisation Ablation}
+\label{sec:exp_init}
+
+The ablation sweep (\texttt{final\_sweep\_init\_ablation.yaml},
+$1{\times}2{\times}4{\times}3 = 24$ runs) fixes Qwen3-4B and compares the
+default \texttt{cluster\_answer} initialisation against three
+alternatives: \texttt{text} (natural-language baseline),
+\texttt{random\_vocab} (noise baseline), and \texttt{task\_text}
+(strong text baseline). SQuAD covers the broad-QA regime;
+GSM8K covers the narrow-numeric regime.
+Cross-dataset evaluation is disabled here; the question is purely which
+init wins on the source task.
+
+\begin{table}[H]
+  \centering
+  \caption{Init-mode ablation on Qwen3-4B. In-domain BERTScore-F1 at
+  early-stop / max iter (mean $\pm$ std over $3$ seeds).}
+  \label{tab:init_ablation}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Init mode & SQuAD & GSM8K \\
+    \midrule
+    \texttt{cluster\_answer} (default)
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \texttt{text}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \texttt{random\_vocab}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \texttt{task\_text}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Discussion.}
+\textcolor{red}{INSERT PARAGRAPH COMPARING THE FOUR INIT MODES, WHETHER
+THE CHOSEN DEFAULT (\texttt{cluster\_answer}) IS DEFENSIBLE, AND HOW
+MUCH SEPARATION EXISTS BETWEEN INFORMED (\texttt{cluster\_answer},
+\texttt{task\_text}) AND UNINFORMED (\texttt{random\_vocab})
+INITIALISATIONS.}
+
+\paragraph{Convergence behaviour.}
+\textcolor{red}{INSERT PARAGRAPH ABOUT WHETHER INFORMED INITS REACH THE
+EARLY-STOPPING CRITERION FASTER (ITERATIONS-TO-BEST), AND HOW EACH
+INIT'S DRIFT-FROM-INIT TRAJECTORY (\texttt{prompt/drift\_from\_init})
+LOOKS OVER TRAINING.}
+
+\subsection{Attention Profiling}
+\label{sec:exp_attention}
+
+The attention sweep (\texttt{final\_sweep\_attention.yaml},
+$3{\times}3{\times}2 = 18$ runs) enables \texttt{log\_attention} (eager
+attention implementation) on 0.6B/4B/8B Qwen3 with three source datasets
+spanning the answer-format regimes (SST-2, SQuAD, GSM8K). Training is
+extended to $250$ iterations and patience to $4$ because the attention
+profile keeps evolving past iter $150$.
+
+\paragraph{Soft-prompt attention share.}
+We track \texttt{attn/sp\_share}: the fraction of attention from
+non-prompt query tokens that lands on the soft prompt, averaged across
+heads and layers.
+Figure~\ref{fig:sp_share}~\textcolor{red}{(insert)}
+plots \texttt{attn/sp\_share} over training iterations,
+broken down by model size and dataset.
+\textcolor{red}{INSERT PARAGRAPH ON WHETHER SP SHARE GROWS OR DECAYS
+OVER TRAINING, WHETHER IT SCALES WITH MODEL SIZE, AND WHETHER IT
+DIFFERS BY ANSWER-FORMAT REGIME.}
+
+\paragraph{Per-position profile and entropy.}
+Figure~\ref{fig:sp_profile}~\textcolor{red}{(insert)}
+shows the per-position attention profile $\bar{\alpha}_i$
+and the Shannon entropy $H(\bar{\bm{\alpha}})$ at convergence.
+\textcolor{red}{INSERT PARAGRAPH ABOUT THE OBSERVED CONCENTRATION
+PATTERN (E.G.\ ATTENTION SINK ON POSITION 0 OR EVENLY SPREAD), AND
+WHETHER THE PATTERN IS CONSISTENT ACROSS MODEL SIZES.}
+
+\paragraph{Layer-resolved attention.}
+\textcolor{red}{INSERT PARAGRAPH DESCRIBING WHICH LAYERS DRIVE THE
+ATTENTION SHARE — EARLY, MID, OR LATE — AND WHETHER THE LAYER PROFILE
+EVOLVES DIFFERENTLY ACROSS THE THREE MODEL SIZES.}
+
+\paragraph{Manifold cosine similarity.}
+At each validation step we log \texttt{attn/manifold\_cosine\_sim}, the
+mean cosine similarity between each $\E_i$ and its nearest vocabulary
+embedding.
+\textcolor{red}{INSERT PARAGRAPH ON HOW FAR FROM THE TOKEN MANIFOLD THE
+TRAINED PROMPTS DRIFT, WHETHER LARGER MODELS DRIFT FURTHER, AND HOW
+THIS CORRELATES WITH ATTENTION-SHARE EVOLUTION.}
+
+\subsection{Continuous-to-Discrete Gap (Snap Analysis)}
+\label{sec:exp_snap}
+
+\texttt{snap\_val} is enabled in all three final sweeps, so each
+validation step also evaluates the nearest-token projection of the
+current soft prompt (Eq.~\ref{eq:snap}).
+We report
+$\Delta_\text{snap} = \texttt{val/bert\_score\_f1} - \texttt{snap/bert\_score\_f1}$
+as a measure of how much performance is lost by snapping.
+
+\begin{table}[H]
+  \centering
+  \caption{Snap gap $\Delta_\text{snap}$ at convergence
+  (mean over seeds). Larger values indicate the continuous prompt has
+  drifted further from any single-token approximation.}
+  \label{tab:snap_gap}
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSum \\
+    \midrule
+    Qwen3-0.6B
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    Qwen3-4B
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    Qwen3-8B
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
+      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Qualitative snap prompts.}
+\textcolor{red}{INSERT PARAGRAPH WITH 2--3 EXAMPLES OF SNAPPED PROMPT
+TEXT PER DATASET, COMMENTING ON WHETHER THE NEAREST-TOKEN TEXT IS
+HUMAN-READABLE OR DEGENERATE, AND HOW THIS RELATES TO $\Delta_\text{snap}$.}
+
+\paragraph{Discussion.}
+\textcolor{red}{INSERT PARAGRAPH ON WHETHER THE SNAP GAP CORRELATES WITH
+MANIFOLD COSINE SIMILARITY (\S\ref{sec:exp_attention}) AND WHETHER IT
+SCALES WITH MODEL SIZE OR ANSWER-FORMAT REGIME.}
+
+\subsection{Summary of Findings}
+\label{sec:exp_summary}
+
+\textcolor{red}{INSERT 1--2 PARAGRAPH SYNTHESIS COVERING (i) THE SIZE OF
+IN-DOMAIN GAINS AND THEIR SCALING WITH MODEL SIZE,
+(ii) WHICH SOURCE DATASETS TRANSFER AND WHICH DO NOT,
+(iii) WHETHER CLUSTER-BASED INITIALISATION IS JUSTIFIED OVER
+TEXT/RANDOM BASELINES,
+(iv) THE MECHANISTIC PICTURE FROM ATTENTION + SNAP ANALYSIS,
+AND (v) THE LIMITATIONS THIS LEAVES FOR \S\ref{sec:discussion}.}
+
+
+
+% ── 14. TRAINING DYNAMICS: VAL / SNAP / DRIFT ────────────────────────────────
+% Placement: Experiments § (snap analysis sub-section)
+% Shows: val BERTScore, snap BERTScore, and drift_from_init over iterations,
+%        making the snap gap and embedding drift visible on one plot.
+% All numerical traces are red placeholders for the final-sweep aggregates.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        xlabel={Iteration},
+        ylabel={BERTScore-F1},
+        axis y line*=left,
+        axis x line=bottom,
+        xmin=0, xmax=150,
+        ymin=0.0, ymax=1.0,
+        xtick={0,25,50,75,100,125,150},
+        width=9cm,
+        height=5.5cm,
+        legend style={font=\scriptsize\sffamily, draw=gray!40,
+                      at={(0.98,0.05)}, anchor=south east},
+        label style={font=\footnotesize},
+        tick label style={font=\scriptsize},
+    ]
+      % Placeholder traces — replace with aggregated final-sweep values
+      \addplot[color=green!60!black, ultra thick, dashed]
+          coordinates {(0,0.5) (25,0.5) (50,0.5) (75,0.5) (100,0.5) (125,0.5) (150,0.5)};
+      \addlegendentry{\texttt{val/bert\_score\_f1} \textcolor{red}{(X\%)}}
+
+      \addplot[color=orange!80!black, ultra thick, dashed]
+          coordinates {(0,0.5) (25,0.5) (50,0.5) (75,0.5) (100,0.5) (125,0.5) (150,0.5)};
+      \addlegendentry{\texttt{snap/bert\_score\_f1} \textcolor{red}{(X\%)}}
+    \end{axis}
+    \begin{axis}[
+        axis y line*=right,
+        axis x line=none,
+        xmin=0, xmax=150,
+        ymin=0, ymax=10,
+        ylabel={$\lVert\mathbf{E}_t - \mathbf{E}_0\rVert_2$},
+        ylabel style={font=\footnotesize},
+        tick label style={font=\scriptsize},
+        width=9cm,
+        height=5.5cm,
+        legend style={font=\scriptsize\sffamily, draw=gray!40,
+                      at={(0.02,0.95)}, anchor=north west},
+    ]
+      \addplot[color=red!70!black, ultra thick, dashed]
+          coordinates {(0,0) (25,0) (50,0) (75,0) (100,0) (125,0) (150,0)};
+      \addlegendentry{\texttt{prompt/drift\_from\_init} \textcolor{red}{(X)}}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Training dynamics on a representative (model, dataset) pair
+           (\textcolor{red}{insert model + dataset}).
+           Left axis: continuous-prompt and snapped-prompt BERTScore-F1 across
+           validation checkpoints. Right axis: L2 drift of $\mathbf{E}_t$ from
+           initialisation. The vertical gap between the two BERTScore curves is
+           $\Delta_\text{snap}$; the rising drift curve indicates the optimiser is
+           moving off the token manifold. All traces are placeholder until the
+           final sweeps complete.}
+  \label{fig:training_dynamics}
+\end{figure}
