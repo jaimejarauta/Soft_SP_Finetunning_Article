@@ -1,0 +1,13 @@
+\begin{abstract}
+Creating effective and well-performing system prompts for instruction-tuned LLMs is challenging.
+We present an improvement on a gradient-based method for optimizing \emph{soft system prompts}---learnable
+embedding vectors added to every model input---while keeping all weights frozen.
+We identify the validation metric as the critical design choice: exact match is too strict a surface-form criterion to track semantic quality, and we adopt BERTScore~F1 \citep{zhang2020bertscore} as the early-stopping signal instead.
+We further introduce \emph{snap validation}, projecting the continuous prompt to its
+nearest vocabulary tokens at each checkpoint to quantify the continuous-to-discrete
+gap (\texttt{snap/bert\_gap}).
+Per-position attention analysis reveals a model scale-invariant \emph{attention-sink} effect:
+the leading soft-prompt position consistently absorbs disproportionate attention mass
+across all transformer layers in Qwen3 models of 0.6\,B, 4\,B, and 8\,B parameters.
+Experiments spanning ten benchmarks (SST-2, MNLI, SQuAD, TriviaQA, XSum, GSM8K, RACE, BioASQ, DuoRC, DROP) with cross-dataset evaluation characterize transfer dynamics and scaling properties of soft-prompt optimization.
+\end{abstract}

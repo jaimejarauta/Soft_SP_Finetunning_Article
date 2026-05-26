@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+
+% ---- Packages ----
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage{verbatim}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing,arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{subcaption}
+\usepackage{bm}
+
+\graphicspath{{figures/}}
+
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = blue!60!black,
+  citecolor  = blue!60!black,
+  urlcolor   = blue!60!black,
+}
+
+% ---- Listing style for code / ASCII diagrams ----
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  frameround=tttt,
+  backgroundcolor=\color{gray!8},
+  rulecolor=\color{gray!40},
+}
+
+% ---- Macros ----
+\newcommand{\E}{\mathbf{E}}
+\newcommand{\X}{\mathbf{X}}
+\newcommand{\Y}{\mathbf{Y}}
+\newcommand{\Z}{\mathbf{Z}}
+\newcommand{\W}{\mathbf{W}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cL}{\mathcal{L}}
+
+% ============================================================
+\title{%
+  Soft System Prompt Optimization for Instruction-Tuned Language Models:\\
+  \large Snap Validation, Attention Sink Analysis,\\
+  and Cross-Dataset Transfer
+}
+\author{%
+  Ing. Václav Diviš Ph.D, Ing. Jaime Jarauta\\
+  \small Arrk Engineering GmbH
+}
+\date{2026}
+% ============================================================
+
+\begin{document}
+
+\maketitle
+
+\input{sections/abstract}
+
+\input{sections/intro}
+
+\input{sections/method}
+
+\input{sections/experiments}
+
+\input{sections/related}
+
+\input{sections/conclusion}
+
+% ============================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

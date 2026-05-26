@@ -1,0 +1,173 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Soft Prompt Representation}
+\label{sec:method_repr}
+
+Let $\mathcal{M}$ be a frozen decoder-only language model with embedding dimension $d$
+and vocabulary $\mathcal{V}$.
+A \emph{soft system prompt} of length $L$ is a matrix $\E \in \R^{L \times d}$ in the
+same space as the token embedding table $\W_e \in \R^{|\mathcal{V}| \times d}$,
+registered as the sole trainable \texttt{nn.Parameter}.
+The forward pass concatenates the soft prompt with the question and answer embeddings, creating a "teacher forced" training architecture:
+\begin{equation}
+  \mathbf{H}_0 = [\,\E\,;\,\X_q\,;\,\X_a\,] \in \R^{(L + T_q + T_a) \times d},
+  \label{eq:input}
+\end{equation}
+where $\X_q = \W_e[\mathbf{q}]$, $\X_a = \W_e[\mathbf{a}]$.
+$\E$ is prepended to the question embeddings. No weight of $\mathcal{M}$
+is modified.
+
+\subsection{Training Objective}
+\label{sec:method_train}
+
+Training minimises the teacher-forced cross-entropy loss on answer tokens plus EOS:
+\begin{equation}
+  \cL_{\mathrm{CE}} = -\frac{1}{T_a} \sum_{t=1}^{T_a}
+    \log p_{\mathcal{M}}\!\left(a_t \mid \E, \mathbf{q}, a_{1:t-1}\right).
+  \label{eq:celoss}
+\end{equation}
+Adam \citep{kingma2015adam} with $\eta = 10^{-3}$ updates $\E$ only.
+Validation loss uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is
+BERTScore~F1 \citep{zhang2020bertscore,liu2019roberta} with patience~3 and tolerance
+$10^{-3}$.
+For multi-reference benchmarks (SQuAD, TriviaQA) EM/F1/BLEU/ROUGE use the best-matching gold reference, while BERTScore is computed against the primary reference.
+
+\paragraph{Semantic auxiliary loss (negative result).}
+We tested an auxiliary penalty $\cL_{\mathrm{total}} = \cL_{\mathrm{CE}}\!\cdot\!
+(1 + \lambda \cdot 3(1-s)^3)$, where $s$ is the Sentence-Transformer
+\citep{reimers2019sentence} cosine similarity between a greedy prediction and the
+gold answer.
+The cubic shape (Figure~\ref{fig:penalty_graph}) stays flat near perfect similarity and accelerates sharply when the prediction is far from the reference, concentrating amplification on worst-case examples.
+Preliminary sweeps showed very little BERTScore~F1 improvement over $\lambda{=}0$ while adding
+$\sim$40--50\% wall-clock overhead from the extra generation pass.
+We fix $\lambda = 0$ in all reported runs.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        xlabel={Cosine similarity $\mathrm{sim}$},
+        ylabel={Penalty $= 3(1-\mathrm{sim})^3$},
+        xmin=0, xmax=1.05,
+        ymin=-0.1, ymax=3.2,
+        axis lines=left,
+        grid=both,
+        grid style={dashed, gray!30},
+        samples=100,
+        domain=0:1,
+        width=7cm,
+        height=4.5cm,
+        xtick={0, 0.25, 0.5, 0.75, 1.0},
+        ytick={0, 1, 2, 3},
+        label style={font=\footnotesize},
+        tick label style={font=\scriptsize},
+        xlabel style={at={(axis description cs:0.5,-0.12)}},
+        ylabel style={at={(axis description cs:-0.14,0.5)}},
+    ]
+    \addplot [color=red!70!black, ultra thick] {3*(1-x)^3};
+    \node[circle, fill=black, inner sep=1.2pt] at (axis cs:1,0) {};
+    \node[font=\scriptsize\sffamily, anchor=south west, color=gray]
+        at (axis cs:0.02, 0.05) {$\mathrm{sim}{=}1 \Rightarrow 0$};
+    \node[font=\scriptsize\sffamily, anchor=north west, color=red!70!black]
+        at (axis cs:0.02, 3.15) {$\mathrm{sim}{=}0 \Rightarrow 3$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Shape of the semantic penalty $3(1-\mathrm{sim})^3$.
+           The cubic exponent keeps the curve flat near perfect similarity and
+           accelerates sharply when the prediction is far from the reference.
+           Despite this design the term yielded no meaningful improvement over the
+           CE-only baseline in preliminary sweeps.}
+  \label{fig:penalty_graph}
+\end{figure}
+
+\subsection{Prompt Initialisation}
+\label{sec:method_init}
+
+Six strategies produce $\E^{(0)} \in \R^{L \times d}$:
+\textbf{\texttt{cluster\_answer}} (default; Mini-Batch $K$-Means with $K{=}L$ on up to
+50k answer-token embeddings, one centroid per row);
+\textbf{\texttt{cluster\_question}} (same, over question tokens);
+\textbf{\texttt{topk}} (embeddings of the top-$L$ most frequent training tokens);
+\textbf{\texttt{random\_vocab}} (uniform sample from $\mathcal{V}\setminus\text{special}$);
+\textbf{\texttt{text}} (tokenise \texttt{"You are a helpful assistant."}, tile to length $L$);
+\textbf{\texttt{task\_text}} (tile a task-specific keyword string, e.g.\
+\texttt{"sentiment positive negative label classify"} for SST-2).
+Only the starting point differs; gradient descent operates identically thereafter.
+
+\subsection{Snap Validation and Attention Profiling}
+\label{sec:method_interp}
+
+\paragraph{Snap validation.}
+At each checkpoint, each row of $\E$ is projected to its nearest non-special token:
+\begin{equation}
+  \hat{v}_i = \operatorname*{arg\,max}_{v \in \mathcal{V}_\text{ns}}
+    \frac{\mathbf{e}_i \cdot \W_e[v]}{\|\mathbf{e}_i\| \,\|\W_e[v]\|},
+  \label{eq:snap}
+\end{equation}
+yielding a human-readable token sequence whose embeddings are substituted for $\E$
+in a parallel evaluation pass.
+Both BERTScore values are logged, along with the gap
+$\Delta_\text{snap} = \texttt{val/bert\_score\_f1} - \texttt{snap/bert\_score\_f1}$,
+which tracks how far the continuous prompt has drifted from the token manifold.
+The pipeline is illustrated in Figure~\ref{fig:val_pipeline}.
+
+\begin{figure}[htbp]
+  \centering
+  \scalebox{0.7}{
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, minimum height=0.55cm,
+                  text centered, font=\scriptsize\sffamily\bfseries, thick, fill=#1},
+      msg/.style={draw, rounded corners=4pt, inner sep=4pt,
+                  font=\scriptsize, thick, fill=#1, align=left},
+      arrow/.style={-{Stealth[length=4pt]}, thick},
+  ]
+  \node[box=gray!15, minimum width=4.0cm] (val) at (0, 3.0)
+      {Validation step};
+  \node[box=green!15, minimum width=3.4cm, text width=3.4cm] (eval_std) at (-2.2, 1.5)
+      {Continuous prompt eval};
+  \node[box=orange!15, minimum width=3.4cm, text width=3.4cm] (eval_snap) at (2.2, 1.5)
+      {Snapped prompt eval};
+  \draw[arrow] (val.south) -- ++(0,-0.3) -| (eval_std.north);
+  \draw[arrow] (val.south) -- ++(0,-0.3) -| (eval_snap.north);
+  \node[msg=green!5, text width=3.2cm] (m_std) at (-2.2, -0.4)
+      {\textbf{\texttt{val/}:}
+       \texttt{bert\_score\_f1} (primary),
+       EM, F1, BLEU, ROUGE-L};
+  \node[msg=orange!5, text width=3.2cm] (m_snap) at (2.2, -0.4)
+      {\textbf{\texttt{snap/}:}
+       \texttt{bert\_score\_f1}, EM, \texttt{bert\_gap} = val $-$ snap};
+  \draw[arrow] (eval_std.south)  -- (m_std.north);
+  \draw[arrow] (eval_snap.south) -- (m_snap.north);
+  \end{tikzpicture}}
+  \caption{Validation pipeline. Each checkpoint evaluates the continuous prompt and
+           its nearest-token projection in parallel; \texttt{snap/bert\_gap}
+           quantifies the continuous-to-discrete performance gap.}
+  \label{fig:val_pipeline}
+\end{figure}
+
+\paragraph{Attention profiling.}
+When \texttt{log\_attention} is enabled, each validation step records the
+full attention tensor across all layers and heads for up to 16 samples.
+For each soft-prompt position $i$ and layer $\ell$,
+\begin{equation}
+  \alpha_i^\ell = \frac{1}{H(T_q + T_a)} \sum_{h=1}^{H}
+    \sum_{t=L}^{L+T_q+T_a-1} A_{h,t,i}^\ell
+  \label{eq:attn_profile}
+\end{equation}
+
+% alpha_i^ell: mean attention into soft-prompt position i at layer l
+% H: number of attention heads
+% T_q: number of question tokens
+% T_a: number of answer tokens
+% L: soft prompt length
+% A_{h,t,i}^ell: attention weight in layer ell, head h, from query token t to key position i
+% sum over h: average across heads
+% sum over t = L..L+T_q+T_a-1: average over all non-prompt query tokens (question+answer)
+% 1/(H(T_q+T_a)): normalization to turn the sum into a mean
+
+\textcolor{red}{CHECK THIS}
+
+gives the mean attention share that non-prompt tokens direct at position $i$.
+The layer-averaged profile $\bar{\alpha}_i$ and its Shannon entropy
+$H(\bar{\bm{\alpha}})$ are logged alongside the full per-layer breakdown.
