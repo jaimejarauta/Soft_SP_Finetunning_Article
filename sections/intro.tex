@@ -1,16 +1,16 @@
 \section{Introduction}
 \label{sec:intro}
 The system prompt is one of the primary mechanisms for steering and improving an instruction-tuned LLM.
-Automated prompt optimisation splits into \emph{discrete search} over the token
+Automated system prompt optimization techniques are split into \emph{discrete search} of the token
 vocabulary \citep{deng2022rlprompt,pryzant2023automatic} and \emph{continuous
-optimisation} in the embedding space \citep{lester2021power,li2021prefix}.
-\citet{divis2026gradient} formalise the continuous path for a Qwen-3-style chat
-decoder, tracking gradient flow from the output cross-entropy loss back to the
+optimization} in the embedding space \citep{lester2021power,li2021prefix}.
+\citet{divis2026gradient} formalize the continuous path for a Qwen-3-style chat
+decoder, tracking the gradient flow from the output cross-entropy loss back to the
 system-prompt embedding layer.
-We extend that framework along four methodological axes---the choice of validation metric, semantic weighting of the training loss, the quantification of the soft-to-discrete gap during training, and the role of soft-prompt positions in attention---and complement them with two empirical contributions: an ablation of soft-prompt initialisations and a cross-dataset transfer study across three model scales.
+We extend that framework along four methodological axes---the choice of validation metric, semantic weighting of the training loss, the quantification of the soft-to-discrete gap during training, and the role of soft-prompt positions in attention---and complement them with two empirical contributions: an ablation of soft-prompt initializations and a cross-dataset transfer study across three model scales.
 \paragraph{Validation metric.}
-Prior work typically monitors exact match (EM) as the validation and early-stopping signal \citep{lester2021power,li2021prefix}.
-EM is a strict surface-form criterion that penalises any deviation from the reference string, including paraphrases and partial overlaps that are semantically correct;
+Previous work typically monitors exact match (EM) as the validation and early-stopping signal \citep{lester2021power,li2021prefix}.
+EM is a strict surface-form criterion that penalizes any deviation from the reference string, including paraphrases and partial overlaps that are semantically correct;
 on abstractive (XSum) and multi-answer QA (SQuAD, TriviaQA) tasks, EM and semantic quality can diverge sharply.
 We adopt BERTScore~F1 \citep{zhang2020bertscore,liu2019roberta} as the
 early-stopping signal, decoupling the differentiable training loss from the
@@ -19,21 +19,21 @@ generation-quality monitor.
 Soft embeddings are continuous and lack a direct correspondence to any token sequence from the LLM's vocabulary.
 The gap between the optimized continuous prompt and its nearest-token approximation
 \citep{wen2023hard,divis2026gradient} is rarely tracked.
-At every checkpoint we project each soft embedding to its nearest
+At every checkpoint, we project each soft embedding to its nearest
 vocabulary token and evaluate the resulting discrete prompt
 alongside the continuous one.
 The BERTScore~F1 difference, \texttt{snap/bert\_gap}, is logged throughout training.
 \paragraph{Semantic loss weighting.}
 To encourage semantically coherent updates during training, we introduce an optional weighting term based on sentence-level similarity.
-At each training step, a SentenceTransformer model (all-MiniLM-L6-v2) encodes both the model's greedy prediction and the ground-truth answer.
+If activated, at each training step, a SentenceTransformer model (all-MiniLM-L6-v2) encodes both the model's greedy prediction and the ground-truth answer.
 The cosine similarity $\text{sim} \in [0,1]$ between the two embeddings yields a penalty $p = 3(1-\text{sim})^3 \in [0,3]$, which vanishes when prediction and ground truth are semantically equivalent.
 The total loss becomes $\mathcal{L} = \mathcal{L}_{\text{CE}} \cdot (1 + \lambda \cdot p)$, where $\lambda$ is the semantic loss weight.
-Because $p$ is computed from the non-differentiable greedy decode, it contributes no gradient through the embedding network; the scheme therefore amplifies the cross-entropy gradient step when the model produces semantically distant outputs, acting as an adaptive learning-rate signal rather than introducing a new gradient direction.
+Because $p$ is computed from the non-differentiable greedy decode, it contributes no gradient through the embedding network; the penalty therefore amplifies the cross-entropy gradient step when the model produces semantically distant outputs, acting as an adaptive learning-rate signal rather than introducing a new gradient direction.
 \paragraph{Attention analysis.}
-We augment the validation forward pass to record per-layer, per-position
+We improve the validation forward pass to record per-layer, per-position
 attention weights for the soft prompt.
 The first soft-prompt position consistently attracts a dominant share of attention
-from all subsequent tokens, mirroring the BOS attention-sink phenomenon, and the
+from all subsequent tokens, mirroring the attention-sink phenomenon \cite{xiao2024streaming}, and the
 effect is scale-invariant across Qwen3 0.6\,B, 4\,B, and 8\,B.
 \paragraph{Contributions.}
 \begin{enumerate}
@@ -41,8 +41,7 @@ effect is scale-invariant across Qwen3 0.6\,B, 4\,B, and 8\,B.
   \item \textbf{Semantic loss} weighting via a \textbf{SentenceTransformer} penalty that amplifies cross-entropy gradients proportionally to semantic distance.
   \item \textbf{Vocabulary-aligned validation} as a per-checkpoint continuous-to-discrete diagnostic.
   \item An \textbf{attention-profile analysis} identifying position~0 as a scale-invariant sink.
-  \item Ablation of \textbf{six initialisations}; $K$-means on answer embeddings
-        (\texttt{cluster\_answer}) is the most robust default.
-  \item A $10{\times}10$ \textbf{cross-dataset transfer matrix} across three Qwen3 scales for
-        input-only soft-prompt tuning on decoder-only chat models.
+  \item Ablation of \textbf{six system prompt initialization techniques}.
+  \item A $6{\times}6$ \textbf{cross-dataset transfer matrix} across three Qwen3 models for
+     soft-prompt tuning.
 \end{enumerate}

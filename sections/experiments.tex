@@ -11,7 +11,7 @@ All weights remain frozen; only the soft-prompt matrix
 $\E \in \R^{L \times d}$ is updated.
 
 \paragraph{Benchmarks.}
-Six datasets cover four answer-format regimes:
+Six datasets cover four answer formats:
 binary/3-way classification (SST-2, MNLI),
 extractive QA (SQuAD), open-domain factual QA (TriviaQA),
 abstractive summarisation (XSum), and numeric reasoning (GSM8K).
@@ -51,7 +51,7 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
     Main (\S\ref{sec:exp_main})
       & 0.6B, 4B, 8B
       & \makecell[l]{SST-2, MNLI, SQuAD, \\ TriviaQA, GSM8K, XSum}
-      & \texttt{cluster\_answer}
+-      & \texttt{cluster\_answer}
       & 0, 1, 2 \\
     \addlinespace
     Init ablation (\S\ref{sec:exp_init})
