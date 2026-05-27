@@ -1,6 +1,6 @@
 \section{Related Work}
 
-\paragraph{Continuous prompt optimisation.}
+\paragraph{Continuous prompt optimization.}
 \citet{lester2021power} introduce soft prompt tuning, in which a small set of
 trainable embedding vectors is prepended to the input while all model weights
 remain frozen. Tested on T5 encoder-decoders, the method only matches the
@@ -26,7 +26,7 @@ the linear span of real token embeddings---the structural direction that our
 diagnostics motivate. SPoT~\cite{vu2022spot} shows that initializing a soft
 prompt from one pretrained on a related source task substantially improves
 target-task performance and closes the gap to full fine-tuning at smaller
-model scales; our task-text and top-$k$ initialisations apply the same idea
+model scales; our task-text and top-$k$ initializations apply the same idea
 at the system-prompt level. \citet{petrov2024prompting} prove that input-only
 methods cannot change the model's relative attention over content tokens,
 which sets a hard ceiling on what they---ours included---can achieve compared

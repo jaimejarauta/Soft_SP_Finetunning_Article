@@ -86,7 +86,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
   % Caption note
   \node[font=\scriptsize\sffamily, color=gray!70!black]
         at (1.0, -0.5)
-        {Teacher forcing: full sequence in one pass; CE computed over $T_a{+}1$ answer positions};
+        {Teacher forcing: full sequence in one pass; CE computed over the answer positions};
 
   \end{tikzpicture}
   \caption{Training forward pass. The soft prompt $\mathbf{P}$ is concatenated with
@@ -185,14 +185,14 @@ $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
     \node[font=\scriptsize\sffamily, anchor=north east, color=gray!70!black,
           align=right, fill=white, fill opacity=0.85, text opacity=1, inner sep=2pt]
         at (axis cs:1.05, 3.5)
-        {$(1,\,1)$\,: no amplification when \\ prediction matches reference};
+        {No amplification when \\ prediction matches reference};
 
     % Regime annotation: where the multiplier exceeds the CE baseline
     \node[font=\scriptsize\sffamily, anchor=north west, color=gray!70!black,
           align=left]
         at (axis cs:0.02, 9.6)
-        {\textbf{Amplification region} ($\mathrm{sim}\!\downarrow$
-         $\Rightarrow$ CE gradient scaled up)};
+        {$\mathrm{sim}\!\downarrow$
+         $\Rightarrow$ CE gradient scaled up};
 
     \end{axis}
   \end{tikzpicture}
