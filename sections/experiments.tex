@@ -8,7 +8,7 @@
 We train soft prompts on three sizes of the Qwen3 family
 \citep{qwen3}: \texttt{Qwen3-0.6B}, \texttt{Qwen3-4B}, and \texttt{Qwen3-8B}.
 All weights remain frozen; only the soft-prompt matrix
-$\E \in \R^{L \times d}$ is updated.
+$\mathbf{P} \in \R^{L \times d}$ is updated.
 
 \paragraph{Benchmarks.}
 Six datasets cover four answer formats:
@@ -51,7 +51,7 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
     Main (\S\ref{sec:exp_main})
       & 0.6B, 4B, 8B
       & \makecell[l]{SST-2, MNLI, SQuAD, \\ TriviaQA, GSM8K, XSum}
--      & \texttt{cluster\_answer}
+      & \texttt{cluster\_answer}
       & 0, 1, 2 \\
     \addlinespace
     Init ablation (\S\ref{sec:exp_init})
@@ -280,7 +280,7 @@ EVOLVES DIFFERENTLY ACROSS THE THREE MODEL SIZES.}
 
 \paragraph{Manifold cosine similarity.}
 At each validation step we log \texttt{attn/manifold\_cosine\_sim}, the
-mean cosine similarity between each $\E_i$ and its nearest vocabulary
+mean cosine similarity between each $\mathbf{e}_i$ and its nearest vocabulary
 embedding.
 \textcolor{red}{INSERT PARAGRAPH ON HOW FAR FROM THE TOKEN MANIFOLD THE
 TRAINED PROMPTS DRIFT, WHETHER LARGER MODELS DRIFT FURTHER, AND HOW
@@ -381,7 +381,7 @@ AND (v) THE LIMITATIONS THIS LEAVES FOR \S\ref{sec:discussion}.}
         axis x line=none,
         xmin=0, xmax=150,
         ymin=0, ymax=10,
-        ylabel={$\lVert\mathbf{E}_t - \mathbf{E}_0\rVert_2$},
+        ylabel={$\lVert\mathbf{P}_t - \mathbf{P}_0\rVert_2$},
         ylabel style={font=\footnotesize},
         tick label style={font=\scriptsize},
         width=9cm,
@@ -397,7 +397,7 @@ AND (v) THE LIMITATIONS THIS LEAVES FOR \S\ref{sec:discussion}.}
   \caption{Training dynamics on a representative (model, dataset) pair
            (\textcolor{red}{insert model + dataset}).
            Left axis: continuous-prompt and snapped-prompt BERTScore-F1 across
-           validation checkpoints. Right axis: L2 drift of $\mathbf{E}_t$ from
+           validation checkpoints. Right axis: L2 drift of $\mathbf{P}_t$ from
            initialisation. The rising drift curve indicates the optimiser is
            moving off the token manifold.}
   \label{fig:training_dynamics}

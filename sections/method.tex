@@ -76,7 +76,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
              -- (\rightx, \topy)
              -- node[midway, above, font=\scriptsize\sffamily,
                      color=red!70!black]
-                    {$\nabla_{\mathbf{E}}\mathcal{L}$}
+                    {$\nabla_{\mathbf{P}}\mathcal{L}$}
                 (-5.5, \topy)
              -- (E.north);
 
@@ -108,12 +108,12 @@ Training minimises the teacher-forced cross-entropy on the answer tokens
   \label{eq:celoss}
 \end{equation}
 where $T_a$ denotes the answer length including the appended EOS.
-Adam~\citep{kingma2015adam} with $\eta = 10^{-3}$ updates $\E$ only; the underlying
-network weights remains frozen.
+Adam~\citep{kingma2015adam} with $\eta = 10^{-3}$ updates $\mathbf{P}$ only; the underlying
+network weights remain frozen.
 Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is
 BERTScore~F1~\citep{zhang2020bertscore,liu2019roberta} with patience~3 and
 minimum improvement $10^{-3}$.
-For the four multi-reference benchmarks (SQuAD, TriviaQA, DROP, DuoRC) the
+For the two multi-reference benchmarks (SQuAD, TriviaQA) the
 token-level metrics (EM/F1/BLEU-1/ROUGE-L) are taken as the maximum over all
 gold references, while BERTScore is computed against the primary reference to
 avoid an order-of-magnitude computation blow-up in RoBERTa forward passes.

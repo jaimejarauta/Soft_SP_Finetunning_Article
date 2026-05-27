@@ -17,10 +17,6 @@ the gradient-based soft system-prompt framework of
 \citet{divis2025revisiting}, who first identified the continuous--discrete gap
 on a 16-example SQuAD slice with Qwen3-0.6B; we extend that work along scale,
 training data, projection schedules, and attention-level diagnostics.
-There is a complementary discrete-side analysis,
-formalizing the Voronoi-region stall under which a gradient step shorter than
-the distance to the nearest alternative token leaves the projected prompt
-unchanged.
 
 \paragraph{Manifold-constrained and transfer initializations.}
 Two lines of work address the geometric cause of the snapping failure.
