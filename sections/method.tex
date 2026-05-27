@@ -212,8 +212,8 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
 
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
   \item \textbf{\texttt{cluster\_answer}} (default) — embeddings start near where dataset answers live.
-  \item \textbf{\texttt{cluster\_question}} — start near the input distribution instead;
-        contrasts with \texttt{cluster\_answer} to isolate which side carries more signal.
+  \item \textbf{\texttt{cluster\_question}} — start near inputs instead of
+        answers; isolates which side carries more signal.
   \item \textbf{\texttt{topk}} — embed the $L$ most frequent (non-special)
         tokens in the training set, computed over concatenated
         question--answer text.
