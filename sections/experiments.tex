@@ -22,8 +22,8 @@ EM/F1/BLEU/ROUGE; BERTScore is computed against the primary reference.
 Unless stated otherwise, every run uses the configuration
 locked in \texttt{configs/final\_sweep\_main.yaml}:
 soft-prompt length $L{=}16$, learning rate $\eta{=}10^{-3}$,
-\texttt{cluster\_answer} initialisation, $\lambda{=}0$ (no semantic loss),
-at most $150$ optimisation iterations with $50$ training batches per
+\texttt{cluster\_answer} initialization, $\lambda{=}0$ (no semantic loss),
+at most $150$ optimization iterations with $50$ training batches per
 iteration, validation every $25$ iterations on $100$ held-out samples,
 and BERTScore-F1 early stopping with patience~$3$ and
 minimum improvement~$10^{-3}$. Each configuration is repeated with
