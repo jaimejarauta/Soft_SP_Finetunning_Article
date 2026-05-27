@@ -61,10 +61,10 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
       & 0, 1, 2 \\
     \addlinespace
     Attention (\S\ref{sec:exp_attention})
-      & 0.6B, 4B, 8B
-      & SST-2, SQuAD, GSM8K
+      & 0.6B, 4B, 8B, 14B
+      & SQuAD ($L\in\{8,32\}$)
       & \texttt{cluster\_answer}
-      & 0, 1 \\
+      & 0 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -247,44 +247,187 @@ LOOKS OVER TRAINING.}
 \subsection{Attention Profiling}
 \label{sec:exp_attention}
 
-The attention sweep (\texttt{final\_sweep\_attention.yaml},
-$3{\times}3{\times}2 = 18$ runs) enables \texttt{log\_attention} (eager
-attention implementation) on 0.6B/4B/8B Qwen3 with three source datasets
-spanning the answer-format regimes (SST-2, SQuAD, GSM8K). Training is
-extended to $250$ iterations and patience to $4$ because the attention
-profile keeps evolving past iter $150$.
+The attention sweep (\texttt{sweep\_t72gqg44},
+$4{\times}2 = 8$ runs) enables \texttt{log\_attention} (eager attention
+implementation) on the full Qwen3 ladder
+(0.6B/4B/8B/14B) at two soft-prompt lengths ($L \in \{8, 32\}$) on the
+SQuAD source task. Training is extended to $250$ iterations and patience
+to $4$ because the attention profile keeps evolving past iter $150$.
+All runs use \texttt{cluster\_answer} initialisation,
+$\eta{=}10^{-3}$, $\lambda{=}0$, and the same early-stopping criterion as
+the main sweep. Final BERTScore-F1 lies in $[0.844, 0.887]$ across the
+eight configurations; the SP intervention is therefore strong, and the
+attention measurements below are taken at converged prompts.
+
+For each query position $q$ outside the soft prompt we extract the row
+$\bm{\alpha}_q \in \R^{L+n}$ of the post-softmax attention matrix and
+report three derived quantities, all averaged across heads and layers:
+the scalar SP share
+$s = \sum_{i<L}\bar{\alpha}_{q,i}$
+(implemented in \texttt{compute\_sp\_attention\_share}),
+the per-position profile $\bar{\alpha}_i$
+(\texttt{compute\_sp\_attention\_profile}),
+and its Shannon entropy
+$H(\bar{\bm{\alpha}}) = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$
+with $\tilde{\alpha}_i = \bar{\alpha}_i / s$
+(\texttt{compute\_sp\_entropy}).
+A layer-resolved version of the profile is logged in
+parallel via \texttt{compute\_sp\_attention\_profile\_by\_layer}.
 
 \paragraph{Soft-prompt attention share.}
-We track \texttt{attn/sp\_share}: the fraction of attention from
-non-prompt query tokens that lands on the soft prompt, averaged across
-heads and layers.
-\textcolor{red}{[Figure sp\_share — insert]}
-plots \texttt{attn/sp\_share} over training iterations,
-broken down by model size and dataset.
-\textcolor{red}{INSERT PARAGRAPH ON WHETHER SP SHARE GROWS OR DECAYS
-OVER TRAINING, WHETHER IT SCALES WITH MODEL SIZE, AND WHETHER IT
-DIFFERS BY ANSWER-FORMAT REGIME.}
+\label{par:sp_share}
+The scalar share $s$ is striking in absolute terms: across all
+$8$ converged runs, between $49\%$ and $56\%$ of the non-prompt
+attention budget lands on the soft prompt (Table~\ref{tab:sp_share}),
+even though the SP occupies only $L \in \{8, 32\}$ of the
+$\sim$$200$ context positions. Compared with the uniform-attention
+baseline of $L/(L+n) \approx 4$--$15\%$, the SP attracts roughly
+$3$--$10{\times}$ more attention than its length would warrant. The
+share is essentially invariant to model size ($0.55$, $0.50$, $0.52$,
+$0.55$ when averaged over $L$ for the four scales), and the variation
+between $L{=}8$ and $L{=}32$ is below $0.04$ in every case. Over
+training, $s$ is essentially flat: from the first post-initialisation
+validation step (iter $25$) onward it changes by less than $0.03$ in
+every run. The one exception is the iter-$0$ snapshot of
+\texttt{Qwen3-14B}~$+$~$L{=}32$, which sits at $s{=}0.43$ before any
+gradient step and then settles into the same plateau by iter $25$
+($0.57$). The over-attendance is therefore a property
+the frozen Qwen3 backbone imposes on \emph{any} prefix of clustered
+embeddings, not something the optimiser must learn.
+
+\begin{table}[H]
+  \centering
+  \caption{Converged SP attention statistics on SQuAD
+  (\texttt{sweep\_t72gqg44}). $s$: total SP attention share;
+  $p_0$: fraction of $s$ landing on position $0$;
+  $H$: entropy of the per-position profile (nats; uniform would be
+  $\log L$);
+  $\bar{c}$: manifold cosine similarity at convergence.}
+  \label{tab:sp_share}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    Model & $L$ & $s$ & $p_0$ & $H$ & $\bar{c}$ \\
+    \midrule
+    Qwen3-0.6B & 8  & 0.558 & 0.48 & 0.87 & 0.55 \\
+    Qwen3-0.6B & 32 & 0.549 & 0.92 & 0.55 & 0.66 \\
+    Qwen3-4B   & 8  & 0.492 & 0.95 & 0.27 & 0.61 \\
+    Qwen3-4B   & 32 & 0.512 & 0.90 & 0.65 & 0.69 \\
+    Qwen3-8B   & 8  & 0.499 & 0.97 & 0.20 & 0.48 \\
+    Qwen3-8B   & 32 & 0.536 & 0.89 & 0.66 & 0.75 \\
+    Qwen3-14B  & 8  & 0.539 & 0.95 & 0.27 & 0.65 \\
+    Qwen3-14B  & 32 & 0.556 & 0.89 & 0.66 & 0.72 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \paragraph{Per-position profile and entropy.}
-\textcolor{red}{[Figure sp\_profile — insert]}
-shows the per-position attention profile $\bar{\alpha}_i$
-and the Shannon entropy $H(\bar{\bm{\alpha}})$ at convergence.
-\textcolor{red}{INSERT PARAGRAPH ABOUT THE OBSERVED CONCENTRATION
-PATTERN (E.G.\ ATTENTION SINK ON POSITION 0 OR EVENLY SPREAD), AND
-WHETHER THE PATTERN IS CONSISTENT ACROSS MODEL SIZES.}
+\label{par:sp_profile}
+The per-position profile $\bar{\bm{\alpha}}$ exposes the
+attention-sink phenomenon directly. Position $0$ collects $89$--$97\%$
+of the SP budget in seven of the eight runs (column $p_0$ of
+Table~\ref{tab:sp_share}); the residue is spread very thinly over the
+remaining $L-1$ slots, with no single non-zero position exceeding
+$\sim 3.5\%$ in any configuration. The entropy $H$ confirms the
+collapse: with $L{=}8$ the maximum entropy is $\log 8 \approx 2.08$
+nats, yet three of the four $L{=}8$ runs sit at $H \in [0.20, 0.27]$
+(under $13\%$ of the maximum); with $L{=}32$ the maximum is
+$\log 32 \approx 3.47$ nats and the converged $H$ is uniformly between
+$0.55$ and $0.66$ (under $20\%$ of the maximum).
+
+The single outlier is \texttt{Qwen3-0.6B}~$+$~$L{=}8$, which splits
+attention roughly evenly between positions $0$ and $1$ ($p_0{=}0.48$,
+$p_1{=}0.48$, $H{=}0.87$) and is the only run that fails to develop a
+single dominant sink. It is also the run with the lowest converged
+BERTScore-F1 ($0.844$ vs.\ $0.86$--$0.89$ everywhere else). The pattern
+is otherwise scale-invariant across $0.6$B--$14$B and prompt-length
+invariant across $L \in \{8, 32\}$. Position 0 is already at
+$p_0 \geq 0.90$ at iter~$0$ for every run that has its initial
+validation logged --- the optimiser inherits the sink from the
+\texttt{cluster\_answer} initialisation rather than carving it out
+during training.
 
 \paragraph{Layer-resolved attention.}
-\textcolor{red}{INSERT PARAGRAPH DESCRIBING WHICH LAYERS DRIVE THE
-ATTENTION SHARE — EARLY, MID, OR LATE — AND WHETHER THE LAYER PROFILE
-EVOLVES DIFFERENTLY ACROSS THE THREE MODEL SIZES.}
+\label{par:sp_layer}
+The layer-resolved profiles show the sink is concentrated in the
+\emph{upper third of the network} regardless of model size. We split
+the layer stack into early, middle, and late thirds and average the
+per-layer SP share within each band. The result is monotone in every
+run: the early band sits at $0.29$--$0.45$, the middle at $0.44$--$0.50$,
+and the late band at $0.71$--$0.75$ (Table~\ref{tab:sp_by_layer}).
+The peak SP-share layer sits in the upper part of the stack in every
+configuration --- L24 or L27 of $28$ for the 0.6B runs, L29 of $36$
+for the 4B and 8B, and L35 of $40$ for the 14B --- and the peak layer
+values are uniform at $0.76$--$0.87$ across all four scales.
+
+The position-$0$ collapse is also a late-layer phenomenon: in the late
+third of layers, the share of $s$ landing on position $0$ averages
+$0.96$--$0.99$ across all $L{=}32$ runs and across the $L{=}8$ runs of
+the larger models; in the early third the same ratio is $0.35$--$0.67$.
+Lower layers therefore consult the SP more democratically across its
+positions, while the late layers funnel essentially all SP attention
+through a single sink token. The first layer is an exception:
+\texttt{layer\_0/sp\_share} is uniformly low ($0.04$--$0.22$), so the
+sink is grown one block at a time as depth increases.
 
 \paragraph{Manifold cosine similarity.}
-At each validation step we log \texttt{attn/manifold\_cosine\_sim}, the
-mean cosine similarity between each $\mathbf{e}_i$ and its nearest vocabulary
-embedding.
-\textcolor{red}{INSERT PARAGRAPH ON HOW FAR FROM THE TOKEN MANIFOLD THE
-TRAINED PROMPTS DRIFT, WHETHER LARGER MODELS DRIFT FURTHER, AND HOW
-THIS CORRELATES WITH ATTENTION-SHARE EVOLUTION.}
+\label{par:manifold}
+The manifold proxy $\bar{c}$ (\texttt{attn/manifold\_cosine\_sim}, the
+mean cosine similarity between each $\mathbf{e}_i$ and its nearest
+vocabulary embedding) drops from $0.86$--$0.93$ at initialisation to
+$0.48$--$0.75$ at convergence in every run. The drift correlates with
+prompt length and (weakly) with model size: longer prompts stay closer
+to the manifold (mean $\bar{c}{=}0.70$ at $L{=}32$ vs.\ $0.57$ at
+$L{=}8$), and within $L{=}32$ the larger models all drift less than
+the 0.6B ($\bar{c}{=}0.75$ for 8B, $0.72$ for 14B, $0.69$ for 4B vs.\
+$0.66$ for 0.6B), though the trend is not monotone in size. Despite the SP
+attention share remaining flat over training (cf.\
+\S\ref{par:sp_share}), $\bar{c}$ falls monotonically at every
+validation step --- so the embeddings are exploring off-manifold
+directions that the frozen backbone routes through the same
+sink-dominated pattern. This is the empirical antecedent of the
+continuous-to-discrete gap analysed next (\S\ref{sec:exp_snap}): the
+prompt earns its loss reduction in regions of embedding space that have
+no nearby discrete token, even though only a single SP slot
+(position~$0$) carries most of the resulting attention mass.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean SP attention share per layer band on SQuAD
+  (\texttt{sweep\_t72gqg44}). $N_L$: total number of decoder layers.}
+  \label{tab:sp_by_layer}
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    Model & $L$ & $N_L$ & early $\frac{1}{3}$ & middle $\frac{1}{3}$ & late $\frac{1}{3}$ & peak \\
+    \midrule
+    Qwen3-0.6B & 8  & 28 & 0.44 & 0.49 & 0.73 & 0.80 (L27) \\
+    Qwen3-0.6B & 32 & 28 & 0.45 & 0.47 & 0.71 & 0.76 (L24) \\
+    Qwen3-4B   & 8  & 36 & 0.32 & 0.44 & 0.72 & 0.80 (L29) \\
+    Qwen3-4B   & 32 & 36 & 0.35 & 0.46 & 0.73 & 0.79 (L29) \\
+    Qwen3-8B   & 8  & 36 & 0.29 & 0.46 & 0.75 & 0.83 (L29) \\
+    Qwen3-8B   & 32 & 36 & 0.39 & 0.47 & 0.75 & 0.84 (L29) \\
+    Qwen3-14B  & 8  & 40 & 0.36 & 0.51 & 0.74 & 0.87 (L35) \\
+    Qwen3-14B  & 32 & 40 & 0.42 & 0.50 & 0.73 & 0.87 (L35) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Takeaways.}
+Three robust statements survive the sweep. (i)~The soft prompt is an
+\emph{architectural attention sink}: across $4$ model scales and both
+prompt lengths, it absorbs $\approx{50}\%$ of the attention budget from
+all post-prompt tokens, with the share reaching its plateau within the
+first validation interval and essentially unchanged by further training. (ii)~Within the SP, attention collapses onto
+position~$0$ ($p_0 \geq 0.89$ in seven of eight runs), and the one
+configuration that fails to develop this collapse is also the worst
+performer. (iii)~The collapse is a depth phenomenon: it is mild in the
+first layers and near-total ($p_0 \approx 0.97$ of the local share) in
+the last third. These findings are consistent with the sink behaviour
+\citet{xiao2024streaming} describe for raw causal LLMs, and suggest
+that soft-prompt optimisation on Qwen3 reduces effectively to
+optimising a single ``sink slot'' that the upper layers exploit; the
+remaining $L-1$ positions are functionally near-redundant carriers.
 
 \subsection{Continuous-to-Discrete Gap (Snap Analysis)}
 \label{sec:exp_snap}
