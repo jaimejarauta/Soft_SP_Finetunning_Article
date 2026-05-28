@@ -100,7 +100,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 \subsection{Training Objective}
 \label{sec:method_train}
 
-Training minimises the teacher-forced cross-entropy on the answer tokens
+Training minimizes the teacher-forced cross-entropy on the answer tokens
 (an EOS token is appended to $\mathbf{a}$ before the loss is computed):
 \begin{equation}
   \cL_{\mathrm{CE}} = -\frac{1}{T_a} \sum_{t=1}^{T_a}
@@ -204,7 +204,7 @@ $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
   \label{fig:multiplier_graph}
 \end{figure}
 
-\subsection{Prompt Initialisation}
+\subsection{Prompt Initialization}
 \label{sec:method_init}
 
 Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$
@@ -213,7 +213,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
   \item \textbf{\texttt{cluster\_answer}} (default) — embeddings start near where dataset answers live.
   \item \textbf{\texttt{cluster\_question}} — start near inputs instead of
-        answers; isolates which side carries more signal.
+        answers.
   \item \textbf{\texttt{topk}} — embed the $L$ most frequent (non-special)
         tokens in the training set, computed over concatenated
         question--answer text.
@@ -256,13 +256,13 @@ Only the starting point differs; gradient descent operates identically thereafte
   % Frequency-based
   \node[box=blue!15, minimum width=4.4cm] (tk) at (-3.4, 3.4) {\texttt{topk}};
   \node[msg=blue!5]                        (tkd) at (3.0, 3.4)
-      {Embeddings of the top-$L$ most frequent tokens in the training corpus.};
+      {Embeddings of the most frequent tokens in the training corpus.};
   \draw[arrow, blue!60] (tk) -- (tkd);
 
   % Random
   \node[box=red!15, minimum width=4.4cm] (rv) at (-3.4, 2.4) {\texttt{random\_vocab}};
   \node[msg=red!5]                        (rvd) at (3.0, 2.4)
-      {Uniform sample of $L$ token IDs from $\mathcal{V}\setminus\text{special}$.};
+      {Uniform sample of $L$ token IDs from $\mathcal{V}$};
   \draw[arrow, red!60] (rv) -- (rvd);
 
   % Text modes
@@ -277,7 +277,7 @@ Only the starting point differs; gradient descent operates identically thereafte
   \draw[arrow, orange!60] (tt) -- (ttd);
 
   \end{tikzpicture}
-  \caption{The six prompt-initialisation strategies.}
+  \caption{The six prompt-initialization strategies.}
   \label{fig:init_modes}
 \end{figure}
 
@@ -350,7 +350,7 @@ profile is
 i.e.\ the mean attention weight that non-prompt query tokens (questions and
 answer) place on soft-prompt key position $i$, averaged over the $H$ heads of
 layer $\ell$.
-From this we derive three summary metrics:
+From this we obtain three summary metrics:
 the \emph{layer-averaged profile}
 $\bar{\alpha}_i = \tfrac{1}{L_\text{layers}} \sum_{\ell} \alpha_i^\ell$
 (one value per position, averaged across all layers);
@@ -362,3 +362,12 @@ the total fraction of attention non-prompt tokens place on the soft prompt.
 The full per-layer values $\alpha_i^\ell$ are logged in addition.
 
 
+
+
+
+% alpha_i^ell = average attention that soft-prompt position i receives at layer ell.
+% Inner double sum: add up the attention weight A_{h,t,i}^ell that every
+%   question+answer token t (positions L .. L+T_q+T_a-1) sends to SP key i,
+%   summed over all H heads.
+% Prefactor 1/(H (T_q+T_a)) turns that total into a mean per (head, query token),
+%   so alpha_i^ell is the typical share of attention a non-prompt token directs at SP position i.

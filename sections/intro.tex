@@ -7,11 +7,11 @@ optimization} in the embedding space \citep{lester2021power,li2021prefix}.
 \citet{divis2025revisiting} formalize the continuous path for a Qwen-3-style chat
 decoder, tracking the gradient flow from the output cross-entropy loss back to the
 system-prompt embedding layer.
-We extend that framework along three methodological axes---the choice of validation metric, the quantification of the soft-to-discrete gap during training, and the role of soft-prompt positions in attention---and complement them with two empirical contributions: an ablation of soft-prompt initializations and a cross-dataset transfer study across two model scales.
+We extend that framework along three methodological axes: the choice of validation metric, the quantification of the soft-to-discrete gap during training, and the role of soft-prompt positions in attention---and complement them with two empirical contributions: an ablation of soft-prompt initializations and a cross-dataset transfer study across two model scales.
 \paragraph{Validation metric.}
 Previous work typically monitors exact match (EM) as the validation and early-stopping signal \citep{lester2021power,li2021prefix}.
-EM is a strict surface-form criterion that penalizes any deviation from the reference string, including paraphrases and partial overlaps that are semantically correct;
-on multi-answer QA (SQuAD, TriviaQA) tasks, EM and semantic quality can diverge sharply.
+EM is a strict criterion that penalizes any deviation from the reference string, including paraphrases and partial overlaps that are semantically correct.
+On multi-answer QA (SQuAD, TriviaQA) tasks, EM and semantic quality can diverge sharply.
 We adopt BERTScore~F1 \citep{zhang2020bertscore,liu2019roberta} as the
 early-stopping signal, decoupling the differentiable training loss from the
 generation-quality monitor.

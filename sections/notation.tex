@@ -11,7 +11,7 @@
     $\mathbf{P} \in \R^{L \times d}$, $\mathbf{e}_i$ & Soft system prompt and its $i$-th row (the only trainable parameter) \\
     $\mathbf{X}_q, \mathbf{X}_a$, $T_q, T_a$ & Embedded question / answer and their lengths ($T_a$ includes the appended EOS) \\
     $\mathbf{H}_0 = [\mathbf{P};\mathbf{X}_q;\mathbf{X}_a]$ & Concatenated input to $\mathcal{M}$ \\
-    $\mathcal{L}_\text{CE}$, $\lambda$ & Teacher-forced cross-entropy loss; semantic auxiliary weight ($\lambda{=}0$ reported) \\
+    $\mathcal{L}_\text{CE}$, $\lambda$ & Teacher-forced cross-entropy loss; semantic auxiliary weight\\
     $\hat{v}_i$, $\Delta_\text{snap}$ & Snapped token for position $i$ and the continuous-to-discrete BERTScore gap \\
     $H$, $L_\text{layers}$ & Attention heads per layer; transformer depth \\
     $A_{h,t,i}^\ell$ & Attention weight from query $t$ to key $i$ in head $h$ of layer $\ell$ \\

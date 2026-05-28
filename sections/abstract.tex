@@ -3,7 +3,7 @@ Creating effective and well-performing system prompts for instruction-tuned LLMs
 We present an improvement on a gradient-based method for optimizing \emph{soft system prompts}---learnable
 embedding vectors added to every model input---while keeping all model weights frozen.
 We identify the validation metric to compare against the generated text as the critical design choice: exact match is too strict a surface-form criterion to track semantic quality for certain datasets, therefore we adopt BERTScore~F1 \citep{zhang2020bertscore} as the early-stopping signal instead.
-We further introduce \emph{snap validation}, projecting the continuous soft system prompt embeddings to its
+\\We further introduce \emph{snap validation}, projecting the continuous soft system prompt embeddings to its
 nearest vocabulary tokens from the model at each checkpoint to quantify the continuous-to-discrete
 gap (\texttt{snap/bert\_gap}).
 Per-position attention analysis reveals a model scale-invariant \emph{attention-sink} effect:

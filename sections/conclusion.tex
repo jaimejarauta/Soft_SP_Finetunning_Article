@@ -7,7 +7,7 @@ per-position attention profiling, and snap validation to characterise
 what the learned prompt does and how far it transfers.
 
 Three results stand out. First, soft-prompting yields a strictly
-positive in-domain gain on all $18$ available cells, averaging
+positive same-dataset gain on all $18$ available cells, averaging
 $+0.43$ BERTScore-F1 at 0.6B and $+0.48$ at 4B, with the magnitude set
 by how far the frozen baseline sits below the BERTScore rescaling
 baseline rather than by task family. Second, cross-dataset transfer is
@@ -15,11 +15,11 @@ organised by answer format, not spread uniformly: extractive- and
 open-domain-QA prompts transfer broadly (row-mean off-diagonal $\Delta$
 up to $+0.40$ at 4B) and form a uniformly positive QA block, while
 classification and numeric prompts specialise --- earning large
-in-domain gains but flat-to-negative off-diagonal transfer, including
+same-dataset gains but flat-to-negative off-diagonal transfer, including
 the negative pair MNLI$\leftrightarrow$SST-2 ($-0.32$/$-0.20$ at 4B).
 Third, the gain is intrinsically continuous: the nearest-token
 projection of the trained prompt falls back to within $0.05$ of the
-no-SP baseline on every in-domain cell, so the entire improvement lives
+no-SP baseline on every same-dataset cell, so the entire improvement lives
 in off-manifold directions (converged manifold cosine similarity
 $0.48$--$0.75$) that no discrete system prompt can reproduce.
 
@@ -28,6 +28,6 @@ whether the answer-format block structure and the attention-sink
 mechanism observed on Qwen3 reappear on other families (LLaMA, Mistral,
 Phi, Gemma), which would establish how architecture-specific these
 effects are. The second is manifold-constrained training --- penalising
-or projecting the prompt toward the token manifold during optimisation
+or projecting the prompt toward the token manifold during optimization
 --- to close the snap gap by construction and recover an
 interpretable, transferable discrete prompt.
