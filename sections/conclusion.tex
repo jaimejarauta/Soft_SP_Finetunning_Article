@@ -1,14 +1,33 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\textcolor{red}{INSERT ONE-SENTENCE CONTRIBUTION RESTATEMENT.}
+We optimise soft system prompts on frozen Qwen3 models with a
+BERTScore-F1 early-stopping signal, and use cross-dataset evaluation,
+per-position attention profiling, and snap validation to characterise
+what the learned prompt does and how far it transfers.
 
-\textcolor{red}{INSERT 3 PUNCH-LINE RESULTS WITH CONCRETE NUMBERS FROM
-\S\ref{sec:experiments}: (i) in-domain $\Delta$BERTScore-F1 and its scaling
-with model size; (ii) the dominant axis of cross-dataset transfer
-(answer-format clusters vs.\ uniform); (iii) the snap gap magnitude and what
-it implies about the continuous-to-discrete trade-off.}
+Three results stand out. First, soft-prompting yields a strictly
+positive in-domain gain on all $19$ available cells, averaging
+$+0.40$ BERTScore-F1 at 0.6B and $+0.48$ at 4B, with the magnitude set
+by how far the frozen baseline sits below the BERTScore rescaling
+baseline rather than by task family. Second, cross-dataset transfer is
+organised by answer format, not spread uniformly: extractive- and
+open-domain-QA prompts transfer broadly (row-mean off-diagonal $\Delta$
+up to $+0.36$ at 4B) and form a uniformly positive QA block, while
+classification and numeric prompts specialise --- earning large
+in-domain gains but flat-to-negative off-diagonal transfer, including
+the negative pair MNLI$\leftrightarrow$SST-2 ($-0.32$/$-0.20$ at 4B).
+Third, the gain is intrinsically continuous: the nearest-token
+projection of the trained prompt falls back to within $0.05$ of the
+no-SP baseline on every in-domain cell, so the entire improvement lives
+in off-manifold directions (converged manifold cosine similarity
+$0.48$--$0.75$) that no discrete system prompt can reproduce.
 
-\textcolor{red}{INSERT 2 FUTURE DIRECTIONS: cross-architecture transfer
-(LLaMA / Mistral / Phi / Gemma) and manifold-constrained training to close
-the snap gap by construction.}
+Two directions follow. The first is cross-architecture transfer:
+whether the answer-format block structure and the attention-sink
+mechanism observed on Qwen3 reappear on other families (LLaMA, Mistral,
+Phi, Gemma), which would establish how architecture-specific these
+effects are. The second is manifold-constrained training --- penalising
+or projecting the prompt toward the token manifold during optimisation
+--- to close the snap gap by construction and recover an
+interpretable, transferable discrete prompt.

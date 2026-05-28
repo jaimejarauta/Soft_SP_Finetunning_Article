@@ -641,18 +641,33 @@ remaining $L-1$ positions are functionally near-redundant carriers.
 \subsection{Continuous-to-Discrete Gap (Snap Analysis)}
 \label{sec:exp_snap}
 
-\texttt{snap\_val} is enabled in all three final sweeps, so each
-validation step also evaluates the nearest-token projection of the
-current soft prompt (Eq.~\ref{eq:snap}).
-We report
-$\Delta_\text{snap} = \texttt{val/bert\_score\_f1} - \texttt{snap/bert\_score\_f1}$
-as a measure of how much performance is lost by snapping.
+At convergence we re-evaluate each trained prompt after snapping it to
+its nearest vocabulary tokens (Eq.~\ref{eq:snap}), using the same
+cross-dataset evaluation pass as the continuous prompt
+(\texttt{evaluate\_snapped\_prompt} in \texttt{src/evaluation.py});
+the per-checkpoint \texttt{snap\_val} flag is off in the three final
+sweeps, so the figures below are the converged snapped scores, not a
+training trace. We report the in-domain
+$\Delta_\text{snap} = \texttt{trained}/\langle\text{td}\rangle/\texttt{bert\_score\_f1} -
+\texttt{snapped}/\langle\text{td}\rangle/\texttt{bert\_score\_f1}$
+as a measure of how much performance is lost by snapping. The dominant
+fact is blunt: the snapped prompt collapses essentially exactly onto the
+no-SP baseline. Across all $19$ available in-domain cells the snapped
+BERTScore-F1 differs from the same-run baseline by a mean of $+0.003$
+and never by more than $0.05$ (the largest single deviation is
+BioASQ at 0.6B, $+0.05$). The nearest-token projection therefore
+recovers almost none of the trained gain: $\Delta_\text{snap}$ tracks
+the in-domain $\Delta$ of Table~\ref{tab:main_indomain} almost cell for
+cell (Table~\ref{tab:snap_gap}).
 
 \begin{table}[H]
   \centering
-  \caption{Snap gap $\Delta_\text{snap}$ at convergence
-  (mean over seeds). Larger values indicate the continuous prompt has
-  drifted further from any single-token approximation.}
+  \caption{In-domain snap gap $\Delta_\text{snap}$
+  (trained minus same-run snapped BERTScore-F1) at convergence,
+  single seed. Larger values mean more of the trained gain lives
+  off the token manifold. ``n/a'' marks the Qwen3-4B~+~XSum run that
+  produced no converged evaluation; Qwen3-8B was not run on the main
+  grid and is omitted.}
   \label{tab:snap_gap}
   \small
   \begin{tabular}{lcccccc}
@@ -660,38 +675,101 @@ as a measure of how much performance is lost by snapping.
     Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSum \\
     \midrule
     Qwen3-0.6B
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+      & $+0.18$ & $+0.25$ & $+0.64$ & $+0.24$ & $+0.95$ & $+0.11$ \\
     Qwen3-4B
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
-    Qwen3-8B
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%}
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+      & $+0.04$ & $+0.15$ & $+0.69$ & $+0.28$ & $+1.07$ & n/a \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \paragraph{Qualitative snap prompts.}
-\textcolor{red}{INSERT PARAGRAPH WITH 2--3 EXAMPLES OF SNAPPED PROMPT
-TEXT PER DATASET, COMMENTING ON WHETHER THE NEAREST-TOKEN TEXT IS
-HUMAN-READABLE OR DEGENERATE, AND HOW THIS RELATES TO $\Delta_\text{snap}$.}
+The recovered token strings (\texttt{prompt/text} in
+\texttt{summary.csv}) are not human-readable, but they are not random
+either: the nearest-token decode is dominated by fragments of the
+\emph{answer space} of the training task, which is exactly what the
+\texttt{cluster\_answer} initialisation seeds. The GSM8K prompt snaps to
+a run of bare digits (\texttt{``2051648379,86010''}); the MNLI prompt
+snaps to a concatenation of its own label words
+(\texttt{``\dots neutral\dots entail\dots contradiction\dots''}); the
+DROP prompt mixes numerals with span-type cues
+(\texttt{``31\dots20\dots-yard\dots people\dots57''}). The strings are
+syntactically degenerate, so the discrete projection cannot reproduce
+the continuous behaviour --- hence the large $\Delta_\text{snap}$ on
+exactly these tasks --- yet the surviving tokens confirm that the soft
+prompt encodes task-relevant answer-format information rather than a
+generic instruction.
 
 \paragraph{Discussion.}
-\textcolor{red}{INSERT PARAGRAPH ON WHETHER THE SNAP GAP CORRELATES WITH
-MANIFOLD COSINE SIMILARITY (\S\ref{sec:exp_attention}) AND WHETHER IT
-SCALES WITH MODEL SIZE OR ANSWER-FORMAT REGIME.}
+The snap gap is large wherever the in-domain $\Delta$ is large and
+small wherever the baseline is near ceiling: GSM8K
+($\Delta_\text{snap}{=}0.95$/$1.07$) and SQuAD ($0.64$/$0.69$) lose the
+most, while the saturated SST-2 ($0.18$/$0.04$) loses the least. This is
+the in-domain face of the off-manifold mechanism documented in
+\S\ref{sec:exp_attention}: the manifold cosine similarity of the
+converged prompt falls to $0.48$--$0.75$ during training, and the
+snapped score shows that the gain accrued in those off-manifold
+directions does not survive projection back to any discrete token.
+Because the snapped score sits on the baseline, $\Delta_\text{snap}$ is
+governed by the same answer-format regime as the in-domain $\Delta$:
+the extractive- and numeric-QA tasks (SQuAD, GSM8K, DROP) lose the most,
+the near-ceiling classification tasks the least, and the gap does not
+grow systematically with model size --- averaged over the five datasets
+common to both models it is $+0.45$ at 0.6B and $+0.45$ at 4B, with the
+per-task changes simply mirroring the in-domain $\Delta$ shifts of
+\S\ref{sec:exp_main} (GSM8K and SQuAD widen, the saturated SST-2/MNLI
+narrow). The practical reading is that soft-prompt tuning on Qwen3 buys a genuine
+performance gain that is \emph{intrinsically continuous}: it cannot be
+distilled into a fixed natural-language system prompt without losing
+nearly all of the improvement.
 
 \subsection{Summary of Findings}
 \label{sec:exp_summary}
 
-\textcolor{red}{INSERT 1--2 PARAGRAPH SYNTHESIS COVERING (i) THE SIZE OF
-IN-DOMAIN GAINS AND THEIR SCALING WITH MODEL SIZE,
-(ii) WHICH SOURCE DATASETS TRANSFER AND WHICH DO NOT,
-(iii) WHETHER CLUSTER-BASED INITIALISATION IS JUSTIFIED OVER
-TEXT/RANDOM BASELINES,
-(iv) THE MECHANISTIC PICTURE FROM ATTENTION + SNAP ANALYSIS,
-AND (v) THE LIMITATIONS THIS LEAVES FOR THE DISCUSSION.}
+\emph{In-domain gains and scaling.} Soft-prompt training improves
+in-domain BERTScore-F1 on every available cell ($19/19$), with a mean
+$\Delta$ of $+0.40$ at 0.6B and $+0.48$ at 4B
+(\S\ref{sec:exp_main}). The size of the gain is set by how far the
+frozen baseline sits below the BERTScore rescaling baseline rather than
+by task family: GSM8K, DROP, SQuAD and BioASQ --- whose no-SP baselines
+are at or below $0$ --- gain $+0.5$ to $+1.1$, while near-ceiling tasks
+(SST-2, RACE, XSum) gain little. Scaling from 0.6B to 4B widens this
+headroom on every non-saturated task and shrinks it only on the two
+near-ceiling classification tasks (SST-2, MNLI).
+
+\emph{What transfers.} Off-diagonal transfer is positive on $77.8\%$
+of cells at 0.6B and $81.5\%$ at 4B, with mean off-diagonal $\Delta$ of
+$+0.15$ and $+0.19$ respectively. Transfer is dominated by the
+extractive- and open-domain-QA training rows (SQuAD, TriviaQA, DROP,
+DuoRC, BioASQ; row-mean off-diagonal $\Delta$ $+0.28$ to $+0.36$ at 4B),
+which form a uniformly positive bottom-right block aligned with answer
+format. The classification and numeric rows specialise instead: they
+earn large in-domain $\Delta$ but flat or negative off-diagonal cells,
+including outright negative transfer inside the classification pair
+(MNLI$\rightarrow$SST-2 $-0.32$, SST-2$\rightarrow$MNLI $-0.20$ at 4B).
+GSM8K is a column almost every row improves but a row that improves
+almost nothing else --- a sink, not a source.
+
+\emph{Mechanism.} The attention and snap analyses give a consistent
+mechanistic picture. The trained prompt behaves as an architectural
+attention sink: it absorbs $\approx 50\%$ of the post-prompt attention
+budget across four model scales and both prompt lengths, with the share
+plateauing inside the first validation interval and the mass collapsing
+onto a single sink slot (position $0$) in the upper third of the network
+(\S\ref{sec:exp_attention}). Meanwhile the prompt drifts off the token
+manifold (converged cosine similarity $0.48$--$0.75$), and the snap
+analysis (\S\ref{sec:exp_snap}) shows this drift is load-bearing: the
+nearest-token projection reverts to within $0.05$ of the no-SP baseline
+on all $19$ cells, so essentially the entire gain is intrinsically
+continuous and cannot be distilled into a discrete prompt.
+
+\emph{Open questions for the discussion.} Two questions are left for
+\S\ref{sec:exp_init} and the discussion. First, whether the
+\texttt{cluster\_answer} initialisation is responsible for these gains
+or merely a convenient starting point is not settled by the main sweep,
+which holds initialisation fixed; the init-mode ablation isolates this
+axis. Second, the two-point model ladder (0.6B, 4B) supports a direction
+but not a scaling law, and the single seed per cell precludes any
+variance estimate on the transfer matrix.
 
 
 
