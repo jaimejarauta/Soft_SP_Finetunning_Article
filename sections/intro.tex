@@ -1,10 +1,10 @@
 \section{Introduction}
 \label{sec:intro}
 The system prompt is one of the primary mechanisms for steering and improving an instruction-tuned LLM.
-Automated system prompt optimization techniques are split into \emph{discrete search} of the token
+Automated system prompt optimization techniques \citep{ramnath2025systematic,sahoo2024systematic} are split into \emph{discrete search} of the token
 vocabulary \citep{deng2022rlprompt,pryzant2023automatic} and \emph{continuous
 optimization} in the embedding space \citep{lester2021power,li2021prefix}.
-\citet{divis2025revisiting} formalize the continuous path for a Qwen-3-style chat
+\citet{divis2026gradient} formalize the continuous path for a Qwen-3-style chat
 decoder, tracking the gradient flow from the output cross-entropy loss back to the
 system-prompt embedding layer.
 We extend that framework along three methodological axes: the choice of validation metric, the quantification of the soft-to-discrete gap during training, and the role of soft-prompt positions in attention---and complement them with two empirical contributions: an ablation of soft-prompt initializations and a cross-dataset transfer study across two model scales.
@@ -27,14 +27,26 @@ The BERTScore~F1 difference, \texttt{snap/bert\_gap}, is logged throughout train
 We improve the validation forward pass to record per-layer, per-position
 attention weights for the soft prompt.
 The first soft-prompt position consistently attracts a dominant share of attention
-from all subsequent tokens, mirroring the attention-sink phenomenon \cite{xiao2024streaming}, and the
+from all subsequent tokens, mirroring the attention-sink phenomenon \citep{xiao2024streaming}, and the
 effect is scale-invariant across Qwen3 0.6\,B, 4\,B, 8\,B, and 14\,B.
 \paragraph{Contributions.}
 \begin{enumerate}
   \item Early stopping on \textbf{BERTScore~F1} instead of exact match.
   \item \textbf{Vocabulary-aligned validation} as a per-checkpoint continuous-to-discrete diagnostic.
   \item An \textbf{attention-profile analysis} identifying position~0 as a scale-invariant sink.
-  \item Ablation of \textbf{four system prompt initialization techniques}.
+  \item Ablation of \textbf{four of the six system prompt initialization techniques}.
   \item A $9{\times}9$ \textbf{cross-dataset transfer matrix} across two Qwen3 models for
      soft-prompt tuning.
+\end{enumerate}
+\paragraph{Research questions.}
+These contributions are organized around three questions:
+\begin{enumerate}
+  \item[\textbf{RQ1}] Does soft-prompt training improve same-dataset
+        performance, and what determines the size of the gain---task family or
+        the headroom left by the frozen baseline?
+  \item[\textbf{RQ2}] How does a trained soft prompt transfer to other datasets,
+        and what governs whether transfer is positive or negative?
+  \item[\textbf{RQ3}] What does the learned prompt do mechanistically---how is
+        attention distributed across its positions, and can the continuous
+        prompt be recovered as a discrete token sequence?
 \end{enumerate}

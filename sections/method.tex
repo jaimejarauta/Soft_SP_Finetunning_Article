@@ -23,7 +23,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 % Shows: [E ; X_q ; X_a] concatenation, teacher forcing, frozen LLM, gradient
 %        only to E. Replaces the ASCII diagram in the README.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=3pt, minimum height=0.85cm,
@@ -132,12 +132,12 @@ showed no meaningful BERTScore~F1 gain over $\lambda{=}0$ while adding
 $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
 
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
         title={\textbf{Effective CE-loss multiplier}\,:\;
-               $1 + \mathit{semantic\_weight} \cdot [3*(1-\mathrm{cosine\_sim})^3$]},
+               $1 + \lambda \cdot 3(1-s)^3$},
         title style={font=\small, yshift=2pt},
         xlabel={Cosine similarity $\mathrm{sim}$ (prediction vs.\ reference)},
         ylabel={Loss multiplier},
@@ -220,7 +220,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
   \item \textbf{\texttt{random\_vocab}} — noise baseline; any informed init must beat this.
   \item \textbf{\texttt{text}} — tokenise the fixed instruction
         \texttt{"You are a helpful assistant."} and tile its embeddings
-        cyclically to length $L$; (Lester et al.).
+        cyclically to length $L$~\citep{lester2021power}.
   \item \textbf{\texttt{task\_text}} — short task-specific keyword string, no actual examples.
 \end{itemize}
 
@@ -232,7 +232,7 @@ Only the starting point differs; gradient descent operates identically thereafte
 % Placement: Method § (prompt initialisation sub-section)
 % Shows: the 6 init modes and what each samples / how it produces P^(0).
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=3pt, minimum height=0.7cm,
@@ -303,7 +303,7 @@ drifted from the token manifold.
 The pipeline is illustrated in Figure~\ref{fig:val_pipeline}.
 
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=3pt, minimum height=0.9cm, minimum width=3.6cm,
@@ -354,9 +354,9 @@ From this we obtain three summary metrics:
 the \emph{layer-averaged profile}
 $\bar{\alpha}_i = \tfrac{1}{L_\text{layers}} \sum_{\ell} \alpha_i^\ell$
 (one value per position, averaged across all layers);
-its \emph{Shannon entropy} $H(\bar{\bm{\alpha}})$,
+its \emph{Shannon entropy} $\mathcal{H}(\bar{\bm{\alpha}})$,
 which measures how concentrated attention is across positions
-($H{\approx}0$ = one dominant position, $H{\approx}\log L$ = uniform);
+($\mathcal{H}{\approx}0$ = one dominant position, $\mathcal{H}{\approx}\log L$ = uniform);
 and the \emph{soft-prompt attention share} $\sum_i \bar{\alpha}_i$,
 the total fraction of attention non-prompt tokens place on the soft prompt.
 The full per-layer values $\alpha_i^\ell$ are logged in addition.

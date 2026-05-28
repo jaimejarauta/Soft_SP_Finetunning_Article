@@ -6,7 +6,7 @@ trainable embedding vectors is prepended to the input while all model weights
 remain frozen. Tested on T5 encoder-decoders, the method only matches the
 performance of full fine-tuning once the model reaches roughly $11$\,B
 parameters; at smaller sizes a clear accuracy gap remains.
-Prefix-Tuning~\cite{li2021prefix} adds trainable vectors at every layer
+Prefix-Tuning~\citep{li2021prefix} adds trainable vectors at every layer
 instead of only at the input, and \citet{liu2022ptuningv2} show that this
 deeper variant matches full fine-tuning even at $330$\,M parameters, removing
 the scale dependence reported by \citet{lester2021power}. These methods
@@ -14,16 +14,18 @@ target encoder-decoders or operate at all layers; modern decoder-only chat
 models are accessed through a structured system/user/assistant template where
 the natural control point is the system prompt. This paper builds directly on
 the gradient-based soft system-prompt framework of
-\citet{divis2025revisiting}, who first identified the continuous--discrete gap
-on a 16-example SQuAD slice with Qwen3-0.6B; we extend that work along scale,
+\citet{divis2026gradient}, who first identified the continuous--discrete gap
+on a 16-example SQuAD slice with Qwen3-0.6B; the complementary discrete-side
+analysis of \citet{divis2025revisiting} formalizes the ``Voronoi-region stall''
+that arises when projecting back to the token vocabulary. We extend that work along scale,
 training data, projection schedules, and attention-level diagnostics.
 
 \paragraph{Manifold-constrained and transfer initializations.}
 Two lines of work address the geometric cause of the snapping failure.
-SuperPos-Prompt~\cite{javaheri2024superpos} parametrizes each soft vector as
+SuperPos-Prompt~\citep{javaheri2024superpos} parametrizes each soft vector as
 a weighted sum of vocabulary embeddings, constraining the trainable prompt to
 the linear span of real token embeddings---the structural direction that our
-diagnostics motivate. SPoT~\cite{vu2022spot} shows that initializing a soft
+diagnostics motivate. SPoT~\citep{vu2022spot} shows that initializing a soft
 prompt from one pretrained on a related source task substantially improves
 target-task performance and closes the gap to full fine-tuning at smaller
 model scales; our task-text and top-$k$ initializations apply the same idea
@@ -33,14 +35,14 @@ which sets a hard ceiling on what they---ours included---can achieve compared
 with full fine-tuning.
 
 \paragraph{Discrete and hybrid optimization.}
-RLPrompt~\cite{deng2022rlprompt} searches the discrete vocabulary with
-reinforcement learning, while ProTeGi~\cite{pryzant2023automatic} uses an LLM
+RLPrompt~\citep{deng2022rlprompt} searches the discrete vocabulary with
+reinforcement learning, while ProTeGi~\citep{pryzant2023automatic} uses an LLM
 to produce natural-language ``gradients'' that suggest prompt edits, then
 iteratively refines the prompt by keeping the best-scoring edits at each step.
-PEZ~\cite{wen2023hard} alternates continuous gradient steps with nearest-token
+PEZ~\citep{wen2023hard} alternates continuous gradient steps with nearest-token
 projection at every iteration, keeping the trajectory close to the discrete
 token manifold. At the system-prompt level,
-SPRIG~\cite{zhang2026sprig} starts from a corpus of prompt components seeded
+SPRIG~\citep{zhang2026sprig} starts from a corpus of prompt components seeded
 with human-authored instructions from prior work and expanded with an LLM,
 then evolves them by repeatedly recombining and mutating the best-scoring
 candidates, producing a single system prompt that rivals per-task optimizers
@@ -56,7 +58,7 @@ continuously throughout training.
 scrutability as desiderata for interpretable soft prompts and identify a
 trade-off between interpretability and task performance: making a soft prompt
 more faithfully representable by discrete tokens tends to hurt downstream
-accuracy. Our exact-match drop from $1.00$ to $0.00$ after snapping is a
+accuracy. Our near-total exact-match drop after snapping is a
 sharper instance of the same effect. Our snap validation applies PEZ-style
 projection only at checkpoints, so optimization stays in the continuous space
 and the continuous-to-discrete gap can be measured directly.
@@ -69,153 +71,20 @@ long-context inference stable; adding a dedicated learnable sink token during
 pretraining concentrates all of this attention mass onto a single position.
 An encoder-side precedent appears in \citet{clark2019what}, who find that
 BERT heads routinely dump attention onto the \texttt{[SEP]} token when they
-have nothing useful to attend to. We observe that the first soft-prompt
-position acquires the same sink role during training, with a consistent
-profile across layers and across Qwen3 scales.
+have nothing useful to attend to. We show that this known sink phenomenon also
+governs \emph{learned} soft prefixes: the first soft-prompt position acquires
+the same sink role during training, with a consistent profile across layers and
+across Qwen3 scales. This is compatible with the ceiling of
+\citet{petrov2024prompting}: the prompt attracts attention \emph{onto itself}
+rather than redistributing attention \emph{among} the content tokens, which is
+the quantity their result shows input-only methods cannot change.
 
 \paragraph{Evaluation metrics.}
 Standard soft-prompt evaluation uses exact match, token F1, and
-BLEU-4~\cite{papineni2002bleu,chen2014systematic}, all of which penalize valid
-paraphrases. BERTScore~\cite{zhang2020bertscore} instead computes token-level
-cosine similarities with a RoBERTa-large encoder~\cite{liu2019roberta}, and
+BLEU-4~\citep{papineni2002bleu,chen2014systematic}, all of which penalize valid
+paraphrases. BERTScore~\citep{zhang2020bertscore} instead computes token-level
+cosine similarities with a RoBERTa-large encoder~\citep{liu2019roberta}, and
 its baseline rescaling makes the scores comparable across tasks. We therefore
-adopt BERTScore F1 as the primary signal, with ROUGE-L~\cite{lin2004rouge}
+adopt BERTScore F1 as the primary signal, with ROUGE-L~\citep{lin2004rouge}
 and BLEU-4 as secondary measures. For SQuAD and TriviaQA, each generation is
 scored against the best-matching gold reference.
-
-
-
-% lester2021power:
-% Introduces "prompt tuning" — prepending a small set of learned embedding
-% vectors to a frozen language model instead of updating its weights.
-% Shows the method only matches full fine-tuning once the model reaches ~11B
-% parameters, revealing a scale-dependent performance gap.
-
-% li2021prefix:
-% Proposes Prefix-Tuning, which adds trainable vectors at every transformer
-% layer (not just the input) to steer generation in frozen language models.
-% Demonstrates strong performance on summarization and table-to-text tasks
-% with far fewer trainable parameters than full fine-tuning.
-
-% liu2022ptuningv2:
-% Extends the prefix-tuning idea to NLU tasks and shows that adding trainable
-% prefix tokens at every layer closes the gap to full fine-tuning even at
-% 330M parameters.
-% Removes the billion-scale requirement reported by Lester et al. (2021).
-
-% divis2026gradient:
-% Introduces a gradient-based framework for optimizing soft system prompts in
-% decoder-only chat models with a structured system/user/assistant template.
-% First identifies the continuous-to-discrete performance gap on a 16-example
-% SQuAD slice using Qwen3-0.6B.
-
-% divis2025revisiting:
-% Provides a discrete-side analysis of prompt optimization, formalizing the
-% "Voronoi-region stall": a gradient step shorter than the distance to the
-% nearest vocabulary token leaves the projected prompt unchanged.
-% Complements the continuous gradient-based approach of divis2026gradient.
-
-% javaheri2024superpos:
-% Proposes SuperPos-Prompt, which represents each soft-prompt vector as a
-% weighted sum of vocabulary token embeddings, keeping the prompt within the
-% model's own embedding space.
-% Shows consistently better performance than standard soft-prompt tuning on
-% 13 GLUE and SuperGLUE tasks.
-
-% vu2022spot:
-% Proposes SPoT (Soft Prompt Transfer): a soft prompt learned on source tasks
-% is used to initialize the prompt for a new target task.
-% Substantially improves prompt-tuning performance and narrows the gap to
-% full fine-tuning at smaller model scales.
-
-% petrov2024prompting:
-% Proves theoretically that input-only methods (including soft prompts) cannot
-% change the model's relative attention distribution over content tokens.
-% Establishes a hard ceiling on what system-prompt-level optimization can
-% achieve compared with full fine-tuning.
-
-% deng2022rlprompt:
-% Uses reinforcement learning to search the discrete token vocabulary for
-% effective prompts, without requiring gradient access to the model.
-% Finds surprisingly non-fluent but task-effective prompts on classification
-% benchmarks.
-
-% pryzant2023automatic:
-% Introduces ProTeGi, which uses an LLM to generate natural-language
-% "gradient" critiques suggesting edits to a prompt, then iteratively keeps
-% the best-scoring revision.
-% Automates discrete prompt optimization without any continuous gradients.
-
-% wen2023hard:
-% Introduces PEZ ("Hard Prompts Made Easy"), which alternates continuous
-% gradient updates with nearest-token projection at every step to find
-% interpretable discrete prompts.
-% Keeps the optimization trajectory close to the token manifold, applicable
-% to both text-to-text and text-to-image tasks.
-
-% zhang2026sprig:
-% Proposes SPRIG, which seeds a pool of system-prompt components from
-% human-authored instructions and LLM expansions, then evolves them via
-% recombination and mutation.
-% Produces a single system prompt competitive with per-task optimizers across
-% 47 tasks, serving as a complementary discrete approach.
-
-% khashabi2022waywardness:
-% Shows that high-performing soft prompts can be arbitrarily far from any
-% semantically meaningful discrete prompt — the "prompt waywardness"
-% phenomenon.
-% Demonstrates that nearest-token decoding of a soft prompt often yields
-% unrelated or nonsensical token sequences.
-
-% patel2025interpretable:
-% Introduces faithfulness and scrutability as two desiderata for evaluating
-% how interpretable a soft prompt is, and finds existing methods fall short.
-% Identifies a fundamental trade-off: making a soft prompt more
-% interpretable (closer to real tokens) tends to hurt downstream accuracy.
-
-% xiao2024streaming:
-% Discovers that autoregressive transformers allocate disproportionately high
-% attention to the first few input tokens regardless of content, calling them
-% "attention sinks".
-% Proposes StreamingLLM, which retains just four sink tokens alongside a
-% sliding window to enable stable infinite-length generation without
-% fine-tuning.
-
-% clark2019what:
-% Analyzes what individual attention heads in BERT learn, finding that
-% certain heads specialize in syntactic roles (e.g., direct objects, subjects).
-% Also observes that many heads routinely dump attention onto the [SEP] token
-% when they have no useful token to attend to — an encoder-side attention sink.
-
-% papineni2002bleu:
-% Introduces BLEU, an n-gram precision metric for evaluating machine
-% translation by comparing candidate text to reference translations.
-% Became one of the most widely used automatic evaluation metrics in NLP.
-
-% chen2014systematic:
-% Conducts a systematic comparison of BLEU variants, examining the impact of
-% smoothing methods and other design choices on score reliability.
-% Provides guidance on which BLEU configuration is most consistent with human
-% judgments across different text generation tasks.
-
-% zhang2020bertscore:
-% Proposes BERTScore, which evaluates generated text by computing token-level
-% cosine similarity between candidate and reference using a pretrained BERT
-% encoder.
-% More robust to valid paraphrases than n-gram metrics like BLEU, and
-% includes baseline rescaling for cross-task comparability.
-
-% liu2019roberta:
-% Presents RoBERTa, a robustly optimized retraining of BERT with larger
-% batches, more data, and longer training, without the next-sentence
-% prediction objective.
-% Sets new state-of-the-art results on GLUE, SQuAD, and RACE at the time of
-% publication.
-
-% lin2004rouge:
-% Introduces ROUGE, a set of recall-oriented metrics for evaluating
-% automatic summarization by counting n-gram and longest-common-subsequence
-% overlaps with reference summaries.
-% ROUGE-L in particular measures the longest common subsequence, making it
-% sensitive to sentence-level structure.
-```

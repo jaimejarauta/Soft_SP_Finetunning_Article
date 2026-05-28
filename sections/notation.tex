@@ -1,4 +1,4 @@
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Notation used throughout the paper.}
   \label{tab:notation}
@@ -7,7 +7,7 @@
     \toprule
     Symbol & Meaning \\
     \midrule
-    $\mathcal{M}$, $\mathcal{V}$, $\mathbf{W}_e$, $d$ & Frozen LLM, its vocabulary, the vocab embedding matrix ($|\mathcal{V}|\times d$), and the hidden dimension \\
+    $\mathcal{M}$, $\mathcal{V}$, $\mathcal{V}_\text{ns}$, $\mathbf{W}_e$, $d$ & Frozen LLM, its vocabulary, the non-special-token subset of the vocabulary used for snapping, the vocab embedding matrix ($|\mathcal{V}|\times d$), and the hidden dimension \\
     $\mathbf{P} \in \R^{L \times d}$, $\mathbf{e}_i$ & Soft system prompt and its $i$-th row (the only trainable parameter) \\
     $\mathbf{X}_q, \mathbf{X}_a$, $T_q, T_a$ & Embedded question / answer and their lengths ($T_a$ includes the appended EOS) \\
     $\mathbf{H}_0 = [\mathbf{P};\mathbf{X}_q;\mathbf{X}_a]$ & Concatenated input to $\mathcal{M}$ \\

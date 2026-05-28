@@ -11,8 +11,6 @@
 \usepackage{microtype}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{xcolor}
-\usepackage{verbatim}
-\usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{decorations.pathreplacing,arrows.meta}
 \usepackage{pgfplots}
@@ -35,21 +33,10 @@
   urlcolor   = blue!60!black,
 }
 
-% ---- Listing style for code / ASCII diagrams ----
-\lstset{
-  basicstyle=\ttfamily\small,
-  breaklines=true,
-  frame=single,
-  frameround=tttt,
-  backgroundcolor=\color{gray!8},
-  rulecolor=\color{gray!40},
-}
-
 % ---- Macros ----
-\newcommand{\E}{\mathbf{E}}
+% TODO: consider a dedicated macro for the soft prompt \mathbf{P} (the central
+%       object) for consistency, e.g. \newcommand{\sP}{\mathbf{P}}.
 \newcommand{\X}{\mathbf{X}}
-\newcommand{\Y}{\mathbf{Y}}
-\newcommand{\Z}{\mathbf{Z}}
 \newcommand{\W}{\mathbf{W}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
@@ -57,12 +44,13 @@
 % ============================================================
 \title{%
   Soft System Prompt Optimization and Analysis for Instruction-Tuned Language Models:\\
-  \vspace{1em}\large Cross-Dataset Transfer , Attention Sink Analysis,\\
+  \vspace{1em}\large Cross-Dataset Transfer, Attention Sink Analysis,\\
   and Snap Validation
 }
 \author{%
-  Ing. Václav Diviš Ph.D, Ing. Jaime Jarauta.\\
+  Václav Diviš, Jaime Jarauta\\
   \small Arrk Engineering GmbH
+  % TODO: add author emails and ORCID iDs per venue requirements.
 }
 \date{2026}
 % ============================================================

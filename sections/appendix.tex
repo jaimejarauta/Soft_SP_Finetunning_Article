@@ -6,8 +6,8 @@
 Per-seed validation BERTScore-F1 for the two sweeps whose aggregated values
 appear in \S\ref{sec:experiments}. The attention sweep is omitted here: its
 scalar metrics are not the primary signal (the attention profiles in
-\S\ref{sec:exp_attention} are), and its grid (3 models $\times$ 3 datasets
-$\times$ 2 seeds) is small enough to read directly from the main-text plots.
+\S\ref{sec:exp_attention} are), and its grid (4 models $\times$ 2 prompt
+lengths on SQuAD) is small enough to read directly from the main-text plots.
 
 \begin{table}[htbp]
   \centering
@@ -71,7 +71,7 @@ $\times$ 2 seeds) is small enough to read directly from the main-text plots.
 Companion to Figure~\ref{fig:transfer_matrix}; the 4B matrix is
 discussed in \S\ref{sec:exp_main}.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
 \begin{tikzpicture}[
     cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize\sffamily, thick, inner sep=0pt},

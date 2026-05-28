@@ -1,14 +1,20 @@
 \begin{abstract}
-Creating effective and well-performing system prompts for instruction-tuned LLMs is challenging.
+Hand-designing system prompts that reliably steer instruction-tuned large
+language models (LLMs) is labor-intensive and brittle.
 We present an improvement on a gradient-based method for optimizing \emph{soft system prompts}---learnable
 embedding vectors added to every model input---while keeping all model weights frozen.
-We identify the validation metric to compare against the generated text as the critical design choice: exact match is too strict a surface-form criterion to track semantic quality for certain datasets, therefore we adopt BERTScore~F1 \citep{zhang2020bertscore} as the early-stopping signal instead.
-\\We further introduce \emph{snap validation}, projecting the continuous soft system prompt embeddings to its
+We identify the choice of validation metric as critical: exact match is too strict a surface-form criterion to track semantic quality for certain datasets, therefore we adopt BERTScore~F1 as the early-stopping signal instead.
+We further introduce \emph{snap validation}, projecting the continuous soft system prompt embeddings to their
 nearest vocabulary tokens from the model at each checkpoint to quantify the continuous-to-discrete
-gap (\texttt{snap/bert\_gap}).
+gap.
 Per-position attention analysis reveals a model scale-invariant \emph{attention-sink} effect:
 the leading soft-prompt position absorbs disproportionate attention mass,
 an effect that strengthens through the upper transformer layers and
 holds across Qwen3 models from 0.6\,B to 14\,B parameters.
-Experiments spanning nine benchmarks (SST-2, MNLI, SQuAD, GSM8K, TriviaQA, RACE, BioASQ, DuoRC, DROP) with cross-dataset evaluation evaluate transfer dynamics and scaling properties of soft-prompt optimization.
+Experiments span nine benchmarks (SST-2, MNLI, SQuAD, GSM8K, TriviaQA, RACE, BioASQ, DuoRC, DROP) and use cross-dataset evaluation to characterize the transfer dynamics and scaling properties of soft-prompt optimization.
+% TODO: add headline quantitative result (e.g. mean same-dataset gain) once final numbers are confirmed.
 \end{abstract}
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} soft prompt tuning; system prompts; attention sink;
+prompt transfer; BERTScore; Qwen3.

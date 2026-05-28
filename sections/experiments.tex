@@ -10,19 +10,23 @@ The cross-dataset sweep (\S\ref{sec:exp_main}) uses
 \texttt{Qwen3-0.6B} and \texttt{Qwen3-4B}; the init-mode ablation
 (\S\ref{sec:exp_init}) fixes \texttt{Qwen3-4B}; the attention sweep
 (\S\ref{sec:exp_attention}) extends the ladder to
-\texttt{Qwen3-8B}. All weights remain frozen;
+\texttt{Qwen3-8B} and \texttt{Qwen3-14B}. All weights remain frozen;
 only the soft-prompt matrix $\mathbf{P} \in \R^{L \times d}$ is updated.
 
 \paragraph{Benchmarks.}
 Nine datasets cover four answer-format families: binary classification
-(SST-2), three-way natural-language inference (MNLI), extractive QA
-(SQuAD, RACE, BioASQ, DuoRC, DROP), open-domain factual QA (TriviaQA),
-and numeric reasoning (GSM8K).
+(SST-2~\citep{socher2013recursive}), three-way natural-language inference
+(MNLI~\citep{williams2018broad}), extractive QA
+(SQuAD~\citep{rajpurkar2016squad}, RACE~\citep{lai2017race},
+BioASQ~\citep{tsatsaronis2015bioasq}, DuoRC~\citep{saha2018duorc},
+DROP~\citep{dua2019drop}), open-domain factual QA
+(TriviaQA~\citep{joshi2017triviaqa}),
+and numeric reasoning (GSM8K~\citep{cobbe2021training}).
 Multi-reference datasets (SQuAD, TriviaQA, DuoRC, DROP, BioASQ) are
 scored against all gold references for EM/F1/BLEU/ROUGE; BERTScore-F1
 is computed against the primary reference and is baseline-rescaled
 following the \texttt{bert\_score} convention, so $0$ corresponds to
-the baseline semantic BERTScore between two randome sentences, therefore negative values are possible
+the baseline semantic BERTScore between two random sentences; negative values are therefore possible
 (\texttt{src/metrics.py}).
 
 \paragraph{Training configuration.}
@@ -45,7 +49,7 @@ attention sub-sweep of \S\ref{sec:exp_attention}.
 We run three sweeps, each set to the configuration above
 except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Overview of the three final sweeps. All sweeps share the
   reference configuration of \S\ref{sec:exp_setup}; columns list only the
@@ -71,7 +75,7 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
       \\
     \addlinespace
     Attention (\S\ref{sec:exp_attention})
-      & 0.6B, 4B, 8B
+      & 0.6B, 4B, 8B, 14B
       & SQuAD ($L\in\{8,32\}$)
       & \texttt{cluster\_answer}
       \\
@@ -122,9 +126,9 @@ $0.47\!\to\!0.61$ at 4B ($+0.14$). The size of $\Delta_{\text{in}}$ therefore tr
 distance of the frozen-model output from the BERTScore rescaling
 baseline, not the syntactic difficulty of the task. 
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
-  \caption{same-dataset $\Delta$BERTScore-F1 after soft-prompt training
+  \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
   (trained minus same-run baseline). Single seed per cell.}
   \label{tab:main_indomain}
   \footnotesize
@@ -143,7 +147,7 @@ baseline, not the syntactic difficulty of the task.
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -173,7 +177,7 @@ baseline, not the syntactic difficulty of the task.
       \legend{Qwen3-0.6B, Qwen3-4B}
     \end{axis}
   \end{tikzpicture}
-  \caption{same-dataset gain tracks baseline headroom, not task family. The lower the frozen baseline sits,
+  \caption{Same-dataset gain tracks baseline headroom, not task family. The lower the frozen baseline sits,
            the more the prompt adds; near-ceiling tasks (SST-2, RACE) barely
            move.}
   \label{fig:headroom}
@@ -208,7 +212,7 @@ strongest cells cluster ($\Delta>0.3$). TriviaQA, the lone open-domain QA set, f
 into this block just as strongly (TriviaQA$\rightarrow$SQuAD $+0.65$,
 $\rightarrow$DROP $+0.67$). The classification datasets (SST-2, MNLI) form a
 separate cluster, mostly ignored by QA prompts and exchanging large
-\emph{negative} cells with each other (see (iv)). GSM8K is special: nearly every
+\emph{negative} cells with each other (see (iv)). GSM8K is asymmetric: nearly every
 prompt improves performance \emph{on} it (column mean $+0.49$ at 0.6B, $+0.39$
 at 4B), but a GSM8K-trained prompt improves almost nothing else---it absorbs
 transfer but does not produce it.
@@ -234,7 +238,7 @@ from its untrained behavior.
 % Cells: Δ BERTScore-F1 = trained/<eval>/bert_score_f1 − baseline/<eval>/bert_score_f1
 %        computed within the same training run, single seed.
 % Diagonal cells outlined in black.
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
 \begin{tikzpicture}[
     cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize\sffamily, thick, inner sep=0pt},
@@ -380,7 +384,7 @@ ones.
 \paragraph{Takeaways.}
 Three findings hold across the sweep.
 \begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
-  \item \textbf{(i)~same-dataset soft-prompting helps
+  \item \textbf{(i)~Same-dataset soft-prompting helps
 in every case}---$\Delta$BERTScore-F1 is positive on all $18/18$ cells---and
 the size of the gain depends on how far the untrained baseline sits from
 the BERTScore floor, not on the task family.
@@ -415,7 +419,7 @@ GSM8K covers the narrow-numeric regime.
 Cross-dataset evaluation is disabled here; the question is purely which
 init wins on the source task.
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Init-mode ablation on Qwen3-4B.}
   \label{tab:init_ablation}
@@ -460,7 +464,7 @@ iterations and patience to $4$, because the attention profile keeps changing
 past iteration $150$. Every run uses \texttt{cluster\_answer} initialization,
 $\eta{=}10^{-3}$, $\lambda{=}0$, and the same early-stopping rule as the main
 sweep. Final BERTScore-F1 falls in $[0.844, 0.887]$ across the eight
-configurations, so the soft prompt is doing real work in all of them.
+configurations, so the soft prompt is effective in all of them.
 
 For each query position $q$ outside the soft prompt, we take that token's row
 $\bm{\alpha}_q \in \R^{L+n}$ from the post-softmax attention matrix---i.e.\ how
@@ -471,7 +475,7 @@ attention a non-prompt (question/answer) token sends to the soft prompt
 (\texttt{compute\_sp\_attention\_share}); (ii)~the \emph{per-position profile}
 $\bar{\alpha}_i$, the same broken down by soft-prompt position
 (\texttt{compute\_sp\_attention\_profile}); and (iii)~its Shannon entropy
-$H(\bar{\bm{\alpha}}) = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$, with
+$\mathcal{H}(\bar{\bm{\alpha}}) = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$, with
 $\tilde{\alpha}_i = \bar{\alpha}_i / s$, which measures how evenly that
 attention spreads across the $L$ positions (\texttt{compute\_sp\_entropy}). A
 layer-by-layer version of the profile is logged in parallel via
@@ -497,18 +501,18 @@ the frozen Qwen3 model backbone imposes on \emph{any} prefix of clustered embedd
 not something the optimizer has to learn.
 
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Converged SP attention statistics on SQuAD.
   $s$: total SP attention share;
   $p_0$: fraction of $s$ landing on position $0$;
-  $H$: entropy of the per-position profile (nats)
+  $\mathcal{H}$: entropy of the per-position profile (nats)
   $\bar{c}$: manifold cosine similarity.}
   \label{tab:sp_share}
   \small
   \begin{tabular}{lccccc}
     \toprule
-    Model & $L$ & $s$ & $p_0$ & $H$ & $\bar{c}$ \\
+    Model & $L$ & $s$ & $p_0$ & $\mathcal{H}$ & $\bar{c}$ \\
     \midrule
     Qwen3-0.6B & 8  & 0.558 & 0.48 & 0.87 & 0.55 \\
     Qwen3-0.6B & 32 & 0.549 & 0.92 & 0.55 & 0.66 \\
@@ -529,25 +533,25 @@ directly: of the attention the soft prompt receives, almost all of it goes to a
 single position. Position $0$ alone collects $89$--$97\%$ of the SP attention in
 seven of the eight runs (column $p_0$ of Table~\ref{tab:sp_share}); the rest is
 spread thinly over the other $L-1$ slots, none of which exceeds $\sim 3.5\%$ in
-any configuration. The entropy $H$ measures how evenly the soft prompt's attention is spread across its $L$ positions: it is largest when every position gets an equal share and
-drops toward $0$ as the attention piles onto one position. So a low $H$ is a
+any configuration. The entropy $\mathcal{H}$ measures how evenly the soft prompt's attention is spread across its $L$ positions: it is largest when every position gets an equal share and
+drops toward $0$ as the attention piles onto one position. So a low $\mathcal{H}$ is a
 second, independent sign of the same collapse. With $L{=}8$, a perfectly even
-spread would give $H = \log 8 \approx 2.08$ nats; instead, three of the four
-$L{=}8$ runs sit at $H \in [0.20, 0.27]$. With $L{=}32$ the even-spread ceiling is
-$\log 32 \approx 3.47$, yet the converged $H$ stays between $0.55$ and $0.66$. In both cases the attention is far more concentrated than
+spread would give $\mathcal{H} = \log 8 \approx 2.08$ nats; instead, three of the four
+$L{=}8$ runs sit at $\mathcal{H} \in [0.20, 0.27]$. With $L{=}32$ the even-spread ceiling is
+$\log 32 \approx 3.47$, yet the converged $\mathcal{H}$ stays between $0.55$ and $0.66$. In both cases the attention is far more concentrated than
 an even spread would produce.
 
 
 The one exception is \texttt{Qwen3-0.6B}~$+$~$L{=}8$, which splits its attention
 roughly evenly between positions $0$ and $1$ ($p_0{=}0.48$, $p_1{=}0.48$,
-$H{=}0.87$)---the only run that never settles on a single dominant sink. It is
+$\mathcal{H}{=}0.87$)---the only run that never settles on a single dominant sink. It is
 also the weakest run, with the lowest converged BERTScore-F1 ($0.844$, versus
 $0.86$--$0.89$ everywhere else). Apart from this case, the pattern holds across
 every model size ($0.6$B--$14$B) and both prompt lengths ($L \in \{8, 32\}$).
 And it is present from the start: position $0$ already holds $p_0 \geq 0.90$ at
 iteration $0$ in every run with an initial validation logged.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
   \fill[teal!99!white] (0.00,0.00) rectangle (0.30,0.55);
@@ -717,7 +721,7 @@ Splitting the attention by layer shows the sink lives in the \emph{upper third
 of the network}, at every model size. We divide the layer stack into early,
 middle, and late thirds and average the SP share within each band. The ordering
 is the same in every run: the early band sits at $0.29$--$0.45$, the middle at
-$0.44$--$0.50$, and the late band at $0.71$--$0.75$ (Table~\ref{tab:sp_by_layer}).
+$0.44$--$0.51$, and the late band at $0.71$--$0.75$ (Table~\ref{tab:sp_by_layer}).
 The single layer with the highest SP share is always near the top of the stack
 ---L24 or L27 of $28$ for the 0.6B runs, L29 of $36$ for 4B and 8B, and L35 of
 $40$ for 14B---and its value is consistent across scales at $0.76$--$0.87$.
@@ -753,7 +757,7 @@ faithfully replaced by discrete tokens---and it does this even though almost all
 of the attention flows through just one slot (position~$0$).
 
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Mean SP attention share per layer band on SQuAD. $N_L$: total number of decoder layers.}
   \label{tab:sp_by_layer}
@@ -774,7 +778,7 @@ of the attention flows through just one slot (position~$0$).
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -852,16 +856,16 @@ $\Delta_\text{snap} = \texttt{trained}/\langle\text{td}\rangle/\texttt{bert\_sco
 \texttt{snapped}/\langle\text{td}\rangle/\texttt{bert\_score\_f1}$,
 the drop in BERTScore-F1 from the continuous prompt to its snapped version.
 
-The headline result is blunt: once snapped, the prompt falls almost exactly back
+Once snapped, the prompt falls almost exactly back
 to the untrained baseline. Across all $18$ same-dataset cells, the snapped
 BERTScore-F1 differs from the same run's untrained baseline by a mean of just
 $+0.003$, and never by more than $0.05$. Snapping to discrete tokens thus recovers almost none of the
 gain the continuous prompt had earned.
 
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
-  \caption{same-dataset snap gap $\Delta_\text{snap}$
+  \caption{Same-dataset snap gap $\Delta_\text{snap}$
   (trained minus same-run snapped BERTScore-F1) at convergence,
   single seed. Larger values mean more of the trained gain lives
   off the token manifold. Qwen3-8B was not run on the main
@@ -880,7 +884,7 @@ gain the continuous prompt had earned.
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -942,16 +946,16 @@ information about the task's answer \emph{format}, not a generic instruction.
 The snap gap is large wherever the same-dataset gain was large, and small wherever
 the baseline was already near its ceiling: GSM8K
 ($\Delta_\text{snap}{=}0.95$/$1.07$) and SQuAD ($0.64$/$0.69$) lose the most,
-while the saturated SST-2 ($0.18$/$0.04$) loses the least. This is what the off-manifold behaviour from \S\ref{sec:exp_attention} looks like
-same-dataset. While training, the prompt moves into parts of embedding space that
+while the saturated SST-2 ($0.18$/$0.04$) loses the least. This is the same-dataset
+signature of the off-manifold behaviour from \S\ref{sec:exp_attention}. While training, the prompt moves into parts of embedding space that
 sit far from any real word: its similarity to the nearest real token drops to
 $0.48$--$0.75$. Snapping undoes exactly this move---it forces each prompt vector
 back onto the closest real token. The score collapses because the prompt's
 advantage lived in those word-free regions, and snapping throws it away. Because the snapped prompt lands on the untrained baseline,
 $\Delta_\text{snap}$ follows the same answer-format pattern as the same-dataset
 $\Delta$: the extractive- and numeric-QA tasks (SQuAD, GSM8K, DROP) lose the
-most, the near-ceiling classification tasks the least. The practical takeaway: soft-prompt tuning on Qwen3 buys a
-real performance gain that is \emph{intrinsically continuous}---it cannot be
+most, the near-ceiling classification tasks the least. In practice, soft-prompt tuning on Qwen3 yields a
+performance gain that is \emph{intrinsically continuous}---it cannot be
 set back into a fixed natural-language system prompt without losing nearly all
 of the improvement.
 
@@ -959,7 +963,7 @@ of the improvement.
 \subsection{Summary of Findings}
 \label{sec:exp_summary}
 
-\paragraph{\textbf{1. same-dataset gains are universal and scale-stable.}}
+\paragraph{\textbf{1. Same-dataset gains are universal and scale-stable.}}
 Soft-prompt training improves same-dataset BERTScore-F1 on \textbf{every cell
 ($18/18$)}, mean $\Delta = \mathbf{+0.43}$ at 0.6B and $\mathbf{+0.48}$ at 4B
 (\S\ref{sec:exp_main}).
@@ -989,26 +993,28 @@ Cross-dataset transfer is positive on \textbf{$81.9\%$} of cells at both scales
 \end{itemize}
 
 \paragraph{\textbf{3. The gain is an attention sink that lives off-manifold.}}
-The attention and snap analysis tell one consistent story:
+The attention and snap analyses are consistent:
 \begin{itemize}\setlength\itemsep{0.1em}
-  \item The prompt soaks up \textbf{$\approx 50\%$} of the attention emitted by
+  \item The prompt absorbs \textbf{$\approx 50\%$} of the attention emitted by
         the real tokens---stable across four model sizes and both prompt
         lengths---settling within the first validation interval
         (\S\ref{sec:exp_attention}).
   \item In the upper third of the network, nearly all of that mass collapses
         onto \textbf{a single position} ($p_0$).
   \item The prompt drifts away from real tokens (nearest-token similarity
-        $0.48$--$0.75$), and this drift is load-bearing: snapping back to
+        $0.48$--$0.75$), and this drift carries the gain: snapping back to
         discrete tokens reverts to within \textbf{$0.05$ of the untrained
         baseline on all $18$ cells} (\S\ref{sec:exp_snap}). The gain is
         intrinsically continuous.
 \end{itemize}
 
-\paragraph{\textbf{Open questions.}}
-Our results leave several questions for \S\ref{sec:exp_init} and the discussion:
+\paragraph{\textbf{Open questions and future work.}}
+Our results leave several questions for future work:
 \begin{enumerate}\setlength\itemsep{0.1em}
+  % FLAG: this item depends on the (currently unfinished) init-mode ablation in
+  %       \S\ref{sec:exp_init}; revisit its framing once that sweep is filled in.
   \item \textbf{Is \texttt{cluster\_answer} init causal?} The sweep holds init
-        fixed; the init-mode ablation isolates whether it produces the gain.
+        fixed; the init-mode ablation (\S\ref{sec:exp_init}) isolates whether it produces the gain.
   \item \textbf{Is $L$ mostly wasted?} Attention collapses onto one position---so
         does $L{=}1$ match $L{=}8$/$32$?
   \item \textbf{Is the sink causal?} The only run without a single sink is also
@@ -1021,70 +1027,3 @@ Our results leave several questions for \S\ref{sec:exp_init} and the discussion:
   \item \textbf{Can negative transfer be designed away?} Does joint training on
         SST-2/MNLI resolve or compound their conflict?
 \end{enumerate}
-
-
-
-
-\begin{comment}
-
-% ── 14. TRAINING DYNAMICS: VAL / SNAP / DRIFT ────────────────────────────────
-% Placement: Experiments § (snap analysis sub-section)
-% Shows: val BERTScore, snap BERTScore, and drift_from_init over iterations,
-%        making the snap gap and embedding drift visible on one plot.
-% All numerical traces are red placeholders for the final-sweep aggregates.
-
-\begin{figure}[H]
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-        xlabel={Iteration},
-        ylabel={BERTScore-F1},
-        axis y line*=left,
-        axis x line=bottom,
-        xmin=0, xmax=150,
-        ymin=0.0, ymax=1.0,
-        xtick={0,25,50,75,100,125,150},
-        width=9cm,
-        height=5.5cm,
-        legend style={font=\scriptsize\sffamily, draw=gray!40,
-                      at={(0.98,0.05)}, anchor=south east},
-        label style={font=\footnotesize},
-        tick label style={font=\scriptsize},
-    ]
-      % Placeholder traces — replace with aggregated final-sweep values
-      \addplot[color=green!60!black, ultra thick, dashed]
-          coordinates {(0,0.5) (25,0.5) (50,0.5) (75,0.5) (100,0.5) (125,0.5) (150,0.5)};
-      \addlegendentry{\texttt{val/bert\_score\_f1} \textcolor{red}{(X\%)}}
-
-      \addplot[color=orange!80!black, ultra thick, dashed]
-          coordinates {(0,0.5) (25,0.5) (50,0.5) (75,0.5) (100,0.5) (125,0.5) (150,0.5)};
-      \addlegendentry{\texttt{snap/bert\_score\_f1} \textcolor{red}{(X\%)}}
-    \end{axis}
-    \begin{axis}[
-        axis y line*=right,
-        axis x line=none,
-        xmin=0, xmax=150,
-        ymin=0, ymax=10,
-        ylabel={$\lVert\mathbf{P}_t - \mathbf{P}_0\rVert_2$},
-        ylabel style={font=\footnotesize},
-        tick label style={font=\scriptsize},
-        width=9cm,
-        height=5.5cm,
-        legend style={font=\scriptsize\sffamily, draw=gray!40,
-                      at={(0.02,0.95)}, anchor=north west},
-    ]
-      \addplot[color=red!70!black, ultra thick, dashed]
-          coordinates {(0,0) (25,0) (50,0) (75,0) (100,0) (125,0) (150,0)};
-      \addlegendentry{\texttt{prompt/drift\_from\_init} \textcolor{red}{(X)}}
-    \end{axis}
-  \end{tikzpicture}
-  \caption{Training dynamics on a representative (model, dataset) pair
-           (\textcolor{red}{insert model + dataset}).
-           Left axis: continuous-prompt and snapped-prompt BERTScore-F1 across
-           validation checkpoints. Right axis: L2 drift of $\mathbf{P}_t$ from
-           initialisation. The rising drift curve indicates the optimiser is
-           moving off the token manifold.}
-  \label{fig:training_dynamics}
-\end{figure}
-
-\end{comment}
