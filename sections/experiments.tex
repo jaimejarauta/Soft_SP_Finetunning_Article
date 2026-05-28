@@ -87,8 +87,7 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 \label{sec:exp_main}
 
 The main sweep is a merged view of three partial W\&B sweeps
-(\texttt{u9rglwr7}, \texttt{smngi8oc}, \texttt{rr8lyya3};
-\texttt{logs/sweep\_merged} that together cover the
+that together cover the
 $2{\times}9 = 18$ \mbox{(model, dataset)} cells with one finished run
 each; when a cell was present in more than one parent sweep the
 most-recent finished run was kept. All $18$ runs share the
@@ -144,6 +143,45 @@ runs one seed per cell, no standard deviation is reported.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=13cm, height=6.5cm,
+        xlabel={No-prompt baseline BERTScore-F1 (rescaled)},
+        ylabel={In-domain $\Delta$BERTScore-F1},
+        xmin=-0.4, xmax=1.05, ymin=0, ymax=1.2,
+        grid=both, grid style={dashed, gray!20},
+        label style={font=\footnotesize}, tick label style={font=\scriptsize},
+        legend style={at={(0.97,0.97)}, anchor=north east,
+                      font=\scriptsize\sffamily, draw=gray!40},
+        legend cell align=left,
+        clip=false,
+    ]
+      % linear guide through the quoted points
+      \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.45 - 0.55*x};
+      \addplot[only marks, mark=*, mark size=2pt, green!55!black]
+        coordinates {(-0.27,0.95)(-0.01,0.75)(0.22,0.64)(-0.11,0.46)(0.80,0.18)(0.49,0.05)};
+      \addplot[only marks, mark=square*, mark size=2pt, blue!55!black]
+        coordinates {(-0.27,1.08)(-0.10,0.92)(0.21,0.67)(-0.07,0.59)(0.95,0.04)(0.47,0.14)(0.61,0.15)};
+      \node[font=\tiny\sffamily, color=gray!60!black, anchor=west] at (axis cs:-0.26,1.02) {GSM8K};
+      \node[font=\tiny\sffamily, color=gray!60!black, anchor=west] at (axis cs:-0.09,0.84) {DROP};
+      \node[font=\tiny\sffamily, color=gray!60!black, anchor=west] at (axis cs:0.23,0.62) {SQuAD};
+      \node[font=\tiny\sffamily, color=gray!60!black, anchor=west] at (axis cs:-0.06,0.52) {BioASQ};
+      \node[font=\tiny\sffamily, color=gray!60!black, anchor=east] at (axis cs:0.93,0.12) {SST-2};
+      \node[font=\tiny\sffamily, color=gray!60!black, anchor=south] at (axis cs:0.48,0.16) {RACE};
+      \legend{Qwen3-0.6B, Qwen3-4B}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{In-domain gain tracks baseline headroom, not task family. Each point
+           is a (model, dataset) cell: $x$ is the no-prompt baseline
+           BERTScore-F1, $y$ the in-domain $\Delta$ after soft-prompt training
+           (Table~\ref{tab:main_indomain}). The lower the frozen baseline sits,
+           the more the prompt adds; near-ceiling tasks (SST-2, RACE) barely
+           move. Only cells whose baseline is quoted in the text are plotted.}
+  \label{fig:headroom}
+\end{figure}
 
 \paragraph{Cross-dataset transfer.}
 Figure~\ref{fig:transfer_matrix} is the full $9{\times}9$ transfer
@@ -344,21 +382,26 @@ ones.
 
 
 \paragraph{Takeaways.}
-Three findings hold across the sweep. \\ \textbf{(i)~In-domain soft-prompting helps
+Three findings hold across the sweep.
+\begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
+  \item \textbf{(i)~In-domain soft-prompting helps
 in every case}---$\Delta$BERTScore-F1 is positive on all $18/18$ cells---and
 the size of the gain depends on how far the no-prompt baseline sits from
-the BERTScore floor, not on the task family. \\ \textbf{(ii)~Transfer to other
+the BERTScore floor, not on the task family.
+  \item \textbf{(ii)~Transfer to other
 datasets comes almost entirely from the QA prompts} (SQuAD, TriviaQA, DROP,
 DuoRC, BioASQ; row-mean off-diagonal $\Delta$ between $+0.31$ and $+0.40$
 at 4B). Classification and numeric prompts instead specialize: large
 in-domain gains but flat-to-negative transfer, including outright harm
 within the classification pair (MNLI$\rightarrow$SST-2 $-0.32$,
-SST-2$\rightarrow$MNLI $-0.20$ at 4B). \\ \textbf{(iii)~Going from 0.6B to 4B widens
+SST-2$\rightarrow$MNLI $-0.20$ at 4B).
+  \item \textbf{(iii)~Going from 0.6B to 4B widens
 the headroom} the prompt can claim on non-saturated tasks
 (in-domain $+0.43\!\to\!+0.48$, off-diagonal $+0.18\!\to\!+0.21$) and
 raises the counts of \emph{both} strongly positive and negative transfer
 cells---i.e.\ the larger model specializes more aggressively away from its
 no-prompt behavior.
+\end{itemize}
 
 
 
@@ -414,7 +457,7 @@ LOOKS OVER TRAINING.}
 \subsection{Attention Profiling}
 \label{sec:exp_attention}
 
-The attention sweep (\texttt{sweep\_t72gqg44}, $4{\times}2 = 8$ runs) turns on
+The attention sweep ($4{\times}2 = 8$ runs) turns on
 attention logging (\texttt{log\_attention}, eager attention implementation)
 across the full Qwen3 ladder (0.6B/4B/8B/14B) at two soft-prompt lengths
 ($L \in \{8, 32\}$), all trained on SQuAD. We extend training to $250$
@@ -461,8 +504,8 @@ not something the optimiser has to learn.
 
 \begin{table}[H]
   \centering
-  \caption{Converged SP attention statistics on SQuAD
-  (\texttt{sweep\_t72gqg44}). $s$: total SP attention share;
+  \caption{Converged SP attention statistics on SQuAD.
+  $s$: total SP attention share;
   $p_0$: fraction of $s$ landing on position $0$;
   $H$: entropy of the per-position profile (nats; uniform would be
   $\log L$);
@@ -509,6 +552,169 @@ $0.86$--$0.89$ everywhere else). Apart from this case, the pattern holds across
 every model size ($0.6$B--$14$B) and both prompt lengths ($L \in \{8, 32\}$).
 And it is present from the start: position $0$ already holds $p_0 \geq 0.90$ at
 iteration $0$ in every run with an initial validation logged.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+  \fill[teal!99!white] (0.00,0.00) rectangle (0.30,0.55);
+  \fill[teal!16!white] (0.30,0.00) rectangle (0.60,0.55);
+  \fill[teal!15!white] (0.60,0.00) rectangle (0.90,0.55);
+  \fill[teal!10!white] (0.90,0.00) rectangle (1.20,0.55);
+  \fill[teal!1!white] (1.20,0.00) rectangle (1.50,0.55);
+  \fill[teal!18!white] (1.50,0.00) rectangle (1.80,0.55);
+  \fill[teal!26!white] (1.80,0.00) rectangle (2.10,0.55);
+  \fill[teal!0!white] (2.10,0.00) rectangle (2.40,0.55);
+  \fill[teal!1!white] (2.40,0.00) rectangle (2.70,0.55);
+  \fill[teal!21!white] (2.70,0.00) rectangle (3.00,0.55);
+  \fill[teal!9!white] (3.00,0.00) rectangle (3.30,0.55);
+  \fill[teal!0!white] (3.30,0.00) rectangle (3.60,0.55);
+  \fill[teal!17!white] (3.60,0.00) rectangle (3.90,0.55);
+  \fill[teal!17!white] (3.90,0.00) rectangle (4.20,0.55);
+  \fill[teal!5!white] (4.20,0.00) rectangle (4.50,0.55);
+  \fill[teal!0!white] (4.50,0.00) rectangle (4.80,0.55);
+  \fill[teal!9!white] (4.80,0.00) rectangle (5.10,0.55);
+  \fill[teal!12!white] (5.10,0.00) rectangle (5.40,0.55);
+  \fill[teal!0!white] (5.40,0.00) rectangle (5.70,0.55);
+  \fill[teal!12!white] (5.70,0.00) rectangle (6.00,0.55);
+  \fill[teal!18!white] (6.00,0.00) rectangle (6.30,0.55);
+  \fill[teal!5!white] (6.30,0.00) rectangle (6.60,0.55);
+  \fill[teal!17!white] (6.60,0.00) rectangle (6.90,0.55);
+  \fill[teal!4!white] (6.90,0.00) rectangle (7.20,0.55);
+  \fill[teal!12!white] (7.20,0.00) rectangle (7.50,0.55);
+  \fill[teal!20!white] (7.50,0.00) rectangle (7.80,0.55);
+  \fill[teal!28!white] (7.80,0.00) rectangle (8.10,0.55);
+  \fill[teal!11!white] (8.10,0.00) rectangle (8.40,0.55);
+  \fill[teal!28!white] (8.40,0.00) rectangle (8.70,0.55);
+  \fill[teal!12!white] (8.70,0.00) rectangle (9.00,0.55);
+  \fill[teal!11!white] (9.00,0.00) rectangle (9.30,0.55);
+  \fill[teal!10!white] (9.30,0.00) rectangle (9.60,0.55);
+  \fill[teal!98!white] (0.00,-0.55) rectangle (0.30,0.00);
+  \fill[teal!5!white] (0.30,-0.55) rectangle (0.60,0.00);
+  \fill[teal!10!white] (0.60,-0.55) rectangle (0.90,0.00);
+  \fill[teal!11!white] (0.90,-0.55) rectangle (1.20,0.00);
+  \fill[teal!2!white] (1.20,-0.55) rectangle (1.50,0.00);
+  \fill[teal!35!white] (1.50,-0.55) rectangle (1.80,0.00);
+  \fill[teal!7!white] (1.80,-0.55) rectangle (2.10,0.00);
+  \fill[teal!5!white] (2.10,-0.55) rectangle (2.40,0.00);
+  \fill[teal!6!white] (2.40,-0.55) rectangle (2.70,0.00);
+  \fill[teal!2!white] (2.70,-0.55) rectangle (3.00,0.00);
+  \fill[teal!16!white] (3.00,-0.55) rectangle (3.30,0.00);
+  \fill[teal!0!white] (3.30,-0.55) rectangle (3.60,0.00);
+  \fill[teal!15!white] (3.60,-0.55) rectangle (3.90,0.00);
+  \fill[teal!2!white] (3.90,-0.55) rectangle (4.20,0.00);
+  \fill[teal!0!white] (4.20,-0.55) rectangle (4.50,0.00);
+  \fill[teal!3!white] (4.50,-0.55) rectangle (4.80,0.00);
+  \fill[teal!9!white] (4.80,-0.55) rectangle (5.10,0.00);
+  \fill[teal!17!white] (5.10,-0.55) rectangle (5.40,0.00);
+  \fill[teal!16!white] (5.40,-0.55) rectangle (5.70,0.00);
+  \fill[teal!6!white] (5.70,-0.55) rectangle (6.00,0.00);
+  \fill[teal!20!white] (6.00,-0.55) rectangle (6.30,0.00);
+  \fill[teal!16!white] (6.30,-0.55) rectangle (6.60,0.00);
+  \fill[teal!16!white] (6.60,-0.55) rectangle (6.90,0.00);
+  \fill[teal!18!white] (6.90,-0.55) rectangle (7.20,0.00);
+  \fill[teal!11!white] (7.20,-0.55) rectangle (7.50,0.00);
+  \fill[teal!14!white] (7.50,-0.55) rectangle (7.80,0.00);
+  \fill[teal!26!white] (7.80,-0.55) rectangle (8.10,0.00);
+  \fill[teal!28!white] (8.10,-0.55) rectangle (8.40,0.00);
+  \fill[teal!33!white] (8.40,-0.55) rectangle (8.70,0.00);
+  \fill[teal!18!white] (8.70,-0.55) rectangle (9.00,0.00);
+  \fill[teal!26!white] (9.00,-0.55) rectangle (9.30,0.00);
+  \fill[teal!24!white] (9.30,-0.55) rectangle (9.60,0.00);
+  \fill[teal!98!white] (0.00,-1.10) rectangle (0.30,-0.55);
+  \fill[teal!13!white] (0.30,-1.10) rectangle (0.60,-0.55);
+  \fill[teal!0!white] (0.60,-1.10) rectangle (0.90,-0.55);
+  \fill[teal!0!white] (0.90,-1.10) rectangle (1.20,-0.55);
+  \fill[teal!11!white] (1.20,-1.10) rectangle (1.50,-0.55);
+  \fill[teal!10!white] (1.50,-1.10) rectangle (1.80,-0.55);
+  \fill[teal!0!white] (1.80,-1.10) rectangle (2.10,-0.55);
+  \fill[teal!0!white] (2.10,-1.10) rectangle (2.40,-0.55);
+  \fill[teal!15!white] (2.40,-1.10) rectangle (2.70,-0.55);
+  \fill[teal!21!white] (2.70,-1.10) rectangle (3.00,-0.55);
+  \fill[teal!15!white] (3.00,-1.10) rectangle (3.30,-0.55);
+  \fill[teal!9!white] (3.30,-1.10) rectangle (3.60,-0.55);
+  \fill[teal!9!white] (3.60,-1.10) rectangle (3.90,-0.55);
+  \fill[teal!3!white] (3.90,-1.10) rectangle (4.20,-0.55);
+  \fill[teal!5!white] (4.20,-1.10) rectangle (4.50,-0.55);
+  \fill[teal!11!white] (4.50,-1.10) rectangle (4.80,-0.55);
+  \fill[teal!0!white] (4.80,-1.10) rectangle (5.10,-0.55);
+  \fill[teal!5!white] (5.10,-1.10) rectangle (5.40,-0.55);
+  \fill[teal!14!white] (5.40,-1.10) rectangle (5.70,-0.55);
+  \fill[teal!28!white] (5.70,-1.10) rectangle (6.00,-0.55);
+  \fill[teal!9!white] (6.00,-1.10) rectangle (6.30,-0.55);
+  \fill[teal!51!white] (6.30,-1.10) rectangle (6.60,-0.55);
+  \fill[teal!16!white] (6.60,-1.10) rectangle (6.90,-0.55);
+  \fill[teal!19!white] (6.90,-1.10) rectangle (7.20,-0.55);
+  \fill[teal!10!white] (7.20,-1.10) rectangle (7.50,-0.55);
+  \fill[teal!4!white] (7.50,-1.10) rectangle (7.80,-0.55);
+  \fill[teal!5!white] (7.80,-1.10) rectangle (8.10,-0.55);
+  \fill[teal!23!white] (8.10,-1.10) rectangle (8.40,-0.55);
+  \fill[teal!17!white] (8.40,-1.10) rectangle (8.70,-0.55);
+  \fill[teal!26!white] (8.70,-1.10) rectangle (9.00,-0.55);
+  \fill[teal!21!white] (9.00,-1.10) rectangle (9.30,-0.55);
+  \fill[teal!21!white] (9.30,-1.10) rectangle (9.60,-0.55);
+  \fill[teal!98!white] (0.00,-1.65) rectangle (0.30,-1.10);
+  \fill[teal!20!white] (0.30,-1.65) rectangle (0.60,-1.10);
+  \fill[teal!10!white] (0.60,-1.65) rectangle (0.90,-1.10);
+  \fill[teal!5!white] (0.90,-1.65) rectangle (1.20,-1.10);
+  \fill[teal!44!white] (1.20,-1.65) rectangle (1.50,-1.10);
+  \fill[teal!2!white] (1.50,-1.65) rectangle (1.80,-1.10);
+  \fill[teal!6!white] (1.80,-1.65) rectangle (2.10,-1.10);
+  \fill[teal!8!white] (2.10,-1.65) rectangle (2.40,-1.10);
+  \fill[teal!9!white] (2.40,-1.65) rectangle (2.70,-1.10);
+  \fill[teal!10!white] (2.70,-1.65) rectangle (3.00,-1.10);
+  \fill[teal!7!white] (3.00,-1.65) rectangle (3.30,-1.10);
+  \fill[teal!0!white] (3.30,-1.65) rectangle (3.60,-1.10);
+  \fill[teal!5!white] (3.60,-1.65) rectangle (3.90,-1.10);
+  \fill[teal!1!white] (3.90,-1.65) rectangle (4.20,-1.10);
+  \fill[teal!9!white] (4.20,-1.65) rectangle (4.50,-1.10);
+  \fill[teal!4!white] (4.50,-1.65) rectangle (4.80,-1.10);
+  \fill[teal!28!white] (4.80,-1.65) rectangle (5.10,-1.10);
+  \fill[teal!12!white] (5.10,-1.65) rectangle (5.40,-1.10);
+  \fill[teal!0!white] (5.40,-1.65) rectangle (5.70,-1.10);
+  \fill[teal!8!white] (5.70,-1.65) rectangle (6.00,-1.10);
+  \fill[teal!22!white] (6.00,-1.65) rectangle (6.30,-1.10);
+  \fill[teal!21!white] (6.30,-1.65) rectangle (6.60,-1.10);
+  \fill[teal!26!white] (6.60,-1.65) rectangle (6.90,-1.10);
+  \fill[teal!13!white] (6.90,-1.65) rectangle (7.20,-1.10);
+  \fill[teal!29!white] (7.20,-1.65) rectangle (7.50,-1.10);
+  \fill[teal!15!white] (7.50,-1.65) rectangle (7.80,-1.10);
+  \fill[teal!28!white] (7.80,-1.65) rectangle (8.10,-1.10);
+  \fill[teal!13!white] (8.10,-1.65) rectangle (8.40,-1.10);
+  \fill[teal!20!white] (8.40,-1.65) rectangle (8.70,-1.10);
+  \fill[teal!11!white] (8.70,-1.65) rectangle (9.00,-1.10);
+  \fill[teal!14!white] (9.00,-1.65) rectangle (9.30,-1.10);
+  \fill[teal!20!white] (9.30,-1.65) rectangle (9.60,-1.10);
+  \draw[gray!35, very thin] (0,-1.65) grid[xstep=0.30, ystep=0.55] (9.60,0.55);
+  \draw[black, line width=0.8pt] (0,-1.65) rectangle (0.30,0.55);
+  \node[font=\scriptsize\sffamily\bfseries, color=gray!70!black, anchor=east] at (-0.15,0.28) {Qwen3-0.6B};
+  \node[font=\scriptsize\sffamily\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.28) {Qwen3-4B};
+  \node[font=\scriptsize\sffamily\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.83) {Qwen3-8B};
+  \node[font=\scriptsize\sffamily\bfseries, color=gray!70!black, anchor=east] at (-0.15,-1.38) {Qwen3-14B};
+  \node[font=\tiny\sffamily, color=gray!70!black, anchor=north] at (0.15,-1.70) {0};
+  \node[font=\tiny\sffamily, color=gray!70!black, anchor=north] at (2.55,-1.70) {8};
+  \node[font=\tiny\sffamily, color=gray!70!black, anchor=north] at (4.95,-1.70) {16};
+  \node[font=\tiny\sffamily, color=gray!70!black, anchor=north] at (7.35,-1.70) {24};
+  \node[font=\tiny\sffamily, color=gray!70!black, anchor=north] at (9.45,-1.70) {31};
+  \node[font=\scriptsize\sffamily, anchor=north] at (4.80,-2.02) {Soft-prompt position $i$};
+  % log-scaled colorbar
+  \shade[bottom color=teal!0!white, top color=teal!100!white] (10.05,-1.65) rectangle (10.40,0.55);
+  \draw[gray!50] (10.05,-1.65) rectangle (10.40,0.55);
+  \node[font=\tiny\sffamily, anchor=west] at (10.45,-1.65) {$\le10^{-3}$};
+  \node[font=\tiny\sffamily, anchor=west] at (10.45,-0.92) {$10^{-2}$};
+  \node[font=\tiny\sffamily, anchor=west] at (10.45,-0.18) {$10^{-1}$};
+  \node[font=\tiny\sffamily, anchor=west] at (10.45,0.55) {$1$};
+  \node[font=\tiny\sffamily, anchor=south, rotate=90] at (11.45,-0.55) {share of SP attention (log)};
+  \end{tikzpicture}
+  \caption{Per-position attention profile $\bar{\bm{\alpha}}$ across the four
+           model scales ($L{=}32$, layer-averaged and normalised to the SP
+           share; colour is log-scaled). Each row is one model, each column a
+           soft-prompt position. Position~$0$ (outlined) is the only bright
+           cell at every scale---it alone holds $\approx90\%$ of the soft
+           prompt's attention---while the remaining $31$ positions stay two to
+           three orders of magnitude lower, confirming the sink is
+           scale-invariant.}
+  \label{fig:sink_profile}
+\end{figure}
 
 
 \paragraph{Layer-resolved attention.}
@@ -574,17 +780,63 @@ of the attention flows through just one slot (position~$0$).
   \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=14cm, height=6.2cm,
+        xlabel={Relative depth (layer index $/$ $N_L-1$)},
+        ylabel={SP attention share},
+        xmin=0, xmax=1, ymin=0, ymax=0.9,
+        ytick={0,0.2,0.4,0.6,0.8},
+        grid=both, grid style={dashed, gray!20},
+        label style={font=\footnotesize}, tick label style={font=\scriptsize},
+        legend style={at={(0.02,0.97)}, anchor=north west,
+                      font=\scriptsize\sffamily, draw=gray!40},
+        legend cell align=left,
+        every axis plot/.append style={thick, mark=*, mark size=0.9pt},
+    ]
+      % shade the late third
+      \fill[gray!12] (axis cs:0.667,0) rectangle (axis cs:1,0.9);
+      \node[font=\scriptsize\sffamily, color=gray!60!black, anchor=north east]
+        at (axis cs:0.99,0.88) {late third};
+      \addplot[green!55!black]
+        coordinates {(0.0000,0.1421)(0.0370,0.1288)(0.0741,0.1258)(0.1111,0.7473)(0.1481,0.6014)(0.1852,0.6561)(0.2222,0.5523)(0.2593,0.5200)(0.2963,0.5979)(0.3333,0.5571)(0.3704,0.4558)(0.4074,0.4369)(0.4444,0.4833)(0.4815,0.3573)(0.5185,0.4583)(0.5556,0.5045)(0.5926,0.5389)(0.6296,0.4546)(0.6667,0.5571)(0.7037,0.6433)(0.7407,0.6652)(0.7778,0.7556)(0.8148,0.7203)(0.8519,0.7508)(0.8889,0.7638)(0.9259,0.7398)(0.9630,0.7065)(1.0000,0.7549)};
+      \addplot[blue!55!black]
+        coordinates {(0.0000,0.1742)(0.0286,0.1469)(0.0571,0.1746)(0.0857,0.1301)(0.1143,0.1245)(0.1429,0.1134)(0.1714,0.0866)(0.2000,0.6904)(0.2286,0.6560)(0.2571,0.6998)(0.2857,0.6519)(0.3143,0.5540)(0.3429,0.5755)(0.3714,0.5576)(0.4000,0.4332)(0.4286,0.4158)(0.4571,0.4809)(0.4857,0.3953)(0.5143,0.3212)(0.5429,0.4522)(0.5714,0.4909)(0.6000,0.4564)(0.6286,0.4525)(0.6571,0.4699)(0.6857,0.6145)(0.7143,0.6851)(0.7429,0.7364)(0.7714,0.7476)(0.8000,0.6773)(0.8286,0.7942)(0.8571,0.7821)(0.8857,0.7824)(0.9143,0.7799)(0.9429,0.7905)(0.9714,0.6973)(1.0000,0.6295)};
+      \addplot[orange!80!black]
+        coordinates {(0.0000,0.1028)(0.0286,0.1868)(0.0571,0.2210)(0.0857,0.2925)(0.1143,0.2872)(0.1429,0.2249)(0.1714,0.1457)(0.2000,0.6872)(0.2286,0.6498)(0.2571,0.6874)(0.2857,0.6379)(0.3143,0.5199)(0.3429,0.5345)(0.3714,0.5196)(0.4000,0.4011)(0.4286,0.4085)(0.4571,0.4725)(0.4857,0.3945)(0.5143,0.3685)(0.5429,0.4778)(0.5714,0.5399)(0.6000,0.5058)(0.6286,0.4921)(0.6571,0.5087)(0.6857,0.6791)(0.7143,0.7249)(0.7429,0.7871)(0.7714,0.7744)(0.8000,0.7239)(0.8286,0.8359)(0.8571,0.8116)(0.8857,0.8195)(0.9143,0.7969)(0.9429,0.8186)(0.9714,0.6880)(1.0000,0.5528)};
+      \addplot[red!60!black]
+        coordinates {(0.0000,0.2155)(0.0256,0.1511)(0.0513,0.1827)(0.0769,0.2011)(0.1026,0.1930)(0.1282,0.2535)(0.1538,0.1917)(0.1795,0.7487)(0.2051,0.7333)(0.2308,0.7076)(0.2564,0.6655)(0.2821,0.6082)(0.3077,0.6107)(0.3333,0.6137)(0.3590,0.5556)(0.3846,0.5541)(0.4103,0.4812)(0.4359,0.4191)(0.4615,0.4819)(0.4872,0.4357)(0.5128,0.5135)(0.5385,0.4326)(0.5641,0.4064)(0.5897,0.6082)(0.6154,0.4998)(0.6410,0.5159)(0.6667,0.6001)(0.6923,0.5583)(0.7179,0.7014)(0.7436,0.7588)(0.7692,0.7740)(0.7949,0.7239)(0.8205,0.8097)(0.8462,0.8310)(0.8718,0.8588)(0.8974,0.8670)(0.9231,0.8045)(0.9487,0.7754)(0.9744,0.6998)(1.0000,0.5147)};
+      \legend{Qwen3-0.6B, Qwen3-4B, Qwen3-8B, Qwen3-14B}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{The sink is a depth phenomenon. Per-layer SP attention share against
+           relative depth for the $L{=}32$ run of each model.
+           At every scale the share is low in the
+           first layer, jumps after the early block, and peaks in the upper
+           third (shaded)---the band-averaged version is
+           Table~\ref{tab:sp_by_layer}.}
+  \label{fig:sp_by_layer_curve}
+\end{figure}
+
 \paragraph{Takeaways.}
-Three robust statements survive the sweep. \\ \textbf{(i)~The soft prompt is an
+Three robust statements survive the sweep.
+\begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
+  \item \textbf{(i)~The soft prompt is an
 \emph{architectural attention sink}:} across $4$ model scales and both
 prompt lengths, it absorbs $\approx{50}\%$ of the attention budget from
 all post-prompt tokens, with the share reaching its plateau within the
-first validation interval and essentially unchanged by further training. \\ \textbf{(ii)~Within the SP, attention collapses onto
+first validation interval and essentially unchanged by further training.
+  \item \textbf{(ii)~Within the SP, attention collapses onto
 position~$0$} ($p_0 \geq 0.89$ in seven of eight runs), and the one
 configuration that fails to develop this collapse is also the worst
-performer. \\ \textbf{(iii)~The collapse is a depth phenomenon:} it is mild in the
+performer.
+  \item \textbf{(iii)~The collapse is a depth phenomenon:} it is mild in the
 first layers and near-total ($p_0 \approx 0.97$ of the local share) in
-the last third. \\These findings are consistent with the sink behaviour
+the last third.
+\end{itemize}
+These findings are consistent with the sink behaviour
 \citet{xiao2024streaming} describe for raw causal LLMs, and suggest
 that soft-prompt optimisation on Qwen3 reduces effectively to
 optimising a single ``sink slot'' that the upper layers exploit; the
@@ -633,6 +885,49 @@ gain the continuous prompt had earned.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        ybar, bar width=7pt,
+        width=14cm, height=6cm,
+        ymin=-0.1, ymax=1.2,
+        ylabel={$\Delta$BERTScore-F1 vs.\ no-prompt baseline},
+        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K},
+        xtick=data,
+        ytick={0,0.25,0.5,0.75,1.0},
+        enlarge x limits=0.12,
+        grid=both, grid style={dashed, gray!20},
+        label style={font=\footnotesize}, tick label style={font=\scriptsize},
+        legend style={at={(0.5,1.04)}, anchor=south, legend columns=4,
+                      font=\scriptsize\sffamily, draw=gray!40},
+        legend cell align=left,
+        nodes near coords style={font=\tiny}, clip=false,
+    ]
+      \draw[gray!55, thick] (axis cs:SST-2,0) -- (axis cs:GSM8K,0);
+      % trained = in-domain delta ; snapped = in-domain delta - snap gap (~0)
+      \addplot[draw=green!55!black, fill=green!45!white]
+        coordinates {(SST-2,0.18)(MNLI,0.25)(SQuAD,0.64)(TriviaQA,0.24)(GSM8K,0.95)};
+      \addplot[draw=orange!70!black, fill=orange!30!white]
+        coordinates {(SST-2,0.00)(MNLI,0.00)(SQuAD,0.00)(TriviaQA,0.00)(GSM8K,0.00)};
+      \addplot[draw=blue!55!black, fill=blue!40!white]
+        coordinates {(SST-2,0.04)(MNLI,0.15)(SQuAD,0.67)(TriviaQA,0.28)(GSM8K,1.08)};
+      \addplot[draw=red!60!black, fill=red!28!white]
+        coordinates {(SST-2,0.00)(MNLI,0.00)(SQuAD,-0.02)(TriviaQA,0.00)(GSM8K,0.01)};
+      \legend{0.6B trained, 0.6B snapped, 4B trained, 4B snapped}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Snapping reverts the gain. Bars show the change in BERTScore-F1
+           relative to the no-prompt baseline ($0$) for the continuous
+           (\emph{trained}) prompt and its nearest-token projection
+           (\emph{snapped}), per in-domain dataset and model. The trained
+           prompt's gain is large where the baseline has headroom (SQuAD,
+           GSM8K), but the snapped prompt collapses back onto the baseline in
+           every cell ($|\Delta|\le0.05$). Values from
+           Tables~\ref{tab:main_indomain} and~\ref{tab:snap_gap}.}
+  \label{fig:snap_collapse}
+\end{figure}
 
 \paragraph{Qualitative snap prompts.}
 The token strings we recover by snapping (\texttt{prompt/text} in
