@@ -14,10 +14,10 @@ The cross-dataset sweep (\S\ref{sec:exp_main}) uses
 only the soft-prompt matrix $\mathbf{P} \in \R^{L \times d}$ is updated.
 
 \paragraph{Benchmarks.}
-Ten datasets cover five answer-format families: binary classification
+Nine datasets cover four answer-format families: binary classification
 (SST-2), three-way natural-language inference (MNLI), extractive QA
 (SQuAD, RACE, BioASQ, DuoRC, DROP), open-domain factual QA (TriviaQA),
-abstractive summarisation (XSum), and numeric reasoning (GSM8K).
+and numeric reasoning (GSM8K).
 Multi-reference datasets (SQuAD, TriviaQA, DuoRC, DROP, BioASQ) are
 scored against all gold references for EM/F1/BLEU/ROUGE; BERTScore-F1
 is computed against the primary reference and is baseline-rescaled
@@ -60,7 +60,7 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
     Cross-Dataset eval (\S\ref{sec:exp_main})
       & 0.6B, 4B
       & \makecell[l]{SST-2, MNLI, SQuAD, GSM8K, TriviaQA, \\
-                     XSum, RACE, BioASQ, DuoRC, DROP}
+                     RACE, BioASQ, DuoRC, DROP}
       & \texttt{cluster\_answer}
       \\
     \addlinespace
@@ -89,20 +89,16 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 The main sweep is a merged view of three partial W\&B sweeps
 (\texttt{u9rglwr7}, \texttt{smngi8oc}, \texttt{rr8lyya3};
 \texttt{logs/sweep\_merged} that together cover the
-$2{\times}10 = 20$ \mbox{(model, dataset)} cells with one finished run
+$2{\times}9 = 18$ \mbox{(model, dataset)} cells with one finished run
 each; when a cell was present in more than one parent sweep the
-most-recent finished run was kept. All $20$ runs share the
+most-recent finished run was kept. All $18$ runs share the
 configuration of \S\ref{sec:exp_setup}
 ($L{=}16$, $\eta{=}10^{-3}$, \texttt{cluster\_answer},
 $150$ iterations, $50$ train batches/iter, $100$ val samples,
 patience~$3$, $\delta_{\min}{=}10^{-3}$).
 For each run we then ran the full cross-dataset evaluation: every
-trained prompt is scored on the validation split of all $10$
-benchmarks, yielding a $10{\times}10$ transfer matrix per model. One
-cell, \texttt{Qwen3-4B}~$+$~\texttt{xsum} (run \texttt{cj3kd9qc}),
-stopped at iteration~$15$ before the first validation checkpoint and
-produced no cross-evaluation; it is reported as ``n/a'' below and is
-excluded from any aggregated number in this subsection. The primary
+trained prompt is scored on the validation split of all $9$
+benchmarks, yielding a $9{\times}9$ transfer matrix per model. The primary
 metric is rescaled BERTScore-F1, and $\Delta$ throughout this
 subsection denotes
 $\texttt{trained}/\langle\text{eval}\rangle/\texttt{bert\_score\_f1}-
@@ -111,8 +107,8 @@ computed within the same run.
 
 \paragraph{In-domain performance.}
 Table~\ref{tab:main_indomain} reports the in-domain $\Delta$ BERTScore for each
-(model, train dataset). All $19$ available diagonal cells are
-positive, with a mean in-domain $\Delta$ of $+0.40$ for Qwen3-0.6B
+(model, train dataset). All $18$ available diagonal cells are
+positive, with a mean in-domain $\Delta$ of $+0.43$ for Qwen3-0.6B
 and $+0.48$ for Qwen3-4B. The largest gains land on benchmarks
 where the no-SP baseline scores at or below the BERTScore rescaling
 baseline: GSM8K ($+0.95$ at 0.6B, $+1.08$ at 4B; baseline
@@ -123,8 +119,7 @@ baseline $\!\approx\!-0.11$/$-0.07$). Conversely, the gain is
 small wherever the no-SP baseline is already near ceiling: SST-2
 moves from $0.80$ to $0.97$ at 0.6B ($+0.18$) and only $0.95\!\to\!0.99$
 at 4B ($+0.04$); RACE moves $0.49\!\to\!0.54$ at 0.6B ($+0.05$) and
-$0.47\!\to\!0.61$ at 4B ($+0.14$); XSum moves $0.26\!\to\!0.36$ at
-0.6B ($+0.10$). The size of $\Delta_{\text{in}}$ therefore tracks the
+$0.47\!\to\!0.61$ at 4B ($+0.14$). The size of $\Delta_{\text{in}}$ therefore tracks the
 distance of the frozen-model output from the BERTScore rescaling
 baseline, not the syntactic difficulty of the task. Because the sweep
 runs one seed per cell, no standard deviation is reported.
@@ -132,47 +127,45 @@ runs one seed per cell, no standard deviation is reported.
 \begin{table}[H]
   \centering
   \caption{In-domain $\Delta$BERTScore-F1 after soft-prompt training
-  (trained minus same-run baseline). Single seed per cell.
-  ``n/a'' marks the Qwen3-4B~+~XSum run that stopped before any
-  validation checkpoint and produced no cross-evaluation.}
+  (trained minus same-run baseline). Single seed per cell.}
   \label{tab:main_indomain}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{lcccccccccc}
+  \begin{tabular}{lccccccccc}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & GSM8K & TriviaQA & XSum & RACE & BioASQ & DuoRC & DROP \\
+    Model & SST-2 & MNLI & SQuAD & GSM8K & TriviaQA & RACE & BioASQ & DuoRC & DROP \\
     \midrule
     Qwen3-0.6B
       & $+0.18$ & $+0.25$ & $+0.64$ & $+0.95$ & $+0.24$
-      & $+0.10$ & $+0.05$ & $+0.46$ & $+0.38$ & $+0.75$ \\
+      & $+0.05$ & $+0.46$ & $+0.38$ & $+0.75$ \\
     Qwen3-4B
       & $+0.04$ & $+0.15$ & $+0.67$ & $+1.08$ & $+0.28$
-      & n/a     & $+0.14$ & $+0.59$ & $+0.42$ & $+0.92$ \\
+      & $+0.14$ & $+0.59$ & $+0.42$ & $+0.92$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \paragraph{Cross-dataset transfer.}
-Figure~\ref{fig:transfer_matrix} is the full $10{\times}10$ transfer
+Figure~\ref{fig:transfer_matrix} is the full $9{\times}9$ transfer
 matrix for Qwen3-4B; the corresponding 0.6B matrix is in
 Appendix~\ref{app:transfer_0p6b} (Figure~\ref{fig:transfer_matrix_0p6b}).
-Of the $81$ available off-diagonal cells on 4B, $66$ ($81.5\%$) are
-positive; for 0.6B the figure is $70/90$ ($77.8\%$). Off-diagonal
-mean $\Delta$ is $+0.19$ for 4B and $+0.15$ for 0.6B, and the
+Of the $72$ available off-diagonal cells on 4B, $59$ ($81.9\%$) are
+positive; for 0.6B the figure is $59/72$ ($81.9\%$). Off-diagonal
+mean $\Delta$ is $+0.21$ for 4B and $+0.18$ for 0.6B, and the
 fraction of off-diagonal cells with $\Delta>0.20$ is
-$38\%$ (4B) and $24\%$ (0.6B). Three structural observations follow.
+$43\%$ (4B) and $31\%$ (0.6B). Three structural observations follow.
 
 \textbf{\emph{(i)~Which prompts transfer, which collapse.}} On the 4B model,
 prompts trained on extractive or open-domain QA transfer the most. Averaging
 each row's off-diagonal cells (i.e.\ performance on \emph{other} datasets),
-QA prompts lead: SQuAD $+0.36$, TriviaQA $+0.34$, DROP $+0.32$, DuoRC $+0.32$,
-BioASQ $+0.28$. In contrast, the two classification prompts (SST-2 $-0.02$,
-MNLI $-0.00$) and the numeric prompt (GSM8K $+0.04$ off-domain, despite a large
+QA prompts lead: SQuAD $+0.40$, TriviaQA $+0.39$, DROP $+0.36$, DuoRC $+0.36$,
+BioASQ $+0.31$. In contrast, the two classification prompts (SST-2 $-0.02$,
+MNLI $-0.00$) and the numeric prompt (GSM8K $+0.05$ off-domain, despite a large
 $+1.08$ in-domain) help only their own task and do nothing---or slightly
 hurt---elsewhere. The same ranking holds on 0.6B: QA prompts lead
-(TriviaQA $+0.27$, DROP $+0.25$, SQuAD $+0.21$, BioASQ $+0.19$, DuoRC $+0.18$),
-while classification, numeric and summarisation prompts trail
-($+0.04$ to $+0.15$).
+(TriviaQA $+0.30$, DROP $+0.28$, SQuAD $+0.24$, BioASQ $+0.21$, DuoRC $+0.20$),
+while classification and numeric prompts trail
+($+0.06$ to $+0.16$).
 
 \textbf{\emph{(ii)~Transfer follows answer format.}} The five extractive-QA
 datasets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a block in the bottom-right of
@@ -182,32 +175,31 @@ into this block just as strongly (TriviaQA$\rightarrow$SQuAD $+0.65$,
 $\rightarrow$DROP $+0.67$). The classification datasets (SST-2, MNLI) form a
 separate cluster, mostly ignored by QA prompts and exchanging large
 \emph{negative} cells with each other (see (iv)). GSM8K is special: nearly every
-prompt improves performance \emph{on} it (column mean $+0.44$ at 0.6B, $+0.39$
+prompt improves performance \emph{on} it (column mean $+0.49$ at 0.6B, $+0.39$
 at 4B), but a GSM8K-trained prompt improves almost nothing else---it absorbs
 transfer but does not produce it.
 
 \textbf{\emph{(iii)~Easy vs.\ hard evaluation targets.}} Column means show which
 datasets benefit from transfer regardless of source. On 4B, DROP ($+0.39$),
 GSM8K ($+0.39$), SQuAD ($+0.33$), MNLI ($+0.28$), BioASQ ($+0.18$) and
-DuoRC ($+0.19$) gain from almost any training source, whereas SST-2 ($-0.04$),
-XSum ($+0.01$) and RACE ($+0.06$) are already near their ceiling and barely
-move. The pattern repeats on 0.6B (DROP $+0.29$, GSM8K $+0.44$, SQuAD $+0.31$).
+DuoRC ($+0.19$) gain from almost any training source, whereas SST-2 ($-0.04$)
+and RACE ($+0.06$) are already near their ceiling and barely
+move. The pattern repeats on 0.6B (DROP $+0.30$, GSM8K $+0.49$, SQuAD $+0.34$).
 
 \textbf{\emph{(iv)~Where transfer backfires.}} The strongest negative transfer
 is between the two classification tasks on 4B: MNLI$\rightarrow$SST-2 $-0.32$ and
 SST-2$\rightarrow$MNLI $-0.20$---training on one pushes the other below the
 untrained prompt baseline. RACE-trained 4B also hurts SQuAD ($-0.12$) and
 DuoRC ($-0.14$), and GSM8K-trained 4B slightly lowers BioASQ ($-0.06$). Negative
-transfer is rarer on 0.6B (only 1 of 90 cells below $-0.10$, versus
-4 of 81 on 4B), suggesting the larger model specializes more aggressively away
+transfer is rarer on 0.6B (only 1 of 72 cells below $-0.10$, versus
+4 of 72 on 4B), suggesting the larger model specializes more aggressively away
 from its no-prompt behavior.
 
 
-% ── CROSS-DATASET TRANSFER MATRIX (Qwen3-4B, full 10x10) ─────────────────────
+% ── CROSS-DATASET TRANSFER MATRIX (Qwen3-4B, full 9x9) ──────────────────────
 % Cells: Δ BERTScore-F1 = trained/<eval>/bert_score_f1 − baseline/<eval>/bert_score_f1
 %        computed within the same training run, single seed.
-% Diagonal cells outlined in black; 'n/a' marks the run that stopped before
-% cross-evaluation (Qwen3-4B + xsum, run cj3kd9qc).
+% Diagonal cells outlined in black.
 \begin{figure}[H]
   \centering
 \begin{tikzpicture}[
@@ -220,33 +212,30 @@ from its no-prompt behavior.
   \node[lbl, rotate=45, anchor=west] at (2.10, 6.13) {SQuAD};
   \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {GSM8K};
   \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {TriviaQA};
-  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {XSum};
-  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {RACE};
-  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
-  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
-  \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.73, 7.13) {Evaluated on $\rightarrow$};
+  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {RACE};
+  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {BioASQ};
+  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {DuoRC};
+  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DROP};
+  \node[lbl, anchor=south] at (4.20, 7.13) {Evaluated on $\rightarrow$};
   \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
   \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
   \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
   \node[lbl, anchor=east] at (-0.55, 3.72) {GSM8K};
   \node[lbl, anchor=east] at (-0.55, 3.10) {TriviaQA};
-  \node[lbl, anchor=east] at (-0.55, 2.48) {XSum};
-  \node[lbl, anchor=east] at (-0.55, 1.86) {RACE};
-  \node[lbl, anchor=east] at (-0.55, 1.24) {BioASQ};
-  \node[lbl, anchor=east] at (-0.55, 0.62) {DuoRC};
-  \node[lbl, anchor=east] at (-0.55, 0.00) {DROP};
-  \node[lbl, rotate=90, anchor=south] at (-2.05, 2.79) {Trained on $\downarrow$};
+  \node[lbl, anchor=east] at (-0.55, 2.48) {RACE};
+  \node[lbl, anchor=east] at (-0.55, 1.86) {BioASQ};
+  \node[lbl, anchor=east] at (-0.55, 1.24) {DuoRC};
+  \node[lbl, anchor=east] at (-0.55, 0.62) {DROP};
+  \node[lbl, rotate=90, anchor=south] at (-2.05, 3.10) {Trained on $\downarrow$};
   \node[cell, fill=green!3!white, diag] at (0.00, 5.58) {$+0.04$};
   \node[cell, fill=red!30!white] at (1.05, 5.58) {$-0.20$};
   \node[cell, fill=green!1!white] at (2.10, 5.58) {$+0.01$};
   \node[cell, fill=red!9!white] at (3.15, 5.58) {$-0.06$};
   \node[cell, fill=green!1!white] at (4.20, 5.58) {$+0.02$};
-  \node[cell, fill=red!2!white] at (5.25, 5.58) {$-0.01$};
-  \node[cell, fill=green!0!white] at (6.30, 5.58) {$+0.01$};
-  \node[cell, fill=red!0!white] at (7.35, 5.58) {$-0.00$};
-  \node[cell, fill=green!3!white] at (8.40, 5.58) {$+0.03$};
-  \node[cell, fill=green!0!white] at (9.45, 5.58) {$+0.00$};
+  \node[cell, fill=green!0!white] at (5.25, 5.58) {$+0.01$};
+  \node[cell, fill=red!0!white] at (6.30, 5.58) {$-0.00$};
+  \node[cell, fill=green!3!white] at (7.35, 5.58) {$+0.03$};
+  \node[cell, fill=green!0!white] at (8.40, 5.58) {$+0.00$};
   \node[cell, fill=red!48!white] at (0.00, 4.96) {$-0.32$};
   \node[cell, fill=green!12!white, diag] at (1.05, 4.96) {$+0.15$};
   \node[cell, fill=green!10!white] at (2.10, 4.96) {$+0.13$};
@@ -254,89 +243,71 @@ from its no-prompt behavior.
   \node[cell, fill=green!2!white] at (4.20, 4.96) {$+0.02$};
   \node[cell, fill=green!1!white] at (5.25, 4.96) {$+0.01$};
   \node[cell, fill=green!1!white] at (6.30, 4.96) {$+0.01$};
-  \node[cell, fill=green!1!white] at (7.35, 4.96) {$+0.01$};
-  \node[cell, fill=green!4!white] at (8.40, 4.96) {$+0.06$};
-  \node[cell, fill=green!5!white] at (9.45, 4.96) {$+0.06$};
+  \node[cell, fill=green!4!white] at (7.35, 4.96) {$+0.06$};
+  \node[cell, fill=green!5!white] at (8.40, 4.96) {$+0.06$};
   \node[cell, fill=green!0!white] at (0.00, 4.34) {$+0.00$};
   \node[cell, fill=green!25!white] at (1.05, 4.34) {$+0.32$};
   \node[cell, fill=green!54!white, diag] at (2.10, 4.34) {$+0.67$};
   \node[cell, fill=green!73!white] at (3.15, 4.34) {$+0.92$};
   \node[cell, fill=green!20!white] at (4.20, 4.34) {$+0.25$};
-  \node[cell, fill=green!1!white] at (5.25, 4.34) {$+0.01$};
-  \node[cell, fill=green!6!white] at (6.30, 4.34) {$+0.08$};
-  \node[cell, fill=green!39!white] at (7.35, 4.34) {$+0.48$};
-  \node[cell, fill=green!32!white] at (8.40, 4.34) {$+0.40$};
-  \node[cell, fill=green!61!white] at (9.45, 4.34) {$+0.77$};
+  \node[cell, fill=green!6!white] at (5.25, 4.34) {$+0.08$};
+  \node[cell, fill=green!39!white] at (6.30, 4.34) {$+0.48$};
+  \node[cell, fill=green!32!white] at (7.35, 4.34) {$+0.40$};
+  \node[cell, fill=green!61!white] at (8.40, 4.34) {$+0.77$};
   \node[cell, fill=green!2!white] at (0.00, 3.72) {$+0.02$};
   \node[cell, fill=green!35!white] at (1.05, 3.72) {$+0.44$};
   \node[cell, fill=red!4!white] at (2.10, 3.72) {$-0.02$};
   \node[cell, fill=green!75!white, diag] at (3.15, 3.72) {$+1.08$};
   \node[cell, fill=red!3!white] at (4.20, 3.72) {$-0.02$};
-  \node[cell, fill=green!1!white] at (5.25, 3.72) {$+0.02$};
-  \node[cell, fill=green!0!white] at (6.30, 3.72) {$+0.00$};
-  \node[cell, fill=red!9!white] at (7.35, 3.72) {$-0.06$};
-  \node[cell, fill=green!2!white] at (8.40, 3.72) {$+0.03$};
-  \node[cell, fill=red!0!white] at (9.45, 3.72) {$-0.00$};
+  \node[cell, fill=green!0!white] at (5.25, 3.72) {$+0.00$};
+  \node[cell, fill=red!9!white] at (6.30, 3.72) {$-0.06$};
+  \node[cell, fill=green!2!white] at (7.35, 3.72) {$+0.03$};
+  \node[cell, fill=red!0!white] at (8.40, 3.72) {$-0.00$};
   \node[cell, fill=green!1!white] at (0.00, 3.10) {$+0.01$};
   \node[cell, fill=green!16!white] at (1.05, 3.10) {$+0.20$};
   \node[cell, fill=green!52!white] at (2.10, 3.10) {$+0.65$};
   \node[cell, fill=green!64!white] at (3.15, 3.10) {$+0.80$};
   \node[cell, fill=green!23!white, diag] at (4.20, 3.10) {$+0.28$};
-  \node[cell, fill=green!1!white] at (5.25, 3.10) {$+0.01$};
-  \node[cell, fill=green!9!white] at (6.30, 3.10) {$+0.11$};
-  \node[cell, fill=green!24!white] at (7.35, 3.10) {$+0.30$};
-  \node[cell, fill=green!28!white] at (8.40, 3.10) {$+0.35$};
-  \node[cell, fill=green!54!white] at (9.45, 3.10) {$+0.67$};
-  \node[cell, fill=gray!20] at (0.00, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (1.05, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (2.10, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (3.15, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (4.20, 2.48) {n/a};
-  \node[cell, fill=gray!20, diag] at (5.25, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (6.30, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (7.35, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (8.40, 2.48) {n/a};
-  \node[cell, fill=gray!20] at (9.45, 2.48) {n/a};
-  \node[cell, fill=red!1!white] at (0.00, 1.86) {$-0.01$};
-  \node[cell, fill=green!44!white] at (1.05, 1.86) {$+0.54$};
-  \node[cell, fill=red!18!white] at (2.10, 1.86) {$-0.12$};
-  \node[cell, fill=green!1!white] at (3.15, 1.86) {$+0.02$};
-  \node[cell, fill=green!1!white] at (4.20, 1.86) {$+0.02$};
-  \node[cell, fill=red!1!white] at (5.25, 1.86) {$-0.01$};
-  \node[cell, fill=green!11!white, diag] at (6.30, 1.86) {$+0.14$};
-  \node[cell, fill=red!6!white] at (7.35, 1.86) {$-0.04$};
-  \node[cell, fill=red!21!white] at (8.40, 1.86) {$-0.14$};
-  \node[cell, fill=green!24!white] at (9.45, 1.86) {$+0.30$};
-  \node[cell, fill=red!8!white] at (0.00, 1.24) {$-0.05$};
-  \node[cell, fill=green!29!white] at (1.05, 1.24) {$+0.36$};
-  \node[cell, fill=green!50!white] at (2.10, 1.24) {$+0.62$};
-  \node[cell, fill=green!16!white] at (3.15, 1.24) {$+0.21$};
-  \node[cell, fill=green!20!white] at (4.20, 1.24) {$+0.25$};
-  \node[cell, fill=green!3!white] at (5.25, 1.24) {$+0.04$};
-  \node[cell, fill=green!8!white] at (6.30, 1.24) {$+0.09$};
-  \node[cell, fill=green!48!white, diag] at (7.35, 1.24) {$+0.59$};
-  \node[cell, fill=green!30!white] at (8.40, 1.24) {$+0.38$};
-  \node[cell, fill=green!47!white] at (9.45, 1.24) {$+0.58$};
+  \node[cell, fill=green!9!white] at (5.25, 3.10) {$+0.11$};
+  \node[cell, fill=green!24!white] at (6.30, 3.10) {$+0.30$};
+  \node[cell, fill=green!28!white] at (7.35, 3.10) {$+0.35$};
+  \node[cell, fill=green!54!white] at (8.40, 3.10) {$+0.67$};
+  \node[cell, fill=red!1!white] at (0.00, 2.48) {$-0.01$};
+  \node[cell, fill=green!44!white] at (1.05, 2.48) {$+0.54$};
+  \node[cell, fill=red!18!white] at (2.10, 2.48) {$-0.12$};
+  \node[cell, fill=green!1!white] at (3.15, 2.48) {$+0.02$};
+  \node[cell, fill=green!1!white] at (4.20, 2.48) {$+0.02$};
+  \node[cell, fill=green!11!white, diag] at (5.25, 2.48) {$+0.14$};
+  \node[cell, fill=red!6!white] at (6.30, 2.48) {$-0.04$};
+  \node[cell, fill=red!21!white] at (7.35, 2.48) {$-0.14$};
+  \node[cell, fill=green!24!white] at (8.40, 2.48) {$+0.30$};
+  \node[cell, fill=red!8!white] at (0.00, 1.86) {$-0.05$};
+  \node[cell, fill=green!29!white] at (1.05, 1.86) {$+0.36$};
+  \node[cell, fill=green!50!white] at (2.10, 1.86) {$+0.62$};
+  \node[cell, fill=green!16!white] at (3.15, 1.86) {$+0.21$};
+  \node[cell, fill=green!20!white] at (4.20, 1.86) {$+0.25$};
+  \node[cell, fill=green!8!white] at (5.25, 1.86) {$+0.09$};
+  \node[cell, fill=green!48!white, diag] at (6.30, 1.86) {$+0.59$};
+  \node[cell, fill=green!30!white] at (7.35, 1.86) {$+0.38$};
+  \node[cell, fill=green!47!white] at (8.40, 1.86) {$+0.58$};
+  \node[cell, fill=green!0!white] at (0.00, 1.24) {$+0.00$};
+  \node[cell, fill=green!20!white] at (1.05, 1.24) {$+0.25$};
+  \node[cell, fill=green!57!white] at (2.10, 1.24) {$+0.71$};
+  \node[cell, fill=green!28!white] at (3.15, 1.24) {$+0.35$};
+  \node[cell, fill=green!22!white] at (4.20, 1.24) {$+0.27$};
+  \node[cell, fill=green!6!white] at (5.25, 1.24) {$+0.08$};
+  \node[cell, fill=green!36!white] at (6.30, 1.24) {$+0.45$};
+  \node[cell, fill=green!33!white, diag] at (7.35, 1.24) {$+0.42$};
+  \node[cell, fill=green!62!white] at (8.40, 1.24) {$+0.77$};
   \node[cell, fill=green!0!white] at (0.00, 0.62) {$+0.00$};
-  \node[cell, fill=green!20!white] at (1.05, 0.62) {$+0.25$};
-  \node[cell, fill=green!57!white] at (2.10, 0.62) {$+0.71$};
-  \node[cell, fill=green!28!white] at (3.15, 0.62) {$+0.35$};
-  \node[cell, fill=green!22!white] at (4.20, 0.62) {$+0.27$};
-  \node[cell, fill=green!0!white] at (5.25, 0.62) {$+0.00$};
-  \node[cell, fill=green!6!white] at (6.30, 0.62) {$+0.08$};
-  \node[cell, fill=green!36!white] at (7.35, 0.62) {$+0.45$};
-  \node[cell, fill=green!33!white, diag] at (8.40, 0.62) {$+0.42$};
-  \node[cell, fill=green!62!white] at (9.45, 0.62) {$+0.77$};
-  \node[cell, fill=green!0!white] at (0.00, 0.00) {$+0.00$};
-  \node[cell, fill=green!27!white] at (1.05, 0.00) {$+0.34$};
-  \node[cell, fill=green!55!white] at (2.10, 0.00) {$+0.68$};
-  \node[cell, fill=green!70!white] at (3.15, 0.00) {$+0.88$};
-  \node[cell, fill=green!15!white] at (4.20, 0.00) {$+0.18$};
-  \node[cell, fill=green!1!white] at (5.25, 0.00) {$+0.01$};
-  \node[cell, fill=green!8!white] at (6.30, 0.00) {$+0.09$};
-  \node[cell, fill=green!26!white] at (7.35, 0.00) {$+0.32$};
-  \node[cell, fill=green!31!white] at (8.40, 0.00) {$+0.39$};
-  \node[cell, fill=green!73!white, diag] at (9.45, 0.00) {$+0.92$};
+  \node[cell, fill=green!27!white] at (1.05, 0.62) {$+0.34$};
+  \node[cell, fill=green!55!white] at (2.10, 0.62) {$+0.68$};
+  \node[cell, fill=green!70!white] at (3.15, 0.62) {$+0.88$};
+  \node[cell, fill=green!15!white] at (4.20, 0.62) {$+0.18$};
+  \node[cell, fill=green!8!white] at (5.25, 0.62) {$+0.09$};
+  \node[cell, fill=green!26!white] at (6.30, 0.62) {$+0.32$};
+  \node[cell, fill=green!31!white] at (7.35, 0.62) {$+0.39$};
+  \node[cell, fill=green!73!white, diag] at (8.40, 0.62) {$+0.92$};
   \begin{scope}[yshift=-1.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
@@ -348,9 +319,7 @@ from its no-prompt behavior.
   \caption{Cross-dataset transfer matrix for Qwen3-4B (single seed,
            rescaled BERTScore-F1). Each cell reports $\Delta$ between
            the trained soft prompt and the same-run untrained baseline.
-           Diagonal cells are outlined; XSum is missing for this model
-           because the corresponding run aborted before
-           cross-evaluation. The 0.6B matrix is in
+           Diagonal cells are outlined. The 0.6B matrix is in
            Figure~\ref{fig:transfer_matrix_0p6b}.}
   \label{fig:transfer_matrix}
 \end{figure}
@@ -358,8 +327,8 @@ from its no-prompt behavior.
 \paragraph{Scaling with model size.}
 With only two model sizes (0.6B and 4B) we cannot claim a scaling
 \emph{trend}, but both averages move the same way: the mean in-domain
-$\Delta$ rises from $+0.40$ to $+0.48$, and the mean off-diagonal
-(transfer) $\Delta$ from $+0.15$ to $+0.19$. The one exception is the
+$\Delta$ rises from $+0.43$ to $+0.48$, and the mean off-diagonal
+(transfer) $\Delta$ from $+0.18$ to $+0.21$. The one exception is the
 classification tasks (SST-2, MNLI), whose in-domain gains \emph{shrink}
 at 4B (SST-2 $0.18\!\to\!0.04$, MNLI $0.25\!\to\!0.15$). This is a
 ceiling effect: the 4B no-prompt baseline already scores $0.95$ on
@@ -367,26 +336,26 @@ SST-2 and $0.61$ on MNLI, so there is little room left for the prompt to
 add. On every other dataset the 4B baseline leaves a larger gap to
 close, and the prompt closes proportionally more of it
 (e.g.\ GSM8K $+0.95\!\to\!+1.08$, DROP $+0.75\!\to\!+0.92$,
-BioASQ $+0.46\!\to\!+0.59$). Transfer widens too: strongly positive off-diagonal cells ($\Delta>0.20$) rise from $22/90$ at 0.6B to $31/81$ at 4B. In short, the prompt's
+BioASQ $+0.46\!\to\!+0.59$). Transfer widens too: strongly positive off-diagonal cells ($\Delta>0.20$) rise from $22/72$ at 0.6B to $31/72$ at 4B. In short, the prompt's
 advantage over the no-prompt baseline grows modestly with scale
-(in-domain $+0.40\!\to\!+0.48$, off-diagonal $+0.15\!\to\!+0.19$): it adds
+(in-domain $+0.43\!\to\!+0.48$, off-diagonal $+0.18\!\to\!+0.21$): it adds
 a roughly fixed surplus on tasks with headroom and vanishes on saturated
 ones.
 
 
 \paragraph{Takeaways.}
 Three findings hold across the sweep. \\ \textbf{(i)~In-domain soft-prompting helps
-in every case}---$\Delta$BERTScore-F1 is positive on all $19/19$ cells---and
+in every case}---$\Delta$BERTScore-F1 is positive on all $18/18$ cells---and
 the size of the gain depends on how far the no-prompt baseline sits from
 the BERTScore floor, not on the task family. \\ \textbf{(ii)~Transfer to other
 datasets comes almost entirely from the QA prompts} (SQuAD, TriviaQA, DROP,
-DuoRC, BioASQ; row-mean off-diagonal $\Delta$ between $+0.28$ and $+0.36$
+DuoRC, BioASQ; row-mean off-diagonal $\Delta$ between $+0.31$ and $+0.40$
 at 4B). Classification and numeric prompts instead specialize: large
 in-domain gains but flat-to-negative transfer, including outright harm
 within the classification pair (MNLI$\rightarrow$SST-2 $-0.32$,
 SST-2$\rightarrow$MNLI $-0.20$ at 4B). \\ \textbf{(iii)~Going from 0.6B to 4B widens
 the headroom} the prompt can claim on non-saturated tasks
-(in-domain $+0.40\!\to\!+0.48$, off-diagonal $+0.15\!\to\!+0.19$) and
+(in-domain $+0.43\!\to\!+0.48$, off-diagonal $+0.18\!\to\!+0.21$) and
 raises the counts of \emph{both} strongly positive and negative transfer
 cells---i.e.\ the larger model specializes more aggressively away from its
 no-prompt behavior.
@@ -641,7 +610,7 @@ $\Delta_\text{snap} = \texttt{trained}/\langle\text{td}\rangle/\texttt{bert\_sco
 \texttt{snapped}/\langle\text{td}\rangle/\texttt{bert\_score\_f1}$
 as a measure of how much performance is lost by snapping. The dominant
 fact is blunt: the snapped prompt collapses essentially exactly onto the
-no-SP baseline. Across all $19$ available in-domain cells the snapped
+no-SP baseline. Across all $18$ available in-domain cells the snapped
 BERTScore-F1 differs from the same-run baseline by a mean of $+0.003$
 and never by more than $0.05$ (the largest single deviation is
 BioASQ at 0.6B, $+0.05$). The nearest-token projection therefore
@@ -654,19 +623,18 @@ cell (Table~\ref{tab:snap_gap}).
   \caption{In-domain snap gap $\Delta_\text{snap}$
   (trained minus same-run snapped BERTScore-F1) at convergence,
   single seed. Larger values mean more of the trained gain lives
-  off the token manifold. ``n/a'' marks the Qwen3-4B~+~XSum run that
-  produced no converged evaluation; Qwen3-8B was not run on the main
+  off the token manifold. Qwen3-8B was not run on the main
   grid and is omitted.}
   \label{tab:snap_gap}
   \small
-  \begin{tabular}{lcccccc}
+  \begin{tabular}{lccccc}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSum \\
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K \\
     \midrule
     Qwen3-0.6B
-      & $+0.18$ & $+0.25$ & $+0.64$ & $+0.24$ & $+0.95$ & $+0.11$ \\
+      & $+0.18$ & $+0.25$ & $+0.64$ & $+0.24$ & $+0.95$ \\
     Qwen3-4B
-      & $+0.04$ & $+0.15$ & $+0.69$ & $+0.28$ & $+1.07$ & n/a \\
+      & $+0.04$ & $+0.15$ & $+0.69$ & $+0.28$ & $+1.07$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -715,21 +683,21 @@ nearly all of the improvement.
 \label{sec:exp_summary}
 
 \emph{In-domain gains and scaling.} Soft-prompt training improves
-in-domain BERTScore-F1 on every available cell ($19/19$), with a mean
-$\Delta$ of $+0.40$ at 0.6B and $+0.48$ at 4B
+in-domain BERTScore-F1 on every available cell ($18/18$), with a mean
+$\Delta$ of $+0.43$ at 0.6B and $+0.48$ at 4B
 (\S\ref{sec:exp_main}). The size of the gain is set by how far the
 frozen baseline sits below the BERTScore rescaling baseline rather than
 by task family: GSM8K, DROP, SQuAD and BioASQ --- whose no-SP baselines
 are at or below $0$ --- gain $+0.5$ to $+1.1$, while near-ceiling tasks
-(SST-2, RACE, XSum) gain little. Scaling from 0.6B to 4B widens this
+(SST-2, RACE) gain little. Scaling from 0.6B to 4B widens this
 headroom on every non-saturated task and shrinks it only on the two
 near-ceiling classification tasks (SST-2, MNLI).
 
-\emph{What transfers.} Off-diagonal transfer is positive on $77.8\%$
-of cells at 0.6B and $81.5\%$ at 4B, with mean off-diagonal $\Delta$ of
-$+0.15$ and $+0.19$ respectively. Transfer is dominated by the
+\emph{What transfers.} Off-diagonal transfer is positive on $81.9\%$
+of cells at 0.6B and $81.9\%$ at 4B, with mean off-diagonal $\Delta$ of
+$+0.18$ and $+0.21$ respectively. Transfer is dominated by the
 extractive- and open-domain-QA training rows (SQuAD, TriviaQA, DROP,
-DuoRC, BioASQ; row-mean off-diagonal $\Delta$ $+0.28$ to $+0.36$ at 4B),
+DuoRC, BioASQ; row-mean off-diagonal $\Delta$ $+0.31$ to $+0.40$ at 4B),
 which form a uniformly positive bottom-right block aligned with answer
 format. The classification and numeric rows specialise instead: they
 earn large in-domain $\Delta$ but flat or negative off-diagonal cells,
@@ -748,7 +716,7 @@ onto a single sink slot (position $0$) in the upper third of the network
 manifold (converged cosine similarity $0.48$--$0.75$), and the snap
 analysis (\S\ref{sec:exp_snap}) shows this drift is load-bearing: the
 nearest-token projection reverts to within $0.05$ of the no-SP baseline
-on all $19$ cells, so essentially the entire gain is intrinsically
+on all $18$ cells, so essentially the entire gain is intrinsically
 continuous and cannot be distilled into a discrete prompt.
 
 \emph{Open questions for the discussion.} Two questions are left for

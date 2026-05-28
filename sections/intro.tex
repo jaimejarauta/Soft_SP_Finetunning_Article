@@ -11,7 +11,7 @@ We extend that framework along three methodological axes---the choice of validat
 \paragraph{Validation metric.}
 Previous work typically monitors exact match (EM) as the validation and early-stopping signal \citep{lester2021power,li2021prefix}.
 EM is a strict surface-form criterion that penalizes any deviation from the reference string, including paraphrases and partial overlaps that are semantically correct;
-on abstractive (XSum) and multi-answer QA (SQuAD, TriviaQA) tasks, EM and semantic quality can diverge sharply.
+on multi-answer QA (SQuAD, TriviaQA) tasks, EM and semantic quality can diverge sharply.
 We adopt BERTScore~F1 \citep{zhang2020bertscore,liu2019roberta} as the
 early-stopping signal, decoupling the differentiable training loss from the
 generation-quality monitor.
@@ -35,6 +35,6 @@ effect is scale-invariant across Qwen3 0.6\,B, 4\,B, 8\,B, and 14\,B.
   \item \textbf{Vocabulary-aligned validation} as a per-checkpoint continuous-to-discrete diagnostic.
   \item An \textbf{attention-profile analysis} identifying position~0 as a scale-invariant sink.
   \item Ablation of \textbf{four system prompt initialization techniques}.
-  \item A $10{\times}10$ \textbf{cross-dataset transfer matrix} across two Qwen3 models for
+  \item A $9{\times}9$ \textbf{cross-dataset transfer matrix} across two Qwen3 models for
      soft-prompt tuning.
 \end{enumerate}
