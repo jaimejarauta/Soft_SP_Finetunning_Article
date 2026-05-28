@@ -55,26 +55,26 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}lllll@{}}
     \toprule
-    Sweep & Models & Datasets & Init modes & Seeds \\
+    Sweep & Models & Datasets & Init modes \\
     \midrule
-    Main (\S\ref{sec:exp_main})
+    Cross-Dataset eval (\S\ref{sec:exp_main})
       & 0.6B, 4B
       & \makecell[l]{SST-2, MNLI, SQuAD, GSM8K, TriviaQA, \\
                      XSum, RACE, BioASQ, DuoRC, DROP}
       & \texttt{cluster\_answer}
-      & single \\
+      \\
     \addlinespace
     Init ablation (\S\ref{sec:exp_init})
       & 4B
       & SQuAD, GSM8K
       & 4 modes
-      & 0, 1, 2 \\
+      \\
     \addlinespace
     Attention (\S\ref{sec:exp_attention})
       & 0.6B, 4B, 8B, 14B
       & SQuAD ($L\in\{8,32\}$)
       & \texttt{cluster\_answer}
-      & 0 \\
+      \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -88,15 +88,14 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 
 The main sweep is a merged view of three partial W\&B sweeps
 (\texttt{u9rglwr7}, \texttt{smngi8oc}, \texttt{rr8lyya3};
-\texttt{logs/sweep\_merged/sweep\_meta.json}) that together cover the
+\texttt{logs/sweep\_merged} that together cover the
 $2{\times}10 = 20$ \mbox{(model, dataset)} cells with one finished run
 each; when a cell was present in more than one parent sweep the
 most-recent finished run was kept. All $20$ runs share the
 configuration of \S\ref{sec:exp_setup}
 ($L{=}16$, $\eta{=}10^{-3}$, \texttt{cluster\_answer},
 $150$ iterations, $50$ train batches/iter, $100$ val samples,
-patience~$3$, $\delta_{\min}{=}10^{-3}$), which we verified by
-inspecting the configuration columns of \texttt{summary.csv}.
+patience~$3$, $\delta_{\min}{=}10^{-3}$).
 For each run we then ran the full cross-dataset evaluation: every
 trained prompt is scored on the validation split of all $10$
 benchmarks, yielding a $10{\times}10$ transfer matrix per model. One
@@ -111,7 +110,7 @@ $\texttt{trained}/\langle\text{eval}\rangle/\texttt{bert\_score\_f1}-
 computed within the same run.
 
 \paragraph{In-domain performance.}
-Table~\ref{tab:main_indomain} reports the in-domain $\Delta$ for each
+Table~\ref{tab:main_indomain} reports the in-domain $\Delta$ BERTScore for each
 (model, train dataset). All $19$ available diagonal cells are
 positive, with a mean in-domain $\Delta$ of $+0.40$ for Qwen3-0.6B
 and $+0.48$ for Qwen3-4B. The largest gains land on benchmarks
@@ -163,54 +162,46 @@ mean $\Delta$ is $+0.19$ for 4B and $+0.15$ for 0.6B, and the
 fraction of off-diagonal cells with $\Delta>0.20$ is
 $38\%$ (4B) and $24\%$ (0.6B). Three structural observations follow.
 
-\emph{(i)~Broad transferers and collapsers.} On 4B, the extractive- and
-open-domain QA rows transfer most broadly: row mean off-diagonal $\Delta$
-is $+0.36$ for SQuAD, $+0.34$ for TriviaQA, $+0.32$ for DROP, $+0.32$
-for DuoRC, and $+0.28$ for BioASQ. The two classification rows
-(SST-2: $-0.02$; MNLI: $-0.00$) and the numeric row (GSM8K: $+0.04$;
-in-domain $+1.08$) collapse off-domain: they earn their large
-in-domain $\Delta$ but produce only flat or slightly negative
-off-diagonal cells, i.e.\ the prompt is essentially task-specialised.
-The same ordering holds at 0.6B, with the QA-trained rows
-(TriviaQA $+0.27$, DROP $+0.25$, SQuAD $+0.21$, BioASQ $+0.19$,
-DuoRC $+0.18$) dominating over the classification, numeric and
-summarisation rows (all between $+0.04$ and $+0.15$).
+\textbf{\emph{(i)~Which prompts transfer, which collapse.}} On the 4B model,
+prompts trained on extractive or open-domain QA transfer the most. Averaging
+each row's off-diagonal cells (i.e.\ performance on \emph{other} datasets),
+QA prompts lead: SQuAD $+0.36$, TriviaQA $+0.34$, DROP $+0.32$, DuoRC $+0.32$,
+BioASQ $+0.28$. In contrast, the two classification prompts (SST-2 $-0.02$,
+MNLI $-0.00$) and the numeric prompt (GSM8K $+0.04$ off-domain, despite a large
+$+1.08$ in-domain) help only their own task and do nothing---or slightly
+hurt---elsewhere. The same ranking holds on 0.6B: QA prompts lead
+(TriviaQA $+0.27$, DROP $+0.25$, SQuAD $+0.21$, BioASQ $+0.19$, DuoRC $+0.18$),
+while classification, numeric and summarisation prompts trail
+($+0.04$ to $+0.15$).
 
-\emph{(ii)~Block structure aligned with answer format.} The bottom-right
-$5{\times}5$ extractive-QA submatrix
-(SQuAD, RACE, BioASQ, DuoRC, DROP) is uniformly positive on both
-models and contains the densest cluster of $\Delta>0.3$ cells:
-e.g.\ DROP$\rightarrow$SQuAD $+0.68$, DROP$\rightarrow$BioASQ $+0.32$,
-DROP$\rightarrow$DuoRC $+0.39$, SQuAD$\rightarrow$DROP $+0.77$,
-DuoRC$\rightarrow$SQuAD $+0.71$, BioASQ$\rightarrow$SQuAD $+0.62$
-(all 4B). TriviaQA, the only open-domain QA dataset, transfers
-strongly into the same block (TriviaQA$\rightarrow$SQuAD $+0.65$,
-$\rightarrow$DROP $+0.67$). The classification block (SST-2, MNLI)
-forms a separate sub-cluster that exchanges large negative cells
-with itself at 4B (see~(iv) below) and is largely invisible to the
-QA-trained prompts. GSM8K is a column that almost \emph{every} other
-row improves (column mean $\Delta$ $+0.44$ at 0.6B, $+0.39$ at 4B),
-but the GSM8K row improves almost nothing else --- the numeric
-prompt is a sink, not a source.
+\textbf{\emph{(ii)~Transfer follows answer format.}} The five extractive-QA
+datasets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a block in the bottom-right of
+the matrix where transfer is positive everywhere on both models, and where the
+strongest cells cluster ($\Delta>0.3$). TriviaQA, the lone open-domain QA set, feeds
+into this block just as strongly (TriviaQA$\rightarrow$SQuAD $+0.65$,
+$\rightarrow$DROP $+0.67$). The classification datasets (SST-2, MNLI) form a
+separate cluster, mostly ignored by QA prompts and exchanging large
+\emph{negative} cells with each other (see (iv)). GSM8K is special: nearly every
+prompt improves performance \emph{on} it (column mean $+0.44$ at 0.6B, $+0.39$
+at 4B), but a GSM8K-trained prompt improves almost nothing else---it absorbs
+transfer but does not produce it.
 
-\emph{(iii)~Easy and hard eval columns.} Column means make the
-saturation pattern explicit: on 4B, the columns DROP ($+0.39$),
-GSM8K ($+0.39$), SQuAD ($+0.33$), MNLI ($+0.28$), BioASQ ($+0.18$)
-and DuoRC ($+0.19$) absorb large positive transfer from almost any
-training source, while SST-2 ($-0.04$), XSum ($+0.01$) and RACE
-($+0.06$) are near-saturated and barely move. The same columns
-behave the same way at 0.6B (DROP $+0.29$, GSM8K $+0.44$, SQuAD
-$+0.31$).
+\textbf{\emph{(iii)~Easy vs.\ hard evaluation targets.}} Column means show which
+datasets benefit from transfer regardless of source. On 4B, DROP ($+0.39$),
+GSM8K ($+0.39$), SQuAD ($+0.33$), MNLI ($+0.28$), BioASQ ($+0.18$) and
+DuoRC ($+0.19$) gain from almost any training source, whereas SST-2 ($-0.04$),
+XSum ($+0.01$) and RACE ($+0.06$) are already near their ceiling and barely
+move. The pattern repeats on 0.6B (DROP $+0.29$, GSM8K $+0.44$, SQuAD $+0.31$).
 
-\emph{(iv)~Negative transfer.} The clearest negative-transfer cells
-are within the classification block at 4B:
-MNLI$\rightarrow$SST-2 $-0.32$ and SST-2$\rightarrow$MNLI $-0.20$;
-training on either degrades the other below the no-SP baseline.
-RACE-trained 4B also damages SQuAD ($-0.12$) and DuoRC ($-0.14$),
-and GSM8K-trained 4B drops BioASQ slightly ($-0.06$). At 0.6B
-negative cells are rarer and shallower (only $1/90$ cells below
-$-0.10$, vs.\ $4/81$ at 4B), suggesting the larger model is more
-willing to specialise away from the no-SP behaviour.
+\textbf{\emph{(iv)~Where transfer backfires.}} The strongest negative transfer
+is between the two classification tasks on 4B: MNLI$\rightarrow$SST-2 $-0.32$ and
+SST-2$\rightarrow$MNLI $-0.20$---training on one pushes the other below the
+untrained prompt baseline. RACE-trained 4B also hurts SQuAD ($-0.12$) and
+DuoRC ($-0.14$), and GSM8K-trained 4B slightly lowers BioASQ ($-0.06$). Negative
+transfer is rarer on 0.6B (only 1 of 90 cells below $-0.10$, versus
+4 of 81 on 4B), suggesting the larger model specializes more aggressively away
+from its no-prompt behavior.
+
 
 % ── CROSS-DATASET TRANSFER MATRIX (Qwen3-4B, full 10x10) ─────────────────────
 % Cells: Δ BERTScore-F1 = trained/<eval>/bert_score_f1 − baseline/<eval>/bert_score_f1
@@ -235,17 +226,17 @@ willing to specialise away from the no-SP behaviour.
   \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
   \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
   \node[lbl, anchor=south] at (4.73, 7.13) {Evaluated on $\rightarrow$};
-  \node[lbl, anchor=east] at (-0.15, 5.58) {SST-2};
-  \node[lbl, anchor=east] at (-0.15, 4.96) {MNLI};
-  \node[lbl, anchor=east] at (-0.15, 4.34) {SQuAD};
-  \node[lbl, anchor=east] at (-0.15, 3.72) {GSM8K};
-  \node[lbl, anchor=east] at (-0.15, 3.10) {TriviaQA};
-  \node[lbl, anchor=east] at (-0.15, 2.48) {XSum};
-  \node[lbl, anchor=east] at (-0.15, 1.86) {RACE};
-  \node[lbl, anchor=east] at (-0.15, 1.24) {BioASQ};
-  \node[lbl, anchor=east] at (-0.15, 0.62) {DuoRC};
-  \node[lbl, anchor=east] at (-0.15, 0.00) {DROP};
-  \node[lbl, rotate=90, anchor=south] at (-1.55, 2.79) {Trained on $\downarrow$};
+  \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
+  \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
+  \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
+  \node[lbl, anchor=east] at (-0.55, 3.72) {GSM8K};
+  \node[lbl, anchor=east] at (-0.55, 3.10) {TriviaQA};
+  \node[lbl, anchor=east] at (-0.55, 2.48) {XSum};
+  \node[lbl, anchor=east] at (-0.55, 1.86) {RACE};
+  \node[lbl, anchor=east] at (-0.55, 1.24) {BioASQ};
+  \node[lbl, anchor=east] at (-0.55, 0.62) {DuoRC};
+  \node[lbl, anchor=east] at (-0.55, 0.00) {DROP};
+  \node[lbl, rotate=90, anchor=south] at (-2.05, 2.79) {Trained on $\downarrow$};
   \node[cell, fill=green!3!white, diag] at (0.00, 5.58) {$+0.04$};
   \node[cell, fill=red!30!white] at (1.05, 5.58) {$-0.20$};
   \node[cell, fill=green!1!white] at (2.10, 5.58) {$+0.01$};
@@ -351,13 +342,12 @@ willing to specialise away from the no-SP behaviour.
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
     \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
     \node[font=\scriptsize\sffamily, anchor=north] at (-0.1, -0.18) {$-0.50$};
-    \node[font=\scriptsize\sffamily, anchor=north] at (1.55, -0.18) {$0$};
-    \node[font=\scriptsize\sffamily, anchor=north] at (5.0, -0.18) {$+0.94$};
+    \node[font=\scriptsize\sffamily, anchor=north] at (5.0, -0.18) {$+1.00$};
   \end{scope}
 \end{tikzpicture}
   \caption{Cross-dataset transfer matrix for Qwen3-4B (single seed,
            rescaled BERTScore-F1). Each cell reports $\Delta$ between
-           the trained soft prompt and the same-run no-SP baseline.
+           the trained soft prompt and the same-run untrained baseline.
            Diagonal cells are outlined; XSum is missing for this model
            because the corresponding run aborted before
            cross-evaluation. The 0.6B matrix is in
@@ -366,42 +356,41 @@ willing to specialise away from the no-SP behaviour.
 \end{figure}
 
 \paragraph{Scaling with model size.}
-The two-point ladder (0.6B$\to$4B) does not let us trace a scaling
-trend, but the direction is consistent: the mean in-domain
-$\Delta$ rises modestly from $+0.40$ to $+0.48$, and the mean
-off-diagonal $\Delta$ rises from $+0.15$ to $+0.19$. The
-classification cells (SST-2, MNLI) are the only ones whose in-domain
-$\Delta$ \emph{shrinks} at 4B (SST-2 $0.18\!\to\!0.04$,
-MNLI $0.25\!\to\!0.15$): the 4B baseline already sits at $0.95$ and
-$0.61$ on these tasks, leaving little headroom for the soft prompt.
-On every other dataset 4B leaves a strictly larger absolute gap
-than 0.6B, and the soft prompt closes proportionally more of it
+With only two model sizes (0.6B and 4B) we cannot claim a scaling
+\emph{trend}, but both averages move the same way: the mean in-domain
+$\Delta$ rises from $+0.40$ to $+0.48$, and the mean off-diagonal
+(transfer) $\Delta$ from $+0.15$ to $+0.19$. The one exception is the
+classification tasks (SST-2, MNLI), whose in-domain gains \emph{shrink}
+at 4B (SST-2 $0.18\!\to\!0.04$, MNLI $0.25\!\to\!0.15$). This is a
+ceiling effect: the 4B no-prompt baseline already scores $0.95$ on
+SST-2 and $0.61$ on MNLI, so there is little room left for the prompt to
+add. On every other dataset the 4B baseline leaves a larger gap to
+close, and the prompt closes proportionally more of it
 (e.g.\ GSM8K $+0.95\!\to\!+1.08$, DROP $+0.75\!\to\!+0.92$,
-BioASQ $+0.46\!\to\!+0.59$). The same widening applies to transfer:
-the count of strongly positive off-diagonal cells ($\Delta>0.20$)
-grows from $22/90$ at 0.6B to $31/81$ at 4B. The soft prompt
-therefore neither catches up to nor falls behind the no-SP baseline
-with scale; it carves out an essentially additive surplus on the
-non-saturated tasks and disappears on the saturated ones.
+BioASQ $+0.46\!\to\!+0.59$). Transfer widens too: strongly positive off-diagonal cells ($\Delta>0.20$) rise from $22/90$ at 0.6B to $31/81$ at 4B. In short, the prompt's
+advantage over the no-prompt baseline grows modestly with scale
+(in-domain $+0.40\!\to\!+0.48$, off-diagonal $+0.15\!\to\!+0.19$): it adds
+a roughly fixed surplus on tasks with headroom and vanishes on saturated
+ones.
+
 
 \paragraph{Takeaways.}
-Three robust statements survive the sweep. (i)~In-domain
-soft-prompting yields strictly positive $\Delta$BERTScore-F1 on
-$19/19$ available cells, with the size of the gain governed by the
-distance of the no-SP baseline from the BERTScore rescaling baseline
-rather than by task family. (ii)~Cross-dataset transfer is dominated
-by the extractive- and open-domain-QA rows (SQuAD, TriviaQA, DROP,
-DuoRC, BioASQ; row-mean off-diagonal $\Delta$ $+0.28$ to $+0.36$ at
-4B), while classification and numeric rows specialise: they earn
-large in-domain $\Delta$ but flat or negative off-diagonal $\Delta$,
-including outright negative transfer inside the classification pair
-(MNLI$\rightarrow$SST-2 $-0.32$, SST-2$\rightarrow$MNLI $-0.20$ at 4B).
-(iii)~Scaling from 0.6B to 4B widens the absolute headroom the
-prompt can claim on non-saturated tasks (in-domain $+0.40\!\to\!+0.48$,
-off-diagonal $+0.15\!\to\!+0.19$) and increases both the count of
-strongly positive transfer cells and the count of negative-transfer
-cells, suggesting the larger model is more willing to specialise
-away from the no-SP baseline.
+Three findings hold across the sweep. \\ \textbf{(i)~In-domain soft-prompting helps
+in every case}---$\Delta$BERTScore-F1 is positive on all $19/19$ cells---and
+the size of the gain depends on how far the no-prompt baseline sits from
+the BERTScore floor, not on the task family. \\ \textbf{(ii)~Transfer to other
+datasets comes almost entirely from the QA prompts} (SQuAD, TriviaQA, DROP,
+DuoRC, BioASQ; row-mean off-diagonal $\Delta$ between $+0.28$ and $+0.36$
+at 4B). Classification and numeric prompts instead specialize: large
+in-domain gains but flat-to-negative transfer, including outright harm
+within the classification pair (MNLI$\rightarrow$SST-2 $-0.32$,
+SST-2$\rightarrow$MNLI $-0.20$ at 4B). \\ \textbf{(iii)~Going from 0.6B to 4B widens
+the headroom} the prompt can claim on non-saturated tasks
+(in-domain $+0.40\!\to\!+0.48$, off-diagonal $+0.15\!\to\!+0.19$) and
+raises the counts of \emph{both} strongly positive and negative transfer
+cells---i.e.\ the larger model specializes more aggressively away from its
+no-prompt behavior.
+
 
 
 
