@@ -43,7 +43,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 
   % Concat brace
 \draw[decorate, decoration={brace, amplitude=5pt}, thick, darkgray!70]
-    (-3.3, 4.0) -- (-3.3, 0.65)
+    (-3.1, 4.0) -- (-3.1, 0.65)
     node[midway, right=6pt, font=\scriptsize]
          {$\mathbf{H}_0 = [\mathbf{P}\,;\mathbf{X}_q\,;\mathbf{X}_a]$};
 
@@ -54,7 +54,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
         (M) at (1.5, 2.3)
         {Frozen LLM\\\scriptsize(no weight updates)};
 
-  \draw[arrow] (-0.5, 2.3) -- (M.west);
+  \draw[arrow] (-0.35, 2.3) -- (M.west);
 
   % Output logits
   \node[box=green!15, minimum width=2.6cm] (Z) at (5, 2.3)
@@ -79,14 +79,6 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
                     {$\nabla_{\mathbf{P}}\mathcal{L}$}
                 (-5.5, \topy)
              -- (E.north);
-
-
-
-
-  % Caption note
-  \node[font=\scriptsize, color=gray!70!black]
-        at (1.0, -0.5)
-        {Teacher forcing: full sequence in one pass; CE computed over the answer positions};
 
   \end{tikzpicture}
   \caption{Training forward pass. The soft prompt $\mathbf{P}$ is concatenated with
@@ -212,8 +204,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
 
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
   \item \textbf{\texttt{cluster\_answer}} (default) — embeddings start near where dataset answers live.
-  \item \textbf{\texttt{cluster\_question}} — start near inputs instead of
-        answers.
+  \item \textbf{\texttt{cluster\_question}} — same as before but for questions.
   \item \textbf{\texttt{topk}} — embed the $L$ most frequent (non-special)
         tokens in the training set, computed over concatenated
         question--answer text.
@@ -331,7 +322,7 @@ The pipeline is illustrated in Figure~\ref{fig:val_pipeline}.
   \end{tikzpicture}
   \caption{Validation pipeline. Each checkpoint evaluates the continuous prompt
            and its nearest-token projection in parallel; \texttt{snap/bert\_gap}
-           quantifies the continuous-to-discrete gap.}
+           quantifies the continuous-to-discrete embeddings gap.}
   \label{fig:val_pipeline}
 \end{figure}
 

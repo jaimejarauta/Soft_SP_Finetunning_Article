@@ -1,12 +1,12 @@
 \begin{abstract}
-Hand-designing system prompts that reliably steer instruction-tuned large
-language models (LLMs) is labor-intensive and brittle, motivating automated
+Crafting system prompts that reliably steer instruction-tuned large
+language models (LLMs) is labor-intensive and brittle, motivating the search for automated
 alternatives.
 We study a gradient-based method that optimizes a \emph{soft system prompt}---learnable
-embedding vectors prepended to every input---while keeping all model weights
+embedding vectors added to every input---while keeping all model weights
 frozen, and improve it along three axes.
-First, we replace exact match, too strict a surface-form criterion to track
-semantic quality, with BERTScore~F1 as the early-stopping signal.
+First, we replace exact match, a too strict criterion to track
+semantic quality, including BERTScore~F1 as the early-stopping signal as its replacement.
 Second, we introduce \emph{snap validation}, which projects the continuous prompt
 to its nearest vocabulary tokens at each checkpoint to quantify the
 continuous-to-discrete gap.
@@ -24,5 +24,4 @@ recovered as a natural-language prompt.
 \end{abstract}
 
 \vspace{0.5em}
-\noindent\textbf{Keywords:} soft prompt tuning; system prompts; attention sink;
-prompt transfer; BERTScore; Qwen3.
+\noindent\textbf{Keywords:} soft prompt tuning; system prompts; attention sink; BERTScore; Qwen3.
