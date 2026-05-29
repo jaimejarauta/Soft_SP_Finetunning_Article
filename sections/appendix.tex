@@ -71,11 +71,11 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
 Companion to Figure~\ref{fig:transfer_matrix}; the 4B matrix is
 discussed in \S\ref{sec:exp_main}.
 
-\begin{figure}[tbp]
+\begin{figure}[htbp]
   \centering
 \begin{tikzpicture}[
-    cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize\sffamily, thick, inner sep=0pt},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, color=gray!70!black},
+    cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, thick, inner sep=0pt},
+    lbl/.style={font=\scriptsize\bfseries, color=gray!70!black},
     diag/.style={draw=black, line width=0.8pt},
   ]
   \node[lbl, rotate=45, anchor=west] at (0.00, 6.13) {SST-2};
@@ -179,12 +179,15 @@ discussed in \S\ref{sec:exp_main}.
   \node[cell, fill=green!25!white] at (6.30, 0.62) {$+0.31$};
   \node[cell, fill=green!27!white] at (7.35, 0.62) {$+0.33$};
   \node[cell, fill=green!60!white, diag] at (8.40, 0.62) {$+0.75$};
+  % redraw full outline on diagonal cells (adjacent cells overdraw their S/E edges)
+  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48,6.30/1.86,7.35/1.24,8.40/0.62}
+    \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
   \begin{scope}[yshift=-1.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
     \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
-    \node[font=\scriptsize\sffamily, anchor=north] at (-0.1, -0.18) {$-0.50$};
-    \node[font=\scriptsize\sffamily, anchor=north] at (5.0, -0.18) {$+1.00$};
+    \node[font=\scriptsize, anchor=north] at (-0.1, -0.18) {$-0.50$};
+    \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
   \end{scope}
 \end{tikzpicture}
   \caption{Cross-dataset transfer matrix for Qwen3-0.6B (single seed,

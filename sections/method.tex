@@ -23,11 +23,11 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 % Shows: [E ; X_q ; X_a] concatenation, teacher forcing, frozen LLM, gradient
 %        only to E. Replaces the ASCII diagram in the README.
 
-\begin{figure}[tbp]
+\begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=3pt, minimum height=0.85cm,
-                  text centered, font=\footnotesize\sffamily\bfseries, thick, fill=#1},
+                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
       msg/.style={draw, rounded corners=6pt, inner sep=7pt,
                   font=\small, thick, fill=#1, align=left},
       arrow/.style={-{Stealth[length=5pt]}, thick},
@@ -44,7 +44,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
   % Concat brace
 \draw[decorate, decoration={brace, amplitude=5pt}, thick, darkgray!70]
     (-3.3, 4.0) -- (-3.3, 0.65)
-    node[midway, right=6pt, font=\scriptsize\sffamily]
+    node[midway, right=6pt, font=\scriptsize]
          {$\mathbf{H}_0 = [\mathbf{P}\,;\mathbf{X}_q\,;\mathbf{X}_a]$};
 
 
@@ -74,7 +74,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 \draw[arrow, red!70!black, line width=1.0pt, dashed]
     (L.east) -- (\rightx, 1.0)
              -- (\rightx, \topy)
-             -- node[midway, above, font=\scriptsize\sffamily,
+             -- node[midway, above, font=\scriptsize,
                      color=red!70!black]
                     {$\nabla_{\mathbf{P}}\mathcal{L}$}
                 (-5.5, \topy)
@@ -84,7 +84,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 
 
   % Caption note
-  \node[font=\scriptsize\sffamily, color=gray!70!black]
+  \node[font=\scriptsize, color=gray!70!black]
         at (1.0, -0.5)
         {Teacher forcing: full sequence in one pass; CE computed over the answer positions};
 
@@ -132,7 +132,7 @@ showed no meaningful BERTScore~F1 gain over $\lambda{=}0$ while adding
 $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
 
 
-\begin{figure}[tbp]
+\begin{figure}[htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -158,7 +158,7 @@ $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
         xlabel style={at={(axis description cs:0.5,-0.10)}},
         ylabel style={at={(axis description cs:-0.06,0.5)}},
         legend style={at={(0.97,0.97)}, anchor=north east,
-                      font=\scriptsize\sffamily, draw=gray!40,
+                      font=\scriptsize, draw=gray!40,
                       row sep=1pt, fill=white, fill opacity=0.9, text opacity=1},
         legend cell align=left,
         clip=false,
@@ -182,13 +182,13 @@ $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
     \node[circle, fill=black, inner sep=1.5pt] at (axis cs:1,1) {};
 
     % "No amplification" annotation placed over the graph, below the legend
-    \node[font=\scriptsize\sffamily, anchor=north east, color=gray!70!black,
+    \node[font=\scriptsize, anchor=north east, color=gray!70!black,
           align=right, fill=white, fill opacity=0.85, text opacity=1, inner sep=2pt]
         at (axis cs:1.05, 3.5)
         {No amplification when \\ prediction matches reference};
 
     % Regime annotation: where the multiplier exceeds the CE baseline
-    \node[font=\scriptsize\sffamily, anchor=north west, color=gray!70!black,
+    \node[font=\scriptsize, anchor=north west, color=gray!70!black,
           align=left]
         at (axis cs:0.02, 9.6)
         {$\mathrm{sim}\!\downarrow$
@@ -232,11 +232,11 @@ Only the starting point differs; gradient descent operates identically thereafte
 % Placement: Method § (prompt initialisation sub-section)
 % Shows: the 6 init modes and what each samples / how it produces P^(0).
 
-\begin{figure}[tbp]
+\begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=3pt, minimum height=0.7cm,
-                  text centered, font=\footnotesize\sffamily\bfseries, thick, fill=#1},
+                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
       msg/.style={draw, rounded corners=5pt, inner sep=5pt, text width=5.4cm,
                   font=\scriptsize, thick, fill=#1, align=left},
       arrow/.style={-{Stealth[length=4pt]}, thick},
@@ -303,11 +303,11 @@ drifted from the token manifold.
 The pipeline is illustrated in Figure~\ref{fig:val_pipeline}.
 
 
-\begin{figure}[tbp]
+\begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=3pt, minimum height=0.9cm, minimum width=3.6cm,
-                  text centered, font=\footnotesize\sffamily\bfseries, thick, fill=#1},
+                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
       msg/.style={draw, rounded corners=5pt, inner sep=6pt, minimum height=1.1cm,
                   font=\footnotesize, thick, fill=#1, align=left},
       arrow/.style={-{Stealth[length=5pt]}, thick},

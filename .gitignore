@@ -25,8 +25,12 @@
 # Editor / OS
 .vscode/
 .idea/
+.claude/
 .DS_Store
 Thumbs.db
 
 # Output PDF (Overleaf builds its own)
 main.pdf
+
+# Local review notes (not part of the paper)
+review/
