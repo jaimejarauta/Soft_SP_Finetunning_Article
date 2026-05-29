@@ -23,6 +23,20 @@
 \usepackage{comment}
 
 
+% This fixes standard TikZ nodes
+\tikzset{every node/.style={font=\rmfamily\upshape}}
+
+% This fixes pgfplots axes, labels, ticks, and legends
+\pgfplotsset{
+    compat=1.18, % Keep your existing compatibility setting
+    every axis/.append style={
+        font=\rmfamily\upshape,
+        tick label style={font=\rmfamily\upshape},
+        label style={font=\rmfamily\upshape},
+        legend style={font=\rmfamily\upshape}
+    }
+}
+
 
 \graphicspath{{figures/}}
 
