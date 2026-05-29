@@ -23,10 +23,11 @@ DROP~\citep{dua2019drop}), open-domain factual QA
 (TriviaQA~\citep{joshi2017triviaqa}),
 and numeric reasoning (GSM8K~\citep{cobbe2021training}).
 Multi-reference datasets (SQuAD, TriviaQA, DuoRC, DROP, BioASQ) are
-scored against all gold references for EM/F1/BLEU/ROUGE; BERTScore-F1
-is computed against the primary reference and is baseline-rescaled
-following the \texttt{bert\_score} convention, so $0$ corresponds to
-the baseline semantic BERTScore between two random sentences; negative values are therefore possible
+scored against all gold references for EM, F1, BLEU, and ROUGE.
+BERTScore-F1, by contrast, is computed against the primary reference
+and baseline-rescaled following the \texttt{bert\_score} convention:
+a score of $0$ corresponds to the baseline semantic BERTScore between
+two random sentences, so negative values are possible
 (\texttt{src/metrics.py}).
 
 \paragraph{Training configuration.}
@@ -94,9 +95,9 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 
 The main sweep is a merged view of three partial sweeps
 that together cover the
-$2{\times}9 = 18$ \mbox{(model, dataset)} cells with one finished run
-each; when a cell was present in more than one parent sweep the
-most-recent finished run was kept. All $18$ runs share the
+$2{\times}9 = 18$ \mbox{(model, dataset)} cells, one finished run
+per cell. When a cell appeared in more than one parent sweep, we
+kept the most-recent finished run. All $18$ runs share the
 configuration of \S\ref{sec:exp_setup}
 ($L{=}16$, $\eta{=}10^{-3}$, \texttt{cluster\_answer},
 $150$ iterations, $50$ train batches/iter, $100$ val samples,
@@ -116,15 +117,15 @@ Table~\ref{tab:main_indomain} reports the in-domain $\Delta$ BERTScore for each
 positive, with a mean same-dataset $\Delta$ of $+0.43$ for Qwen3-0.6B
 and $+0.48$ for Qwen3-4B. The largest gains land on benchmarks
 where the no-SP baseline scores at or below the BERTScore rescaling
-baseline: GSM8K ($+0.95$ at 0.6B, $+1.08$ at 4B; baseline
-$\bar{F}_1\!\approx\!-0.27$), DROP ($+0.75$, $+0.92$;
-baseline $\!\approx\!-0.01$/$-0.10$), SQuAD ($+0.64$, $+0.67$;
-baseline $\!\approx\!0.22$/$0.21$), and BioASQ ($+0.46$, $+0.59$;
-baseline $\!\approx\!-0.11$/$-0.07$). Conversely, the gain is
-small wherever the no-SP baseline is already near ceiling: SST-2
-moves from $0.80$ to $0.97$ at 0.6B ($+0.18$) and only $0.95\!\to\!0.99$
-at 4B ($+0.04$); RACE moves $0.49\!\to\!0.54$ at 0.6B ($+0.05$) and
-$0.47\!\to\!0.61$ at 4B ($+0.14$). The size of $\Delta_{\text{in}}$ therefore tracks the
+baseline. Reporting each gain as 0.6B/4B with the corresponding
+baseline $\bar{F}_1$: GSM8K $+0.95$/$+1.08$ (baseline $\approx\!-0.27$),
+DROP $+0.75$/$+0.92$ (baseline $\approx\!-0.01$/$-0.10$),
+SQuAD $+0.64$/$+0.67$ (baseline $\approx\!0.22$/$0.21$), and
+BioASQ $+0.46$/$+0.59$ (baseline $\approx\!-0.11$/$-0.07$). Conversely, the gain is
+small wherever the no-SP baseline is already near ceiling. On SST-2
+the score moves $0.80\!\to\!0.97$ at 0.6B ($+0.18$) but only
+$0.95\!\to\!0.99$ at 4B ($+0.04$); on RACE it moves
+$0.49\!\to\!0.54$ at 0.6B ($+0.05$) and $0.47\!\to\!0.61$ at 4B ($+0.14$). The size of $\Delta_{\text{in}}$ therefore tracks the
 distance of the frozen-model output from the BERTScore rescaling
 baseline, not the syntactic difficulty of the task. 
 
@@ -189,20 +190,20 @@ baseline, not the syntactic difficulty of the task.
 Figure~\ref{fig:transfer_matrix} is the full $9{\times}9$ transfer
 matrix for Qwen3-4B; the corresponding 0.6B matrix is in
 Appendix~\ref{app:transfer_0p6b} (Figure~\ref{fig:transfer_matrix_0p6b}).
-Of the $72$ available off-diagonal cells on 4B, $59$ ($81.9\%$) are
-positive; for 0.6B the figure is $59/72$ ($81.9\%$). Off-diagonal
-mean $\Delta$ is $+0.21$ for 4B and $+0.18$ for 0.6B, and the
-fraction of off-diagonal cells with $\Delta>0.20$ is
-$43\%$ (4B) and $31\%$ (0.6B). Three structural observations follow.
+Both models show broadly positive transfer. On 4B, $59$ of the $72$
+off-diagonal cells ($81.9\%$) are positive, the off-diagonal mean
+$\Delta$ is $+0.21$, and $43\%$ of cells exceed $\Delta>0.20$; on 0.6B
+the corresponding figures are $59/72$ ($81.9\%$), $+0.18$, and $31\%$.
+Three structural observations follow.
 
 \textbf{\emph{(i)~Which prompts transfer, which collapse.}} On the 4B model,
 prompts trained on extractive or open-domain QA transfer the most. Averaging
 each row's off-diagonal cells (i.e.\ performance on \emph{other} datasets),
 QA prompts lead: SQuAD $+0.40$, TriviaQA $+0.39$, DROP $+0.36$, DuoRC $+0.36$,
 BioASQ $+0.31$. In contrast, the two classification prompts (SST-2 $-0.02$,
-MNLI $-0.00$) and the numeric prompt (GSM8K $+0.05$ off-domain, despite a large
-$+1.08$ same-dataset) help only their own task and do nothing---or slightly
-hurt---elsewhere. The same ranking holds on 0.6B: QA prompts lead
+MNLI $-0.00$) and the numeric prompt (GSM8K $+0.05$ off-domain, despite its
+$+1.08$ same-dataset gain) help only their own task: elsewhere they do
+nothing, or slightly hurt. The same ranking holds on 0.6B: QA prompts lead
 (TriviaQA $+0.30$, DROP $+0.28$, SQuAD $+0.24$, BioASQ $+0.21$, DuoRC $+0.20$),
 while classification and numeric prompts trail
 ($+0.06$ to $+0.16$).
@@ -220,10 +221,10 @@ at 4B), but a GSM8K-trained prompt improves almost nothing else---it absorbs
 transfer but does not produce it.
 
 \textbf{\emph{(iii)~Easy vs.\ hard evaluation targets.}} Column means show which
-datasets benefit from transfer regardless of source. On 4B, DROP ($+0.39$),
-GSM8K ($+0.39$), SQuAD ($+0.33$), MNLI ($+0.28$), BioASQ ($+0.18$) and
-DuoRC ($+0.19$) gain from almost any training source, whereas SST-2 ($-0.04$)
-and RACE ($+0.06$) are already near their ceiling and barely
+datasets benefit from transfer regardless of source. On 4B, DROP and
+GSM8K ($+0.39$ each), SQuAD ($+0.33$), MNLI ($+0.28$), DuoRC ($+0.19$),
+and BioASQ ($+0.18$) gain from almost any training source, whereas
+SST-2 ($-0.04$) and RACE ($+0.06$) sit near their ceiling and barely
 move. The pattern repeats on 0.6B (DROP $+0.30$, GSM8K $+0.49$, SQuAD $+0.34$).
 
 \textbf{\emph{(iv)~Where transfer backfires.}} The strongest negative transfer
@@ -380,8 +381,7 @@ add. On every other dataset the 4B baseline leaves a larger gap to
 close, and the prompt closes proportionally more of it
 (e.g.\ GSM8K $+0.95\!\to\!+1.08$, DROP $+0.75\!\to\!+0.92$,
 BioASQ $+0.46\!\to\!+0.59$). Transfer widens too: strongly positive off-diagonal cells ($\Delta>0.20$) rise from $22/72$ at 0.6B to $31/72$ at 4B. In short, the prompt's
-advantage over the untrained baseline grows modestly with scale
-(same-dataset $+0.43\!\to\!+0.48$, off-diagonal $+0.18\!\to\!+0.21$): it adds
+advantage over the untrained baseline grows modestly with scale: it adds
 a roughly fixed surplus on tasks with headroom and vanishes on saturated
 ones.
 
@@ -472,10 +472,10 @@ sweep. Final BERTScore-F1 falls in $[0.844, 0.887]$ across the eight
 configurations, so the soft prompt is effective in all of them.
 
 For each query position $q$ outside the soft prompt, we take that token's row
-$\bm{\alpha}_q \in \R^{L+n}$ from the post-softmax attention matrix---i.e.\ how
-that token distributes its attention over the $L$ soft-prompt positions and the
-$n$ real positions---and report three quantities, each averaged over heads and
-layers: (i)~the \emph{SP share} $s = \sum_{i<L}\bar{\alpha}_{q,i}$, the total
+$\bm{\alpha}_q \in \R^{L+n}$ from the post-softmax attention matrix; this row
+records how that token distributes its attention over the $L$ soft-prompt
+positions and the $n$ real positions. From it we report three quantities, each
+averaged over heads and layers: (i)~the \emph{SP share} $s = \sum_{i<L}\bar{\alpha}_{q,i}$, the total
 attention a non-prompt (question/answer) token sends to the soft prompt
 (\texttt{compute\_sp\_attention\_share}); (ii)~the \emph{per-position profile}
 $\bar{\alpha}_i$, the same broken down by soft-prompt position
@@ -494,9 +494,10 @@ the soft prompt (Table~\ref{tab:sp_share}), even though the soft prompt occupies
 only $L \in \{8, 32\}$ of the $\sim$$200$ context positions. If attention were
 spread uniformly, the soft prompt would receive only $L/(L+n) \approx 4$--$15\%$;
 it therefore attracts roughly $3$--$10{\times}$ more attention than its length
-alone would justify. This share barely depends on model size---averaged over
-$L$, it is $0.55$, $0.50$, $0.52$, $0.55$ for the four scales---and changing $L$
-from $8$ to $32$ moves it by less than $0.04$ in every case. It is also flat
+alone would justify. This share barely depends on model size: averaged over
+$L$, it is $0.55$, $0.50$, $0.52$, and $0.55$ for the 0.6B, 4B, 8B, and 14B
+models, respectively. Changing $L$ from $8$ to $32$ moves it by less than
+$0.04$ in every case. It is also flat
 over training: from the first validation step after initialization
 (iteration $25$) onward, $s$ shifts by less than $0.03$ in every run. The lone
 exception is the iteration-$0$ snapshot of \texttt{Qwen3-14B}~$+$~$L{=}32$,
@@ -727,9 +728,9 @@ of the network}, at every model size. We divide the layer stack into early,
 middle, and late thirds and average the SP share within each band. The ordering
 is the same in every run: the early band sits at $0.29$--$0.45$, the middle at
 $0.44$--$0.51$, and the late band at $0.71$--$0.75$ (Table~\ref{tab:sp_by_layer}).
-The single layer with the highest SP share is always near the top of the stack
----L24 or L27 of $28$ for the 0.6B runs, L29 of $36$ for 4B and 8B, and L35 of
-$40$ for 14B---and its value is consistent across scales at $0.76$--$0.87$.
+The single layer with the highest SP share is always near the top of the stack:
+L24 or L27 of $28$ for 0.6B, L29 of $36$ for 4B and 8B, and L35 of
+$40$ for 14B. Its value is consistent across scales, at $0.76$--$0.87$.
 
 The position-$0$ collapse is likewise a late-layer effect. In the late third of
 layers, $0.96$--$0.99$ of the soft prompt's attention lands on position $0$
@@ -747,11 +748,11 @@ close each soft embedding $\mathbf{e}_i$ stays to real vocabulary embeddings: it
 is the mean cosine similarity between $\mathbf{e}_i$ and its nearest vocabulary
 token. It falls from $0.86$--$0.93$ at initialization to $0.48$--$0.75$ at
 convergence in every run---i.e.\ training pulls the embeddings away from the
-space of actual tokens. The drift tracks prompt length, and weakly model size:
-longer prompts stay closer to the manifold (mean $\bar{c}{=}0.70$ at $L{=}32$
-vs.\ $0.57$ at $L{=}8$), and within $L{=}32$ the larger models drift less than
-the 0.6B ($\bar{c}{=}0.75$ for 8B, $0.72$ for 14B, $0.69$ for 4B vs.\ $0.66$ for
-0.6B). Notably, even though the SP
+space of actual tokens. The drift tracks prompt length, and weakly model size.
+Longer prompts stay closer to the manifold (mean $\bar{c}{=}0.70$ at $L{=}32$
+vs.\ $0.57$ at $L{=}8$). Within $L{=}32$, every model larger than 0.6B drifts
+less than the 0.6B run: $\bar{c}{=}0.69$ (4B), $0.75$ (8B), and $0.72$ (14B),
+versus $0.66$ for 0.6B. Notably, even though the SP
 attention share stays flat over training (cf.\ \S\ref{par:sp_share}), $\bar{c}$
 drops at every single validation step. In other words, training pushes the embeddings away from any real token, yet the
 frozen model keeps processing them with the same sink pattern---funneling their
@@ -952,9 +953,9 @@ information about the task's answer \emph{format}, not a generic instruction.
 
 \paragraph{Discussion.}
 The snap gap is large wherever the same-dataset gain was large, and small wherever
-the baseline was already near its ceiling: GSM8K
-($\Delta_\text{snap}{=}0.95$/$1.07$) and SQuAD ($0.64$/$0.69$) lose the most,
-while the saturated SST-2 ($0.18$/$0.04$) loses the least. This is the same-dataset
+the baseline was already near its ceiling. With each pair reported as 0.6B/4B,
+GSM8K ($\Delta_\text{snap}{=}0.95$/$1.07$) and SQuAD ($0.64$/$0.69$) lose the
+most, while the saturated SST-2 ($0.18$/$0.04$) loses the least. This is the same-dataset
 signature of the off-manifold behaviour from \S\ref{sec:exp_attention}. While training, the prompt moves into parts of embedding space that
 sit far from any real word: its similarity to the nearest real token drops to
 $0.48$--$0.75$. Snapping undoes exactly this move---it forces each prompt vector

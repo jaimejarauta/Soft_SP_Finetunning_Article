@@ -105,10 +105,11 @@ network weights remain frozen.
 Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is
 BERTScore~F1~\citep{zhang2020bertscore,liu2019roberta} with patience~3 and
 minimum improvement $10^{-3}$.
-For the two multi-reference benchmarks (SQuAD, TriviaQA) the
-token-level metrics (EM/F1/BLEU-1/ROUGE-L) are taken as the maximum over all
-gold references, while BERTScore is computed against the primary reference to
-avoid an order-of-magnitude computation blow-up in RoBERTa forward passes.
+For the two multi-reference benchmarks (SQuAD, TriviaQA), the
+token-level metrics (EM, F1, BLEU-1, ROUGE-L) are taken as the maximum over all
+gold references. BERTScore is instead computed against the primary reference
+only, to avoid an order-of-magnitude increase in the number of RoBERTa forward
+passes.
 
 \paragraph{Semantic auxiliary loss (negative result).}
 We tested an auxiliary penalty
@@ -118,9 +119,9 @@ similarity between a greedy prediction and the gold answer.
 The cubic shape (Figure~\ref{fig:multiplier_graph}) stays flat near perfect
 similarity and accelerates sharply when the prediction is far from the
 reference, concentrating amplification on worst-case examples.
-The extra generation pass is amortised by recomputing the penalty only every
-$N{=}5$ examples and caching the value in between; even so, preliminary sweeps
-showed no meaningful BERTScore~F1 gain over $\lambda{=}0$ while adding
+To amortise the extra generation pass, we recompute the penalty only every
+$N{=}5$ examples and cache the value in between. Even so, preliminary sweeps
+showed no meaningful BERTScore~F1 gain over $\lambda{=}0$, while adding
 $\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
 
 

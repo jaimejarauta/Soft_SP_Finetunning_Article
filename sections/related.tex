@@ -15,7 +15,7 @@ models are accessed through a structured system/user/assistant template where
 the natural control point is the system prompt. This paper builds directly on
 the gradient-based soft system-prompt framework of
 \citet{divis2026gradient}, who first identified the continuous--discrete gap
-on a 16-example SQuAD slice with Qwen3-0.6B; the complementary discrete-side
+on a 16-example SQuAD slice with Qwen3-0.6B. The complementary discrete-side
 analysis of \citet{divis2025revisiting} formalizes the ``Voronoi-region stall''
 that arises when projecting back to the token vocabulary. We extend that work along scale,
 training data, projection schedules, and attention-level diagnostics.
@@ -42,11 +42,11 @@ iteratively refines the prompt by keeping the best-scoring edits at each step.
 PEZ~\citep{wen2023hard} alternates continuous gradient steps with nearest-token
 projection at every iteration, keeping the trajectory close to the discrete
 token manifold. At the system-prompt level,
-SPRIG~\citep{zhang2026sprig} starts from a corpus of prompt components seeded
-with human-authored instructions from prior work and expanded with an LLM,
-then evolves them by repeatedly recombining and mutating the best-scoring
-candidates, producing a single system prompt that rivals per-task optimizers
-across $47$ tasks---a complementary discrete approach to the gradient-based
+SPRIG~\citep{zhang2026sprig} starts from a corpus of prompt components---seeded
+with human-authored instructions from prior work and expanded with an LLM---and
+evolves them by repeatedly recombining and mutating the best-scoring
+candidates. The result is a single system prompt that rivals per-task optimizers
+across $47$ tasks, a complementary discrete approach to the gradient-based
 one we adopt here.
 
 \paragraph{Interpretability of soft prompts.}

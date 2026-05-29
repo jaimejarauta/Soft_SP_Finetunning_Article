@@ -5,8 +5,8 @@ alternatives.
 We study a gradient-based method that optimizes a \emph{soft system prompt}---learnable
 embedding vectors added to every input---while keeping all model weights
 frozen, and improve it along three axes.
-First, we replace exact match, a too strict criterion to track
-semantic quality, including BERTScore~F1 as the early-stopping signal as its replacement.
+First, we replace exact match---too strict a criterion to track
+semantic quality---with BERTScore~F1 as the early-stopping signal.
 Second, we introduce \emph{snap validation}, which projects the continuous prompt
 to its nearest vocabulary tokens at each checkpoint to quantify the
 continuous-to-discrete gap.

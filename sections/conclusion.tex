@@ -11,11 +11,11 @@ positive same-dataset gain on all $18$ available cells, averaging
 $+0.43$ BERTScore-F1 at 0.6B and $+0.48$ at 4B, with the magnitude set
 by how far the frozen baseline sits below the BERTScore rescaling
 baseline rather than by task family. Second, cross-dataset transfer is
-organised by answer format, not spread uniformly: extractive- and
+organised by answer format rather than spread uniformly. Extractive- and
 open-domain-QA prompts transfer broadly (row-mean off-diagonal $\Delta$
-up to $+0.40$ at 4B) and form a uniformly positive QA block, while
-classification and numeric prompts specialise --- earning large
-same-dataset gains but flat-to-negative off-diagonal transfer, including
+up to $+0.40$ at 4B) and form a uniformly positive QA block, whereas
+classification and numeric prompts specialise: they earn large
+same-dataset gains but show flat-to-negative off-diagonal transfer, including
 the negative pair MNLI$\leftrightarrow$SST-2 ($-0.32$/$-0.20$ at 4B).
 Third, the gain is intrinsically continuous: the nearest-token
 projection of the trained prompt falls back to within $0.05$ of the
