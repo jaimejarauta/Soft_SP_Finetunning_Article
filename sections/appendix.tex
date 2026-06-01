@@ -182,6 +182,17 @@ discussed in \S\ref{sec:exp_main}.
   % redraw full outline on diagonal cells (adjacent cells overdraw their S/E edges)
   \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48,6.30/1.86,7.35/1.24,8.40/0.62}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
+  % --- off-diagonal row-mean column (transfer to OTHER datasets) ---
+  \node[lbl, anchor=south, align=center] at (9.80, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (9.80, 5.58) {$+0.16$};
+  \node[cell, fill=gray!10] at (9.80, 4.96) {$+0.12$};
+  \node[cell, fill=gray!10] at (9.80, 4.34) {$+0.24$};
+  \node[cell, fill=gray!10] at (9.80, 3.72) {$+0.06$};
+  \node[cell, fill=gray!10] at (9.80, 3.10) {$+0.30$};
+  \node[cell, fill=gray!10] at (9.80, 2.48) {$+0.05$};
+  \node[cell, fill=gray!10] at (9.80, 1.86) {$+0.21$};
+  \node[cell, fill=gray!10] at (9.80, 1.24) {$+0.20$};
+  \node[cell, fill=gray!10] at (9.80, 0.62) {$+0.28$};
   \begin{scope}[yshift=-1.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);

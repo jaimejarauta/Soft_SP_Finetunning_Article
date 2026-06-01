@@ -241,7 +241,7 @@ from its untrained behavior.
 % Cells: Δ BERTScore-F1 = trained/<eval>/bert_score_f1 − baseline/<eval>/bert_score_f1
 %        computed within the same training run, single seed.
 % Diagonal cells outlined in black.
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
 \begin{tikzpicture}[
     cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, thick, inner sep=0pt},
@@ -257,7 +257,7 @@ from its untrained behavior.
   \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {BioASQ};
   \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {DuoRC};
   \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.20, 7.5) {Evaluated on $\downarrow$};
+  \node[lbl, anchor=south] at (4.20, 7.5) {Evaluated on $\rightarrow$};
   \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
   \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
   \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
@@ -352,6 +352,17 @@ from its untrained behavior.
   % redraw full outline on diagonal cells (adjacent cells overdraw their S/E edges)
   \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48,6.30/1.86,7.35/1.24,8.40/0.62}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
+  % --- off-diagonal row-mean column (transfer to OTHER datasets) ---
+  \node[lbl, anchor=south, align=center] at (9.80, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (9.80, 5.58) {$-0.02$};
+  \node[cell, fill=gray!10] at (9.80, 4.96) {$-0.00$};
+  \node[cell, fill=gray!10] at (9.80, 4.34) {$+0.40$};
+  \node[cell, fill=gray!10] at (9.80, 3.72) {$+0.05$};
+  \node[cell, fill=gray!10] at (9.80, 3.10) {$+0.39$};
+  \node[cell, fill=gray!10] at (9.80, 2.48) {$+0.07$};
+  \node[cell, fill=gray!10] at (9.80, 1.86) {$+0.31$};
+  \node[cell, fill=gray!10] at (9.80, 1.24) {$+0.36$};
+  \node[cell, fill=gray!10] at (9.80, 0.62) {$+0.36$};
   \begin{scope}[yshift=-0.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
@@ -361,9 +372,14 @@ from its untrained behavior.
   \end{scope}
 \end{tikzpicture}
   \caption{Cross-dataset transfer matrix for Qwen3-4B (single seed,
-           rescaled BERTScore-F1). Each cell reports $\Delta$ between
-           the trained soft prompt and the same-run untrained baseline.
-           Diagonal cells are outlined. The 0.6B matrix is in
+           baseline-rescaled BERTScore-F1, as defined in the experimental
+           setup). Rows are training datasets, columns evaluation datasets;
+           each cell reports $\Delta$ between the trained soft prompt and the
+           same-run untrained baseline. The rightmost column is each row's mean
+           over its eight \emph{off-diagonal} cells (transfer to other
+           datasets); by this measure the QA prompts lead, SQuAD highest at
+           $+0.40$. Diagonal cells are outlined. Row- and column-mean trends are
+           discussed in the text, observations (i)--(iv). The 0.6B matrix is in
            Figure~\ref{fig:transfer_matrix_0p6b}.}
   \label{fig:transfer_matrix}
 \end{figure}
