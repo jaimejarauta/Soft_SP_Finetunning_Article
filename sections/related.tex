@@ -1,67 +1,19 @@
 \section{Related Work}
 
 \paragraph{Continuous prompt optimization.}
-\citet{lester2021power} introduce soft prompt tuning, in which a small set of
-trainable embedding vectors is prepended to the input while all model weights
-remain frozen. Tested on T5 encoder-decoders, the method only matches the
-performance of full fine-tuning once the model reaches roughly $11$\,B
-parameters; at smaller sizes a clear accuracy gap remains.
-Prefix-Tuning~\citep{li2021prefix} adds trainable vectors at every layer
-instead of only at the input, and \citet{liu2022ptuningv2} show that this
-deeper variant matches full fine-tuning even at $330$\,M parameters, removing
-the scale dependence reported by \citet{lester2021power}. These methods
-target encoder-decoders or operate at all layers; modern decoder-only chat
-models are accessed through a structured system/user/assistant template where
-the natural control point is the system prompt. This paper builds directly on
-the gradient-based soft system-prompt framework of
-\citet{divis2026gradient}, who first identified the continuous--discrete gap
-on a 16-example SQuAD slice with Qwen3-0.6B. The complementary discrete-side
-analysis of \citet{divis2025revisiting} formalizes the ``Voronoi-region stall''
-that arises when projecting back to the token vocabulary. We extend that work along scale,
-training data, projection schedules, and attention-level diagnostics.
+\citet{lester2021power} introduce soft prompt tuning, in which a small set of trainable embedding vectors is prepended to the input while all model weights remain frozen. Tested on T5 encoder-decoders, the method only matches the performance of full fine-tuning once the model reaches roughly $11$\,B parameters; at smaller sizes, a clear accuracy gap remains. Prefix-Tuning~\citep{li2021prefix} adds trainable vectors at every layer instead of only at the input. In the following research, \citet{liu2022ptuningv2} show that this deeper variant matches full fine-tuning even at $330$\,M parameters, removing
+the scale dependence reported by \citet{lester2021power}. These methods target encoder-decoders or operate at all layers; modern decoder-only chat models are accessed through a structured system/user/assistant template where the natural control point is the system prompt. Our paper builds directly on the gradient-based soft system-prompt framework of \citet{divis2026gradient}, who first identified the continuous-discrete gap on a 16-example SQuAD slice with Qwen3-0.6B. The complementary discrete-side analysis of \citet{divis2025revisiting} formalizes the ``Voronoi-region stall'' that arises when projecting back to the token vocabulary. We extend that work along scale, training data, projection schedules, and attention-level diagnostics.
 
 \paragraph{Manifold-constrained and transfer initializations.}
-Two lines of work address the geometric cause of the snapping failure.
-SuperPos-Prompt~\citep{javaheri2024superpos} parametrizes each soft vector as
-a weighted sum of vocabulary embeddings, constraining the trainable prompt to
-the linear span of real token embeddings---the structural direction that our
-diagnostics motivate. SPoT~\citep{vu2022spot} shows that initializing a soft
-prompt from one pretrained on a related source task substantially improves
-target-task performance and closes the gap to full fine-tuning at smaller
-model scales; our task-text and top-$k$ initializations apply the same idea
-at the system-prompt level. \citet{petrov2024prompting} prove that input-only
-methods cannot change the model's relative attention over content tokens,
-which sets a hard ceiling on what they---ours included---can achieve compared
-with full fine-tuning.
+Two lines of work address the geometric cause of the snapping failure. SuperPos-Prompt~\citep{javaheri2024superpos} parametrizes each soft vector as a weighted sum of vocabulary embeddings, constraining the trainable prompt to the linear span of real token embeddings, the structural direction that our diagnostics motivate. SPoT~\citep{vu2022spot} shows that initializing a soft prompt from one pretrained on a related source task substantially improves target-task performance and closes the gap to full fine-tuning at smaller model scales; our task-text and top-$k$ initializations apply the same idea
+at the system-prompt level. \citet{petrov2024prompting} prove that input-only methods cannot change the model's relative attention over content tokens, which sets a hard ceiling on what their methods, ours included, can achieve compared with full fine-tuning.
 
 \paragraph{Discrete and hybrid optimization.}
-RLPrompt~\citep{deng2022rlprompt} searches the discrete vocabulary with
-reinforcement learning, while ProTeGi~\citep{pryzant2023automatic} uses an LLM
-to produce natural-language ``gradients'' that suggest prompt edits, then
-iteratively refines the prompt by keeping the best-scoring edits at each step.
-PEZ~\citep{wen2023hard} alternates continuous gradient steps with nearest-token
-projection at every iteration, keeping the trajectory close to the discrete
-token manifold. At the system-prompt level,
-SPRIG~\citep{zhang2026sprig} starts from a corpus of prompt components---seeded
-with human-authored instructions from prior work and expanded with an LLM---and
-evolves them by repeatedly recombining and mutating the best-scoring
-candidates. The result is a single system prompt that rivals per-task optimizers
-across $47$ tasks, a complementary discrete approach to the gradient-based
-one we adopt here.
+Further methods mostly use a hybrid approach and more complex algorithms. RLPrompt~\citep{deng2022rlprompt} searches the discrete vocabulary with reinforcement learning, while ProTeGi~\citep{pryzant2023automatic} uses an LLM to produce natural-language ``gradients'' that suggest prompt edits, then iteratively refines the prompt by keeping the best-scoring edits at each step. PEZ~\citep{wen2023hard} alternates continuous gradient steps with nearest-token projection at every iteration, keeping the trajectory close to the discrete token manifold. At the system-prompt level, SPRIG~\citep{zhang2026sprig} starts from a corpus of prompt components seeded with human-authored instructions from prior work and expanded with an LLM, and
+evolves them by repeatedly recombining and mutating the best-scoring candidates. The result is a single system prompt that rivals per-task optimizers across $47$ tasks, a complementary discrete approach to the gradient-based one we adopt here.
 
 \paragraph{Interpretability of soft prompts.}
-\citet{khashabi2022waywardness} show that high-performing soft prompts can be
-arbitrarily distant from any semantically related discrete prompt---the
-``prompt waywardness'' phenomenon that our snap validation measures
-continuously throughout training.
-\citet{patel2025interpretable} introduce faithfulness and
-scrutability as desiderata for interpretable soft prompts and identify a
-trade-off between interpretability and task performance: making a soft prompt
-more faithfully representable by discrete tokens tends to hurt downstream
-accuracy. Our near-total exact-match drop after snapping is a
-sharper instance of the same effect. Our snap validation applies PEZ-style
-projection only at checkpoints, so optimization stays in the continuous space
-and the continuous-to-discrete gap can be measured directly.
+\citet{khashabi2022waywardness} show that high-performing soft prompts can be arbitrarily distant from any semantically related discrete prompt, the ``prompt waywardness'' phenomenon that our snap validation measures continuously throughout training. \citet{patel2025interpretable} introduce faithfulness and scrutability as desiderata for interpretable soft prompts and identify a trade-off between interpretability and task performance: making a soft prompt more faithfully representable by discrete tokens tends to hurt downstream accuracy. Our near-total exact-match drop after snapping is a sharper instance of the same effect. Our snap validation applies PEZ-style projection only at checkpoints, so optimization stays in the continuous space and the continuous-to-discrete gap can be measured directly.
 
 \paragraph{Attention sinks.}
 \citet{xiao2024streaming} show that auto-regressive transformers send a
