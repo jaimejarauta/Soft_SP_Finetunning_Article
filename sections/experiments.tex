@@ -5,23 +5,34 @@
 \label{sec:exp_setup}
 
 \paragraph{Models.}
-We train soft prompts on the Qwen3 family \citep{qwen3}.
-The cross-dataset sweep (\S\ref{sec:exp_main}) uses
-\texttt{Qwen3-0.6B} and \texttt{Qwen3-4B}; the init-mode ablation
-(\S\ref{sec:exp_init}) fixes \texttt{Qwen3-4B}; the attention sweep
-(\S\ref{sec:exp_attention}) extends the ladder to
-\texttt{Qwen3-8B} and \texttt{Qwen3-14B}. All weights remain frozen;
+We train soft prompts primarily on the Qwen3 family \citep{qwen3}.
+The cross-dataset sweep (\S\ref{sec:exp_main}) spans three scales,
+\texttt{Qwen3-0.6B}, \texttt{Qwen3-4B}, and \texttt{Qwen3-8B};
+the init-mode ablation (\S\ref{sec:exp_init}) and the
+soft-prompt-length ablation both fix \texttt{Qwen3-4B}; and the
+attention sweep (\S\ref{sec:exp_attention}) reuses the same
+\texttt{0.6B}/\texttt{4B}/\texttt{8B} ladder. To test whether our
+findings are specific to Qwen3, a cross-architecture sweep additionally
+trains soft prompts on six instruction-tuned models from distinct
+families: \texttt{Phi-3.5-mini-instruct},
+\texttt{Mistral-7B-Instruct-v0.3}, \texttt{Qwen3-4B},
+\texttt{Llama-3.2-3B-Instruct}, \texttt{Llama-3.1-8B-Instruct}, and
+\texttt{gemma-2-9b-it}. All weights remain frozen;
 only the soft-prompt matrix $\mathbf{P} \in \R^{L \times d}$ is updated.
 
 \paragraph{Benchmarks.}
-Nine datasets cover four answer-format families: binary classification
+Ten datasets span six task families: binary classification
 (SST-2~\citep{socher2013recursive}), three-way natural-language inference
 (MNLI~\citep{williams2018broad}), extractive QA
 (SQuAD~\citep{rajpurkar2016squad}, RACE~\citep{lai2017race},
 BioASQ~\citep{tsatsaronis2015bioasq}, DuoRC~\citep{saha2018duorc},
 DROP~\citep{dua2019drop}), open-domain factual QA
-(TriviaQA~\citep{joshi2017triviaqa}),
-and numeric reasoning (GSM8K~\citep{cobbe2021training}).
+(TriviaQA~\citep{joshi2017triviaqa}), numeric reasoning
+(GSM8K~\citep{cobbe2021training}), and abstractive summarization (XSUM).
+The main cross-dataset sweep trains soft prompts on six of these---SST-2,
+MNLI, SQuAD, TriviaQA, GSM8K, and XSUM---and evaluates every trained
+prompt on all ten; RACE, BioASQ, DuoRC, and DROP therefore appear only as
+held-out transfer targets.
 Multi-reference datasets (SQuAD, TriviaQA, DuoRC, DROP, BioASQ) are
 scored against all gold references for EM, F1, BLEU, and ROUGE.
 BERTScore-F1, by contrast, is computed against the primary reference
@@ -38,21 +49,34 @@ soft-prompt length $L{=}16$, learning rate $\eta{=}10^{-3}$,\\
 at most $150$ optimization iterations with $50$ training batches per
 iteration, validation every $25$ iterations on $100$ held-out samples,
 and BERTScore-F1 early stopping with patience~$3$ and
-minimum improvement~$10^{-3}$. The cross-dataset sweep uses a single
-random seed per (model, dataset) cell; seed variance is therefore not
-estimated in \S\ref{sec:exp_main} and is deferred to the seed-paired
-attention sub-sweep of \S\ref{sec:exp_attention}.
+minimum improvement~$10^{-3}$. Every (model, dataset) cell is run with
+two random seeds, $\{0, 1\}$, and we report the mean across seeds together
+with the seed standard deviation; the attention sweep
+(\S\ref{sec:exp_attention}) keeps the same seed pairing with an extended
+budget of $250$ iterations and patience~$4$.
 
 \paragraph{Hardware and runtime.}
-\textcolor{red}{INSERT PARAGRAPH ABOUT GPU / WALLCLOCK / TOTAL COMPUTE BUDGET.}
+All experiments ran on a single NVIDIA A40 GPU (48\,GB GDDR6, 300\,W power
+cap), provided by the MetaCentrum academic computing infrastructure, with
+PyTorch and HuggingFace Transformers. Because only the soft-prompt matrix
+$\mathbf{P} \in \R^{L \times d}$ is updated while the backbone stays frozen,
+a single device suffices even for the largest model: peak GPU memory over all
+runs is $42.8$\,GB, reached by the Qwen3-8B cross-dataset runs, comfortably
+within the $48$\,GB budget; the smaller models use far less. The five sweeps
+reported here total $108$ runs---cross-dataset $36$, initialization $16$,
+soft-prompt length $20$, cross-architecture $24$, and attention $12$---and
+consume roughly $206$ GPU-hours in aggregate. A single run averages
+$\sim\!1.9$\,h (range $0.6$--$3.3$\,h), with most of the wall-clock spent on
+the periodic full cross-dataset evaluation rather than on the soft-prompt
+gradient updates themselves.
 
 \paragraph{Sweep overview.}
-We run three sweeps, each set to the configuration above
+We run five sweeps, each set to the configuration above
 except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 
 \begin{table}[htbp]
   \centering
-  \caption{Overview of the three final sweeps. All sweeps share the
+  \caption{Overview of the five sweeps. All sweeps share the
   reference configuration of \S\ref{sec:exp_setup}; columns list only the
   axes that vary.}
   \label{tab:sweep_overview}
@@ -63,9 +87,9 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
     Sweep & Models & Datasets & Init modes \\
     \midrule
     Cross-Dataset eval (\S\ref{sec:exp_main})
-      & 0.6B, 4B
-      & \makecell[l]{SST-2, MNLI, SQuAD, GSM8K, \\TriviaQA,
-                     RACE, BioASQ, \\DuoRC, DROP}
+      & 0.6B, 4B, 8B
+      & \makecell[l]{train: SST-2, MNLI, SQuAD, \\TriviaQA, GSM8K, XSUM;
+                     \\eval: $+$\,RACE, BioASQ, \\DuoRC, DROP (10 total)}
       & \texttt{cluster\_answer}
       \\
     \addlinespace
@@ -75,9 +99,22 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
       & 4 modes
       \\
     \addlinespace
+    SP length
+      & 4B
+      & \makecell[l]{SST-2, SQuAD \\($L\in\{1,8,16,32,64\}$)}
+      & \texttt{cluster\_answer}
+      \\
+    \addlinespace
+    Cross-architecture
+      & \makecell[l]{Phi-3.5-mini, Mistral-7B, \\Qwen3-4B, Llama-3.2-3B,
+                     \\Llama-3.1-8B, Gemma-2-9B}
+      & SST-2, MNLI
+      & \texttt{cluster\_answer}
+      \\
+    \addlinespace
     Attention (\S\ref{sec:exp_attention})
-      & 0.6B, 4B, 8B, 14B
-      & SQuAD ($L\in\{8,32\}$)
+      & 0.6B, 4B, 8B
+      & SQuAD, SST-2
       & \texttt{cluster\_answer}
       \\
     \bottomrule
@@ -91,61 +128,71 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 \subsection{Main Results: Cross-Dataset Transfer}
 \label{sec:exp_main}
 
-\textcolor{red}{CHANGE THESE RESULTS AND CHECK CONCLUSIONS ONCE FINAL SWEEP HAS BEEN RUN.}
-
-The main sweep is a merged view of three partial sweeps
-that together cover the
-$2{\times}9 = 18$ \mbox{(model, dataset)} cells, one finished run
-per cell. When a cell appeared in more than one parent sweep, we
-kept the most-recent finished run. All $18$ runs share the
-configuration of \S\ref{sec:exp_setup}
+The main sweep is a single grid of
+$3{\times}6{\times}2 = 36$ finished runs: three model sizes
+(Qwen3-0.6B, 4B, 8B), six training datasets
+(SST-2, MNLI, SQuAD, TriviaQA, GSM8K, XSUM), and two random seeds
+$\{0,1\}$. All runs share the configuration of \S\ref{sec:exp_setup}
 ($L{=}16$, $\eta{=}10^{-3}$, \texttt{cluster\_answer},
 $150$ iterations, $50$ train batches/iter, $100$ val samples,
-patience~$3$, $\delta_{\min}{=}10^{-3}$).
+patience~$3$, $\delta_{\min}{=}10^{-3}$), and every reported quantity is
+the mean over the two seeds.
 For each run we then ran the full cross-dataset evaluation: every
-trained prompt is scored on the validation split of all $9$
-benchmarks, yielding a $9{\times}9$ transfer matrix per model. The primary
-metric is rescaled BERTScore-F1, and $\Delta$ throughout this
-subsection denotes
+trained prompt is scored on the validation split of all $10$
+benchmarks (the six training sets plus the held-out targets RACE,
+BioASQ, DuoRC, and DROP), yielding a $6{\times}10$ transfer matrix per
+model. The primary metric is rescaled BERTScore-F1, and $\Delta$
+throughout this subsection denotes
 $\texttt{trained}/\langle\text{eval}\rangle/\texttt{bert\_score\_f1}-
  \texttt{baseline}/\langle\text{eval}\rangle/\texttt{bert\_score\_f1}$
-computed within the same run.
+computed within the same run.\footnote{Two of the thirty-six runs,
+Qwen3-8B on MNLI and on XSUM, logged a corrupted cross-evaluation block
+(the trained-prompt eval was overwritten with baseline values; for XSUM
+the in-domain validation score was affected as well). These two cells are
+excluded from the 8B transfer aggregates and from Table~\ref{tab:main_indomain};
+the headline 4B results are unaffected.}
 
 \paragraph{Same-dataset performance.}
 Table~\ref{tab:main_indomain} reports the in-domain $\Delta$ BERTScore for each
-(model, train dataset). All $18$ available diagonal cells are
-positive, with a mean same-dataset $\Delta$ of $+0.43$ for Qwen3-0.6B
-and $+0.48$ for Qwen3-4B. The largest gains land on benchmarks
-where the no-SP baseline scores at or below the BERTScore rescaling
-baseline. Reporting each gain as 0.6B/4B with the corresponding
-baseline $\bar{F}_1$: GSM8K $+0.95$/$+1.08$ (baseline $\approx\!-0.27$),
-DROP $+0.75$/$+0.92$ (baseline $\approx\!-0.01$/$-0.10$),
-SQuAD $+0.64$/$+0.67$ (baseline $\approx\!0.22$/$0.21$), and
-BioASQ $+0.46$/$+0.59$ (baseline $\approx\!-0.11$/$-0.07$). Conversely, the gain is
-small wherever the no-SP baseline is already near ceiling. On SST-2
-the score moves $0.80\!\to\!0.97$ at 0.6B ($+0.18$) but only
-$0.95\!\to\!0.99$ at 4B ($+0.04$); on RACE it moves
-$0.49\!\to\!0.54$ at 0.6B ($+0.05$) and $0.47\!\to\!0.61$ at 4B ($+0.14$). The size of $\Delta_{\text{in}}$ therefore tracks the
-distance of the frozen-model output from the BERTScore rescaling
-baseline, not the syntactic difficulty of the task. 
+(model, train dataset). The gain is positive on $16$ of the $17$ usable
+diagonal cells, with a mean same-dataset $\Delta$ of $+0.37$ for Qwen3-0.6B,
+$+0.41$ for Qwen3-4B, and $+0.33$ for Qwen3-8B (over its five usable cells).
+The largest gains land on benchmarks where the no-SP baseline scores at or
+below the BERTScore rescaling baseline. Reporting each gain as 0.6B/4B/8B with
+the corresponding baseline $\bar{F}_1$:
+GSM8K $+0.93$/$+0.97$/$+0.88$ (baseline $\approx\!-0.24$/$-0.16$/$-0.05$),
+SQuAD $+0.59$/$+0.66$/$+0.60$ (baseline $\approx\!0.28$/$0.22$/$0.30$), and
+TriviaQA $+0.21$/$+0.27$/$+0.22$ (baseline $\approx\!0.01$/$0.00$/$0.06$).
+Conversely, the gain is small wherever the no-SP baseline is already near
+ceiling. On SST-2 the score moves $0.84\!\to\!0.97$ at 0.6B ($+0.13$) but only
+$0.97\!\to\!0.99$ at 4B ($+0.02$) and $0.99\!\to\!0.99$ at 8B ($+0.01$); MNLI
+behaves the same way once the baseline climbs, the lone negative diagonal cell
+being 8B on MNLI ($-0.03$ from a baseline of $0.85$). Across the $17$ usable
+cells the in-domain gain correlates $-0.73$ with the frozen baseline: the size
+of $\Delta_{\text{in}}$ tracks the distance of the frozen-model output from the
+BERTScore rescaling baseline, not the syntactic difficulty of the task.
 
 \begin{table}[htbp]
   \centering
   \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
-  (trained minus same-run baseline). Single seed per cell.}
+  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.
+  Qwen3-8B on XSUM is omitted (logging fault, see footnote).}
   \label{tab:main_indomain}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{lccccccccc}
+  \begin{tabular}{lcccccc}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & GSM8K & TriviaQA & RACE & BioASQ & DuoRC & DROP \\
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
     \midrule
     Qwen3-0.6B
-      & $+0.18$ & $+0.25$ & $+0.64$ & $+0.95$ & $+0.24$
-      & $+0.05$ & $+0.46$ & $+0.38$ & $+0.75$ \\
+      & $+0.13\,(0.03)$ & $+0.23\,(0.02)$ & $+0.59\,(0.01)$
+      & $+0.21\,(0.01)$ & $+0.93\,(0.01)$ & $+0.10\,(0.01)$ \\
     Qwen3-4B
-      & $+0.04$ & $+0.15$ & $+0.67$ & $+1.08$ & $+0.28$
-      & $+0.14$ & $+0.59$ & $+0.42$ & $+0.92$ \\
+      & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.66\,(0.01)$
+      & $+0.27\,(0.00)$ & $+0.97\,(0.01)$ & $+0.15\,(0.00)$ \\
+    Qwen3-8B
+      & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.60\,(0.03)$
+      & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & --- \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -157,7 +204,7 @@ baseline, not the syntactic difficulty of the task.
         width=13cm, height=6.5cm,
         xlabel={Baseline BERTScore-F1 (rescaled)},
         ylabel={same-dataset $\Delta$BERTScore-F1},
-        xmin=-0.4, xmax=1.05, ymin=0, ymax=1.2,
+        xmin=-0.4, xmax=1.05, ymin=-0.1, ymax=1.15,
         grid=both, grid style={dashed, gray!20},
         label style={font=\footnotesize}, tick label style={font=\scriptsize},
         legend style={at={(0.97,0.97)}, anchor=north east,
@@ -165,82 +212,93 @@ baseline, not the syntactic difficulty of the task.
         legend cell align=left,
         clip=false,
     ]
-      % linear guide through the quoted points
-      \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.6 - 0.55*x};
+      % linear guide: least-squares fit over the 17 usable points (corr -0.73)
+      \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.58 - 0.63*x};
       \addplot[only marks, mark=*, mark size=2pt, green!55!black]
-        coordinates {(-0.27,0.95)(-0.01,0.75)(0.22,0.64)(-0.11,0.46)(0.80,0.18)(0.49,0.05)};
+        coordinates {(0.84,0.13)(0.46,0.23)(0.28,0.59)(0.01,0.21)(-0.24,0.93)(0.26,0.10)};
       \addplot[only marks, mark=square*, mark size=2pt, blue!55!black]
-        coordinates {(-0.27,1.08)(-0.10,0.92)(0.21,0.67)(-0.07,0.59)(0.95,0.04)(0.47,0.14)};
-      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:-0.26,1.02) {GSM8K};
-      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:-0.09,0.84) {DROP};
-      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:0.23,0.62) {SQuAD};
-      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:-0.06,0.52) {BioASQ};
-      \node[font=\tiny, color=gray!60!black, anchor=east] at (axis cs:0.95,0.2) {SST-2};
-      \node[font=\tiny, color=gray!60!black, anchor=south] at (axis cs:0.48,0.16) {RACE};
-      \legend{Qwen3-0.6B, Qwen3-4B}
+        coordinates {(0.97,0.02)(0.44,0.39)(0.22,0.66)(0.00,0.27)(-0.16,0.97)(0.30,0.15)};
+      \addplot[only marks, mark=triangle*, mark size=2.4pt, orange!80!black]
+        coordinates {(0.99,0.01)(0.85,-0.03)(0.30,0.60)(0.06,0.22)(-0.05,0.88)};
+      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:-0.23,1.00) {GSM8K};
+      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:0.32,0.64) {SQuAD};
+      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:0.07,0.30) {TriviaQA};
+      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:0.47,0.43) {MNLI};
+      \node[font=\tiny, color=gray!60!black, anchor=west] at (axis cs:0.32,0.10) {XSUM};
+      \node[font=\tiny, color=gray!60!black, anchor=east] at (axis cs:0.93,0.16) {SST-2};
+      \legend{Qwen3-0.6B, Qwen3-4B, Qwen3-8B}
     \end{axis}
   \end{tikzpicture}
-  \caption{Same-dataset gain tracks baseline headroom, not task family. The lower the frozen baseline sits,
-           the more the prompt adds; near-ceiling tasks (SST-2, RACE) barely
-           move.}
+  \caption{Same-dataset gain tracks baseline headroom, not task family. The lower
+           the frozen baseline sits, the more the prompt adds; near-ceiling tasks
+           (SST-2, and MNLI at 8B) barely move or dip slightly. Points are the six
+           training datasets for each of the three model sizes (Qwen3-8B/XSUM
+           omitted as a logging fault); the dashed line is the least-squares fit
+           over all $17$ usable points.}
   \label{fig:headroom}
 \end{figure}
 
 \paragraph{Cross-dataset transfer.}
-Figure~\ref{fig:transfer_matrix} is the full $9{\times}9$ transfer
-matrix for Qwen3-4B; the corresponding 0.6B matrix is in
+Figure~\ref{fig:transfer_matrix} is the full $6{\times}10$ transfer
+matrix for Qwen3-4B; the corresponding 0.6B and 8B matrices are in
 Appendix~\ref{app:transfer_0p6b} (Figure~\ref{fig:transfer_matrix_0p6b}).
-Both models show broadly positive transfer. On 4B, $59$ of the $72$
-off-diagonal cells ($81.9\%$) are positive, the off-diagonal mean
-$\Delta$ is $+0.21$, and $43\%$ of cells exceed $\Delta>0.20$; on 0.6B
-the corresponding figures are $59/72$ ($81.9\%$), $+0.18$, and $31\%$.
+All three models show broadly positive transfer. On 4B, $40$ of the $54$
+off-diagonal cells ($74\%$) are positive, the off-diagonal mean
+$\Delta$ is $+0.11$, and $15$ cells exceed $\Delta>0.20$; on 0.6B
+the corresponding figures are $43/54$ ($80\%$), $+0.11$, and $11$ cells; on
+8B, over its four clean training rows, $26/36$ ($72\%$) are positive with a
+higher off-diagonal mean of $+0.20$.
 Three structural observations follow.
 
 \textbf{\emph{(i)~Which prompts transfer, which collapse.}} On the 4B model,
-prompts trained on extractive or open-domain QA transfer the most. Averaging
-each row's off-diagonal cells (i.e.\ performance on \emph{other} datasets),
-QA prompts lead: SQuAD $+0.40$, TriviaQA $+0.39$, DROP $+0.36$, DuoRC $+0.36$,
-BioASQ $+0.31$. In contrast, the two classification prompts (SST-2 $-0.02$,
-MNLI $-0.00$) and the numeric prompt (GSM8K $+0.05$ off-domain, despite its
-$+1.08$ same-dataset gain) help only their own task: elsewhere they do
-nothing, or slightly hurt. The same ranking holds on 0.6B: QA prompts lead
-(TriviaQA $+0.30$, DROP $+0.28$, SQuAD $+0.24$, BioASQ $+0.21$, DuoRC $+0.20$),
-while classification and numeric prompts trail
-($+0.06$ to $+0.16$).
+prompts trained on QA transfer the most. Averaging each row's off-diagonal cells
+(i.e.\ performance on the \emph{other} nine datasets), the QA prompts lead:
+TriviaQA $+0.29$ and SQuAD $+0.23$. In contrast, the two classification prompts
+(SST-2 $-0.06$, MNLI $+0.01$), the numeric prompt (GSM8K $+0.10$ off-domain,
+despite its $+0.97$ same-dataset gain), and the summarization prompt
+(XSUM $+0.07$) help mainly their own task: elsewhere they do little, or slightly
+hurt. The QA lead repeats at 8B (SQuAD $+0.27$, GSM8K $+0.22$, TriviaQA $+0.22$).
+At 0.6B the ranking is similar (TriviaQA $+0.19$ highest), with one difference:
+the SST-2 prompt transfers mildly \emph{positively} ($+0.15$) rather than
+hurting---the classification collapse is a property of the larger models.
 
-\textbf{\emph{(ii)~Transfer follows answer format.}} The five extractive-QA
-datasets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a block in the bottom-right of
-the matrix where transfer is positive everywhere on both models, and where the
-strongest cells cluster ($\Delta>0.3$). TriviaQA, the lone open-domain QA set, feeds
-into this block just as strongly (TriviaQA$\rightarrow$SQuAD $+0.65$,
-$\rightarrow$DROP $+0.67$). The classification datasets (SST-2, MNLI) form a
-separate cluster, mostly ignored by QA prompts and exchanging large
-\emph{negative} cells with each other. GSM8K is asymmetric: nearly every
-prompt improves performance \emph{on} it (column mean $+0.49$ at 0.6B, $+0.39$
-at 4B), but a GSM8K-trained prompt improves almost nothing else---it absorbs
-transfer but does not produce it.
+\textbf{\emph{(ii)~Transfer follows answer format.}} The extractive-QA
+evaluation targets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a block where
+transfer from the QA prompts is positive and the strongest cells cluster
+($\Delta>0.3$). TriviaQA, the lone open-domain QA training set, feeds this block
+the hardest (TriviaQA$\rightarrow$SQuAD $+0.65$, $\rightarrow$DROP $+0.70$,
+$\rightarrow$DuoRC $+0.37$), with SQuAD close behind ($\rightarrow$DROP $+0.66$).
+The classification datasets (SST-2, MNLI) form a separate cluster, mostly
+ignored by QA prompts and exchanging large \emph{negative} cells with each other.
+GSM8K is asymmetric: nearly every prompt improves performance \emph{on} it
+(column mean $+0.59$ at 0.6B, $+0.29$ at 4B), but a GSM8K-trained prompt improves
+almost nothing else---it absorbs transfer but does not produce it. XSUM is the
+mirror image of inertness: as both a source ($+0.07$ off-diagonal) and a target
+(column mean $+0.04$) it barely participates.
 
 \textbf{\emph{(iii)~Easy vs.\ hard evaluation targets.}} Column means show which
-datasets benefit from transfer regardless of source. On 4B, DROP and
-GSM8K ($+0.39$ each), SQuAD ($+0.33$), MNLI ($+0.28$), DuoRC ($+0.19$),
-and BioASQ ($+0.18$) gain from almost any training source, whereas
-SST-2 ($-0.04$) and RACE ($+0.06$) sit near their ceiling and barely
-move. The pattern repeats on 0.6B (DROP $+0.30$, GSM8K $+0.49$, SQuAD $+0.34$).
+datasets benefit from transfer regardless of source. On 4B, SQuAD ($+0.32$),
+GSM8K ($+0.29$), DROP ($+0.27$), MNLI ($+0.21$), and DuoRC ($+0.17$) gain from
+almost any training source, whereas SST-2 ($-0.07$), RACE ($-0.03$), and
+XSUM ($+0.04$) sit near their ceiling and barely move. The pattern repeats on
+0.6B, where GSM8K is the dominant absorber (column mean $+0.59$), followed by
+SQuAD ($+0.29$) and DuoRC ($+0.14$).
 
 \textbf{\emph{(iv)~Where transfer backfires.}} The strongest negative transfer
-is between the two classification tasks on 4B: MNLI$\rightarrow$SST-2 $-0.32$ and
-SST-2$\rightarrow$MNLI $-0.20$---training on one pushes the other below the
-untrained prompt baseline. RACE-trained 4B also hurts SQuAD ($-0.12$) and
-DuoRC ($-0.14$), and GSM8K-trained 4B slightly lowers BioASQ ($-0.06$). Negative
-transfer is rarer on 0.6B (only 1 of 72 cells below $-0.10$, versus
-4 of 72 on 4B), suggesting the larger model specializes more aggressively away
-from its untrained behavior.
+is between the two classification tasks on 4B: MNLI$\rightarrow$SST-2 $-0.39$ and
+SST-2$\rightarrow$MNLI $-0.24$---training on one pushes the other below the
+untrained prompt baseline. The SST-2 prompt is broadly corrosive at 4B, also
+lowering GSM8K ($-0.23$), RACE ($-0.06$), and BioASQ ($-0.05$); its entire
+off-diagonal row averages $-0.06$. Negative transfer is slightly rarer on 0.6B
+($11$ of $60$ cells negative, versus $14/60$ on 4B) and is concentrated in the
+same two classification rows, suggesting the larger model specializes more
+aggressively away from its untrained behavior.
 
 
-% ── CROSS-DATASET TRANSFER MATRIX (Qwen3-4B, full 9x9) ──────────────────────
-% Cells: Δ BERTScore-F1 = trained/<eval>/bert_score_f1 − baseline/<eval>/bert_score_f1
-%        computed within the same training run, single seed.
-% Diagonal cells outlined in black.
+% ── CROSS-DATASET TRANSFER MATRIX (Qwen3-4B, full 6x10) ─────────────────────
+% Cells: Δ BERTScore-F1 = trained/<eval>/bert_score_f1 − baseline/<eval>/bert_score_f1,
+%        mean over seeds {0,1}. Rows: 6 training datasets; cols: 10 eval datasets.
+% Diagonal cells (train==eval, first six columns) outlined in black.
 \begin{figure}[H]
   \centering
 \begin{tikzpicture}[
@@ -251,118 +309,92 @@ from its untrained behavior.
   \node[lbl, rotate=45, anchor=west] at (0.00, 6.13) {SST-2};
   \node[lbl, rotate=45, anchor=west] at (1.05, 6.13) {MNLI};
   \node[lbl, rotate=45, anchor=west] at (2.10, 6.13) {SQuAD};
-  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {GSM8K};
-  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {TriviaQA};
-  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {RACE};
-  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {BioASQ};
-  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {DuoRC};
-  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.20, 7.5) {Evaluated on $\rightarrow$};
+  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {TriviaQA};
+  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {GSM8K};
+  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {XSUM};
+  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {RACE};
+  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
+  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
+  \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
+  \node[lbl, anchor=south] at (4.72, 7.5) {Evaluated on $\rightarrow$};
   \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
   \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
   \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
-  \node[lbl, anchor=east] at (-0.55, 3.72) {GSM8K};
-  \node[lbl, anchor=east] at (-0.55, 3.10) {TriviaQA};
-  \node[lbl, anchor=east] at (-0.55, 2.48) {RACE};
-  \node[lbl, anchor=east] at (-0.55, 1.86) {BioASQ};
-  \node[lbl, anchor=east] at (-0.55, 1.24) {DuoRC};
-  \node[lbl, anchor=east] at (-0.55, 0.62) {DROP};
-  \node[lbl, rotate=90, anchor=south] at (-2.05, 3.10) {Trained on $\downarrow$};
-  \node[cell, fill=green!3!white, diag] at (0.00, 5.58) {$+0.04$};
-  \node[cell, fill=red!30!white] at (1.05, 5.58) {$-0.20$};
-  \node[cell, fill=green!1!white] at (2.10, 5.58) {$+0.01$};
-  \node[cell, fill=red!9!white] at (3.15, 5.58) {$-0.06$};
-  \node[cell, fill=green!1!white] at (4.20, 5.58) {$+0.02$};
-  \node[cell, fill=green!0!white] at (5.25, 5.58) {$+0.01$};
-  \node[cell, fill=red!0!white] at (6.30, 5.58) {$-0.00$};
-  \node[cell, fill=green!3!white] at (7.35, 5.58) {$+0.03$};
-  \node[cell, fill=green!0!white] at (8.40, 5.58) {$+0.00$};
-  \node[cell, fill=red!48!white] at (0.00, 4.96) {$-0.32$};
-  \node[cell, fill=green!12!white, diag] at (1.05, 4.96) {$+0.15$};
-  \node[cell, fill=green!10!white] at (2.10, 4.96) {$+0.13$};
-  \node[cell, fill=green!2!white] at (3.15, 4.96) {$+0.02$};
-  \node[cell, fill=green!2!white] at (4.20, 4.96) {$+0.02$};
-  \node[cell, fill=green!1!white] at (5.25, 4.96) {$+0.01$};
-  \node[cell, fill=green!1!white] at (6.30, 4.96) {$+0.01$};
-  \node[cell, fill=green!4!white] at (7.35, 4.96) {$+0.06$};
-  \node[cell, fill=green!5!white] at (8.40, 4.96) {$+0.06$};
-  \node[cell, fill=green!0!white] at (0.00, 4.34) {$+0.00$};
-  \node[cell, fill=green!25!white] at (1.05, 4.34) {$+0.32$};
-  \node[cell, fill=green!54!white, diag] at (2.10, 4.34) {$+0.67$};
-  \node[cell, fill=green!73!white] at (3.15, 4.34) {$+0.92$};
-  \node[cell, fill=green!20!white] at (4.20, 4.34) {$+0.25$};
-  \node[cell, fill=green!6!white] at (5.25, 4.34) {$+0.08$};
-  \node[cell, fill=green!39!white] at (6.30, 4.34) {$+0.48$};
-  \node[cell, fill=green!32!white] at (7.35, 4.34) {$+0.40$};
-  \node[cell, fill=green!61!white] at (8.40, 4.34) {$+0.77$};
-  \node[cell, fill=green!2!white] at (0.00, 3.72) {$+0.02$};
-  \node[cell, fill=green!35!white] at (1.05, 3.72) {$+0.44$};
-  \node[cell, fill=red!4!white] at (2.10, 3.72) {$-0.02$};
-  \node[cell, fill=green!75!white, diag] at (3.15, 3.72) {$+1.08$};
-  \node[cell, fill=red!3!white] at (4.20, 3.72) {$-0.02$};
-  \node[cell, fill=green!0!white] at (5.25, 3.72) {$+0.00$};
-  \node[cell, fill=red!9!white] at (6.30, 3.72) {$-0.06$};
-  \node[cell, fill=green!2!white] at (7.35, 3.72) {$+0.03$};
-  \node[cell, fill=red!0!white] at (8.40, 3.72) {$-0.00$};
+  \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
+  \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
+  \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
+  \node[lbl, rotate=90, anchor=south] at (-1.75, 4.03) {Trained on $\downarrow$};
+  \node[cell, fill=green!1!white, diag] at (0.00, 5.58) {$+0.02$};
+  \node[cell, fill=red!36!white] at (1.05, 5.58) {$-0.24$};
+  \node[cell, fill=green!4!white] at (2.10, 5.58) {$+0.05$};
+  \node[cell, fill=red!1!white] at (3.15, 5.58) {$-0.01$};
+  \node[cell, fill=red!34!white] at (4.20, 5.58) {$-0.23$};
+  \node[cell, fill=green!1!white] at (5.25, 5.58) {$+0.01$};
+  \node[cell, fill=red!8!white] at (6.30, 5.58) {$-0.06$};
+  \node[cell, fill=red!8!white] at (7.35, 5.58) {$-0.05$};
+  \node[cell, fill=green!3!white] at (8.40, 5.58) {$+0.04$};
+  \node[cell, fill=red!2!white] at (9.45, 5.58) {$-0.02$};
+  \node[cell, fill=red!59!white] at (0.00, 4.96) {$-0.39$};
+  \node[cell, fill=green!32!white, diag] at (1.05, 4.96) {$+0.40$};
+  \node[cell, fill=green!13!white] at (2.10, 4.96) {$+0.16$};
+  \node[cell, fill=red!3!white] at (3.15, 4.96) {$-0.02$};
+  \node[cell, fill=green!22!white] at (4.20, 4.96) {$+0.27$};
+  \node[cell, fill=green!0!white] at (5.25, 4.96) {$+0.01$};
+  \node[cell, fill=red!18!white] at (6.30, 4.96) {$-0.12$};
+  \node[cell, fill=green!3!white] at (7.35, 4.96) {$+0.03$};
+  \node[cell, fill=green!6!white] at (8.40, 4.96) {$+0.08$};
+  \node[cell, fill=green!6!white] at (9.45, 4.96) {$+0.07$};
+  \node[cell, fill=red!3!white] at (0.00, 4.34) {$-0.02$};
+  \node[cell, fill=green!20!white] at (1.05, 4.34) {$+0.25$};
+  \node[cell, fill=green!55!white, diag] at (2.10, 4.34) {$+0.68$};
+  \node[cell, fill=green!16!white] at (3.15, 4.34) {$+0.20$};
+  \node[cell, fill=green!32!white] at (4.20, 4.34) {$+0.40$};
+  \node[cell, fill=green!0!white] at (5.25, 4.34) {$+0.00$};
+  \node[cell, fill=green!0!white] at (6.30, 4.34) {$+0.00$};
+  \node[cell, fill=green!16!white] at (7.35, 4.34) {$+0.21$};
+  \node[cell, fill=green!29!white] at (8.40, 4.34) {$+0.36$};
+  \node[cell, fill=green!52!white] at (9.45, 4.34) {$+0.66$};
+  \node[cell, fill=red!3!white] at (0.00, 3.72) {$-0.02$};
+  \node[cell, fill=green!19!white] at (1.05, 3.72) {$+0.24$};
+  \node[cell, fill=green!52!white] at (2.10, 3.72) {$+0.65$};
+  \node[cell, fill=green!22!white, diag] at (3.15, 3.72) {$+0.27$};
+  \node[cell, fill=green!28!white] at (4.20, 3.72) {$+0.35$};
+  \node[cell, fill=green!3!white] at (5.25, 3.72) {$+0.03$};
+  \node[cell, fill=green!1!white] at (6.30, 3.72) {$+0.01$};
+  \node[cell, fill=green!22!white] at (7.35, 3.72) {$+0.27$};
+  \node[cell, fill=green!30!white] at (8.40, 3.72) {$+0.37$};
+  \node[cell, fill=green!56!white] at (9.45, 3.72) {$+0.70$};
   \node[cell, fill=green!1!white] at (0.00, 3.10) {$+0.01$};
-  \node[cell, fill=green!16!white] at (1.05, 3.10) {$+0.20$};
-  \node[cell, fill=green!52!white] at (2.10, 3.10) {$+0.65$};
-  \node[cell, fill=green!64!white] at (3.15, 3.10) {$+0.80$};
-  \node[cell, fill=green!23!white, diag] at (4.20, 3.10) {$+0.28$};
-  \node[cell, fill=green!9!white] at (5.25, 3.10) {$+0.11$};
-  \node[cell, fill=green!24!white] at (6.30, 3.10) {$+0.30$};
-  \node[cell, fill=green!28!white] at (7.35, 3.10) {$+0.35$};
-  \node[cell, fill=green!54!white] at (8.40, 3.10) {$+0.67$};
-  \node[cell, fill=red!1!white] at (0.00, 2.48) {$-0.01$};
-  \node[cell, fill=green!44!white] at (1.05, 2.48) {$+0.54$};
-  \node[cell, fill=red!18!white] at (2.10, 2.48) {$-0.12$};
-  \node[cell, fill=green!1!white] at (3.15, 2.48) {$+0.02$};
-  \node[cell, fill=green!1!white] at (4.20, 2.48) {$+0.02$};
-  \node[cell, fill=green!11!white, diag] at (5.25, 2.48) {$+0.14$};
-  \node[cell, fill=red!6!white] at (6.30, 2.48) {$-0.04$};
-  \node[cell, fill=red!21!white] at (7.35, 2.48) {$-0.14$};
-  \node[cell, fill=green!24!white] at (8.40, 2.48) {$+0.30$};
-  \node[cell, fill=red!8!white] at (0.00, 1.86) {$-0.05$};
-  \node[cell, fill=green!29!white] at (1.05, 1.86) {$+0.36$};
-  \node[cell, fill=green!50!white] at (2.10, 1.86) {$+0.62$};
-  \node[cell, fill=green!16!white] at (3.15, 1.86) {$+0.21$};
-  \node[cell, fill=green!20!white] at (4.20, 1.86) {$+0.25$};
-  \node[cell, fill=green!8!white] at (5.25, 1.86) {$+0.09$};
-  \node[cell, fill=green!48!white, diag] at (6.30, 1.86) {$+0.59$};
-  \node[cell, fill=green!30!white] at (7.35, 1.86) {$+0.38$};
-  \node[cell, fill=green!47!white] at (8.40, 1.86) {$+0.58$};
-  \node[cell, fill=green!0!white] at (0.00, 1.24) {$+0.00$};
-  \node[cell, fill=green!20!white] at (1.05, 1.24) {$+0.25$};
-  \node[cell, fill=green!57!white] at (2.10, 1.24) {$+0.71$};
-  \node[cell, fill=green!28!white] at (3.15, 1.24) {$+0.35$};
-  \node[cell, fill=green!22!white] at (4.20, 1.24) {$+0.27$};
-  \node[cell, fill=green!6!white] at (5.25, 1.24) {$+0.08$};
-  \node[cell, fill=green!36!white] at (6.30, 1.24) {$+0.45$};
-  \node[cell, fill=green!33!white, diag] at (7.35, 1.24) {$+0.42$};
-  \node[cell, fill=green!62!white] at (8.40, 1.24) {$+0.77$};
-  \node[cell, fill=green!0!white] at (0.00, 0.62) {$+0.00$};
-  \node[cell, fill=green!27!white] at (1.05, 0.62) {$+0.34$};
-  \node[cell, fill=green!55!white] at (2.10, 0.62) {$+0.68$};
-  \node[cell, fill=green!70!white] at (3.15, 0.62) {$+0.88$};
-  \node[cell, fill=green!15!white] at (4.20, 0.62) {$+0.18$};
-  \node[cell, fill=green!8!white] at (5.25, 0.62) {$+0.09$};
-  \node[cell, fill=green!26!white] at (6.30, 0.62) {$+0.32$};
-  \node[cell, fill=green!31!white] at (7.35, 0.62) {$+0.39$};
-  \node[cell, fill=green!73!white, diag] at (8.40, 0.62) {$+0.92$};
+  \node[cell, fill=green!29!white] at (1.05, 3.10) {$+0.36$};
+  \node[cell, fill=green!15!white] at (2.10, 3.10) {$+0.18$};
+  \node[cell, fill=green!2!white] at (3.15, 3.10) {$+0.02$};
+  \node[cell, fill=green!78!white, diag] at (4.20, 3.10) {$+0.97$};
+  \node[cell, fill=green!2!white] at (5.25, 3.10) {$+0.02$};
+  \node[cell, fill=green!1!white] at (6.30, 3.10) {$+0.01$};
+  \node[cell, fill=green!0!white] at (7.35, 3.10) {$+0.00$};
+  \node[cell, fill=green!10!white] at (8.40, 3.10) {$+0.12$};
+  \node[cell, fill=green!12!white] at (9.45, 3.10) {$+0.15$};
+  \node[cell, fill=red!5!white] at (0.00, 2.48) {$-0.03$};
+  \node[cell, fill=green!18!white] at (1.05, 2.48) {$+0.23$};
+  \node[cell, fill=green!13!white] at (2.10, 2.48) {$+0.16$};
+  \node[cell, fill=green!12!white] at (3.15, 2.48) {$+0.15$};
+  \node[cell, fill=red!6!white] at (4.20, 2.48) {$-0.04$};
+  \node[cell, fill=green!12!white, diag] at (5.25, 2.48) {$+0.15$};
+  \node[cell, fill=red!3!white] at (6.30, 2.48) {$-0.02$};
+  \node[cell, fill=green!7!white] at (7.35, 2.48) {$+0.09$};
+  \node[cell, fill=green!4!white] at (8.40, 2.48) {$+0.06$};
+  \node[cell, fill=green!3!white] at (9.45, 2.48) {$+0.03$};
   % redraw full outline on diagonal cells (adjacent cells overdraw their S/E edges)
-  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48,6.30/1.86,7.35/1.24,8.40/0.62}
+  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
-  % --- off-diagonal row-mean column (transfer to OTHER datasets) ---
-  \node[lbl, anchor=south, align=center] at (9.80, 6.20) {Off-diag\\mean};
-  \node[cell, fill=gray!10] at (9.80, 5.58) {$-0.02$};
-  \node[cell, fill=gray!10] at (9.80, 4.96) {$-0.00$};
-  \node[cell, fill=gray!10] at (9.80, 4.34) {$+0.40$};
-  \node[cell, fill=gray!10] at (9.80, 3.72) {$+0.05$};
-  \node[cell, fill=gray!10] at (9.80, 3.10) {$+0.39$};
-  \node[cell, fill=gray!10] at (9.80, 2.48) {$+0.07$};
-  \node[cell, fill=gray!10] at (9.80, 1.86) {$+0.31$};
-  \node[cell, fill=gray!10] at (9.80, 1.24) {$+0.36$};
-  \node[cell, fill=gray!10] at (9.80, 0.62) {$+0.36$};
+  % --- off-diagonal row-mean column (transfer to the other nine datasets) ---
+  \node[lbl, anchor=south, align=center] at (10.85, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (10.85, 5.58) {$-0.06$};
+  \node[cell, fill=gray!10] at (10.85, 4.96) {$+0.01$};
+  \node[cell, fill=gray!10] at (10.85, 4.34) {$+0.23$};
+  \node[cell, fill=gray!10] at (10.85, 3.72) {$+0.29$};
+  \node[cell, fill=gray!10] at (10.85, 3.10) {$+0.10$};
+  \node[cell, fill=gray!10] at (10.85, 2.48) {$+0.07$};
   \begin{scope}[yshift=-0.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
@@ -371,57 +403,62 @@ from its untrained behavior.
     \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
   \end{scope}
 \end{tikzpicture}
-  \caption{Cross-dataset transfer matrix for Qwen3-4B (single seed,
-           baseline-rescaled BERTScore-F1, as defined in the experimental
-           setup). Rows are training datasets, columns evaluation datasets;
-           each cell reports $\Delta$ between the trained soft prompt and the
-           same-run untrained baseline. The rightmost column is each row's mean
-           over its eight \emph{off-diagonal} cells (transfer to other
-           datasets); by this measure the QA prompts lead, SQuAD highest at
-           $+0.40$. Diagonal cells are outlined. Row- and column-mean trends are
-           discussed in the text, observations (i)--(iv). The 0.6B matrix is in
+  \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
+           $\{0,1\}$, baseline-rescaled BERTScore-F1, as defined in the
+           experimental setup). Rows are the six training datasets, columns the
+           ten evaluation datasets; each cell reports $\Delta$ between the
+           trained soft prompt and the same-run untrained baseline. The
+           rightmost column is each row's mean over its nine \emph{off-diagonal}
+           cells (transfer to other datasets); by this measure the QA prompts
+           lead, TriviaQA highest at $+0.29$. Diagonal cells (train${=}$eval) are
+           outlined. Row- and column-mean trends are discussed in the text,
+           observations (i)--(iv). The 0.6B and 8B matrices are in
            Figure~\ref{fig:transfer_matrix_0p6b}.}
   \label{fig:transfer_matrix}
 \end{figure}
 
 \paragraph{Scaling with model size.}
-With only two model sizes (0.6B and 4B) we cannot claim a scaling
-\emph{trend}, but both averages move the same way: the mean same-dataset
-$\Delta$ rises from $+0.43$ to $+0.48$, and the mean off-diagonal
-(transfer) $\Delta$ from $+0.18$ to $+0.21$. The one exception is the
-classification tasks (SST-2, MNLI), whose same-dataset gains \emph{shrink}
-at 4B (SST-2 $0.18\!\to\!0.04$, MNLI $0.25\!\to\!0.15$). This is a
-ceiling effect: the 4B untrained baseline already scores $0.95$ on
-SST-2 and $0.61$ on MNLI, so there is little room left for the prompt to
-add. On every other dataset the 4B baseline leaves a larger gap to
-close, and the prompt closes proportionally more of it
-(e.g.\ GSM8K $+0.95\!\to\!+1.08$, DROP $+0.75\!\to\!+0.92$,
-BioASQ $+0.46\!\to\!+0.59$). Transfer widens too: strongly positive off-diagonal cells ($\Delta>0.20$) rise from $22/72$ at 0.6B to $31/72$ at 4B. In short, the prompt's
-advantage over the untrained baseline grows modestly with scale: it adds
-a roughly fixed surplus on tasks with headroom and vanishes on saturated
-ones.
+Across 0.6B, 4B, and 8B the same-dataset gain is essentially
+\emph{scale-invariant wherever headroom exists}: SQuAD holds at
+$+0.59$/$+0.66$/$+0.60$, GSM8K at $+0.93$/$+0.97$/$+0.88$, and TriviaQA at
+$+0.21$/$+0.27$/$+0.22$. What changes with scale is the classification
+ceiling: as the untrained baseline climbs (SST-2 $0.84\!\to\!0.97\!\to\!0.99$,
+MNLI $0.46\!\to\!0.44\!\to\!0.85$), the same-dataset gain there shrinks to
+nothing (SST-2 $0.13\!\to\!0.02\!\to\!0.01$, MNLI
+$0.23\!\to\!0.39\!\to\!-0.03$). This drags the mean same-dataset $\Delta$
+\emph{down} at 8B ($+0.37$, $+0.41$, $+0.33$), but the decline is a baseline
+artifact, not a loss of prompt efficacy. Cross-dataset transfer, by contrast,
+\emph{strengthens} with scale: the off-diagonal mean $\Delta$ rises
+$+0.11\!\to\!+0.11\!\to\!+0.20$ (8B over its four clean rows), driven by the
+QA and numeric prompts, whose off-diagonal row means climb with size
+(SQuAD $0.13\!\to\!0.23\!\to\!0.27$, GSM8K $0.04\!\to\!0.10\!\to\!0.22$). In
+short, the prompt adds a roughly fixed surplus on tasks with headroom---
+independent of scale---and transfers that surplus to other datasets
+increasingly well as the model grows.
 
 
 \paragraph{Takeaways.}
 Three findings hold across the sweep.
 \begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
   \item \textbf{(i)~Same-dataset soft-prompting helps
-in every case}---$\Delta$BERTScore-F1 is positive on all $18/18$ cells---and
-the size of the gain depends on how far the untrained baseline sits from
-the BERTScore floor, not on the task family.
+in nearly every case}---$\Delta$BERTScore-F1 is positive on $16$ of the $17$
+usable diagonal cells, the lone exception being 8B on MNLI ($-0.03$ from a
+near-ceiling baseline)---and the size of the gain depends on how far the
+untrained baseline sits from the BERTScore floor, not on the task family.
   \item \textbf{(ii)~Transfer to other
-datasets comes almost entirely from the QA prompts} (SQuAD, TriviaQA, DROP,
-DuoRC, BioASQ; row-mean off-diagonal $\Delta$ between $+0.31$ and $+0.40$
-at 4B). Classification and numeric prompts instead specialize: large
-same-dataset gains but flat-to-negative transfer, including outright harm
-within the classification pair (MNLI$\rightarrow$SST-2 $-0.32$,
-SST-2$\rightarrow$MNLI $-0.20$ at 4B).
-  \item \textbf{(iii)~Going from 0.6B to 4B widens
-the headroom} the prompt can claim on non-saturated tasks
-(same-dataset $+0.43\!\to\!+0.48$, off-diagonal $+0.18\!\to\!+0.21$) and
-raises the counts of \emph{both} strongly positive and negative transfer
-cells---i.e.\ the larger model specializes more aggressively away from its
-untrained behavior.
+datasets comes almost entirely from the QA prompts} (TriviaQA and SQuAD;
+row-mean off-diagonal $\Delta$ of $+0.29$ and $+0.23$ at 4B). Classification,
+numeric, and summarization prompts instead specialize: sizeable same-dataset
+gains but flat-to-negative transfer, including outright harm within the
+classification pair (MNLI$\rightarrow$SST-2 $-0.39$,
+SST-2$\rightarrow$MNLI $-0.24$ at 4B).
+  \item \textbf{(iii)~Scale decouples the two effects.}
+The same-dataset gain is scale-invariant where headroom exists
+(SQuAD/GSM8K/TriviaQA flat across 0.6B$\to$4B$\to$8B) and vanishes only as the
+classification baselines saturate with size; cross-dataset transfer, meanwhile,
+\emph{strengthens} with scale (off-diagonal mean $+0.11\!\to\!+0.11\!\to\!+0.20$),
+as the larger model carries its QA and numeric surplus to other datasets more
+effectively.
 \end{itemize}
 
 
@@ -431,7 +468,7 @@ untrained behavior.
 \label{sec:exp_init}
 
 The ablation sweep (\texttt{final\_sweep\_init\_ablation.yaml},
-$1{\times}2{\times}4{\times}3 = 24$ runs) fixes Qwen3-4B and compares the
+$1{\times}2{\times}4{\times}2 = 16$ runs) fixes Qwen3-4B and compares the
 default \texttt{cluster\_answer} initialization against three
 alternatives: \texttt{text} (natural-language baseline),
 \texttt{random\_vocab} (noise baseline), and \texttt{task\_text}
@@ -442,50 +479,63 @@ init wins on the source task.
 
 \begin{table}[htbp]
   \centering
-  \caption{Init-mode ablation on Qwen3-4B.}
+  \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
+  mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold values.}
   \label{tab:init_ablation}
   \small
   \begin{tabular}{lcc}
     \toprule
     Init mode & SQuAD & GSM8K \\
     \midrule
-    \texttt{cluster\_answer} (default)
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+    \textbf{\texttt{cluster\_answer} (default)}
+      & $0.886 \pm 0.008$ & $0.795 \pm 0.005$ \\
     \texttt{text}
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+      & $\mathbf{0.902 \pm 0.005}$ & $\mathbf{0.815 \pm 0.009}$ \\
     \texttt{random\_vocab}
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+      & $0.893 \pm 0.010$ & $0.814 \pm 0.005$ \\
     \texttt{task\_text}
-      & \textcolor{red}{X\%} & \textcolor{red}{X\%} \\
+      & $0.889 \pm 0.009$ & $0.808 \pm 0.007$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \paragraph{Discussion.}
-\textcolor{red}{INSERT PARAGRAPH COMPARING THE FOUR INIT MODES, WHETHER
-THE CHOSEN DEFAULT (\texttt{cluster\_answer}) IS DEFENSIBLE, AND HOW
-MUCH SEPARATION EXISTS BETWEEN INFORMED (\texttt{cluster\_answer},
-\texttt{task\_text}) AND UNINFORMED (\texttt{random\_vocab})
-INITIALIZATIONS.}
+Three observations. \emph{(i)}~Initialization barely matters: the full
+spread across the four modes is only $0.016$ on SQuAD ($0.886$--$0.902$) and
+$0.020$ on GSM8K ($0.795$--$0.815$), comparable to the seed-to-seed standard
+deviation ($\le\!0.010$). \emph{(ii)}~Where a winner emerges it is
+\texttt{text}, which tops both datasets ($0.902$ on SQuAD, $0.815$ on GSM8K);
+the more elaborate \texttt{cluster\_answer} and \texttt{task\_text} schemes do
+not beat it. \emph{(iii)}~The noise baseline \texttt{random\_vocab} is fully
+competitive ($0.893$/$0.814$), and the default \texttt{cluster\_answer}
+actually lands \emph{below} it on both tasks ($-0.007$ on SQuAD, $-0.020$ on
+GSM8K). On final-quality grounds, then, \texttt{cluster\_answer} is not
+defensible as the default: gradient descent erases whatever structure the
+initialization injects, and a random-vocabulary start reaches the same
+plateau. Its only edge is convergence speed.
 
 \paragraph{Convergence behavior.}
-\textcolor{red}{POSSIBLE: INSERT PARAGRAPH ABOUT WHETHER INFORMED INITS REACH THE
-EARLY-STOPPING CRITERION FASTER (ITERATIONS-TO-BEST), AND HOW EACH
-INIT'S DRIFT-FROM-INIT TRAJECTORY (\texttt{prompt/drift\_from\_init})
-LOOKS OVER TRAINING.}
+On SQuAD the informed \texttt{cluster\_answer} reaches the early-stopping
+criterion fastest, halting at iteration $100$ on both seeds versus $125$--$149$
+for the other three modes; on GSM8K all four run to the $149$-iteration cap.
+The training curves explain the difference: \texttt{cluster\_answer} is already
+at its peak ($0.911$) by iteration $25$ and then settles slightly to $0.886$,
+whereas \texttt{text} keeps climbing and overtakes it only around iteration
+$125$. On SQuAD every mode is within $95\%$ of its own final score by iteration
+$25$, so the choice of initialization affects how quickly the prompt front-loads its
+gain, not the endpoint it converges to.
 
 \subsection{Attention Profiling}
 \label{sec:exp_attention}
 
-The attention sweep ($4{\times}2 = 8$ runs) turns on
+The attention sweep ($3{\times}2{\times}2 = 12$ runs) turns on
 attention logging (\texttt{log\_attention}, eager attention implementation)
-across the full Qwen3 ladder (0.6B/4B/8B/14B) at two soft-prompt lengths
-($L \in \{8, 32\}$), all trained on SQuAD. We extend training to $250$
-iterations and patience to $4$, because the attention profile keeps changing
-past iteration $150$. Every run uses \texttt{cluster\_answer} initialization,
-$\eta{=}10^{-3}$, $\lambda{=}0$, and the same early-stopping rule as the main
-sweep. Final BERTScore-F1 falls in $[0.844, 0.887]$ across the eight
-configurations, so the soft prompt is effective in all of them.
+across the Qwen3 ladder (0.6B/4B/8B) on two datasets, SQuAD and SST-2, at the
+reference soft-prompt length $L{=}16$ and two seeds $\{0,1\}$. We extend
+training to $250$ iterations and patience to $4$, because the attention profile
+keeps changing past iteration $150$. Every run uses \texttt{cluster\_answer}
+initialization, $\eta{=}10^{-3}$, $\lambda{=}0$, and the same early-stopping
+rule as the main sweep, and all twelve converge to an effective prompt.
 
 For each query position $q$ outside the soft prompt, we take that token's row
 $\bm{\alpha}_q \in \R^{L+n}$ from the post-softmax attention matrix; this row
@@ -504,235 +554,201 @@ layer-by-layer version of the profile is logged in parallel via
 
 \paragraph{Soft-prompt attention share.}
 \label{par:sp_share}
-The SP share $s$ is large in absolute terms: across all $8$ converged runs, the
-question and answer tokens send between $49\%$ and $56\%$ of their attention to
+The SP share $s$ is large in absolute terms: across all $12$ converged runs, the
+question and answer tokens send between $52\%$ and $64\%$ of their attention to
 the soft prompt (Table~\ref{tab:sp_share}), even though the soft prompt occupies
-only $L \in \{8, 32\}$ of the $\sim$$200$ context positions. If attention were
-spread uniformly, the soft prompt would receive only $L/(L+n) \approx 4$--$15\%$;
-it therefore attracts roughly $3$--$10{\times}$ more attention than its length
-alone would justify. This share barely depends on model size: averaged over
-$L$, it is $0.55$, $0.50$, $0.52$, and $0.55$ for the 0.6B, 4B, 8B, and 14B
-models, respectively. Changing $L$ from $8$ to $32$ moves it by less than
-$0.04$ in every case. It is also flat
-over training: from the first validation step after initialization
-(iteration $25$) onward, $s$ shifts by less than $0.03$ in every run. The lone
-exception is the iteration-$0$ snapshot of \texttt{Qwen3-14B}~$+$~$L{=}32$,
-which starts at $s{=}0.43$ before any gradient step and then settles into the
-same plateau by iteration $25$ ($0.57$). The over-attendance is thus something
-the frozen Qwen3 model backbone imposes on \emph{any} prefix of clustered embeddings,
-not something the optimizer has to learn.
+only $L{=}16$ of the $\sim$$200$ context positions. If attention were spread
+uniformly the soft prompt would receive only $16/(16+n) \approx 7\%$; it
+therefore attracts roughly $7$--$9{\times}$ more attention than its length alone
+would justify. This share barely depends on model size: averaged over the two
+datasets it is $0.59$, $0.58$, and $0.56$ for the 0.6B, 4B, and 8B models. It
+does depend on the task: every model sends more attention to the soft prompt on
+SST-2 ($s \approx 0.61$--$0.64$) than on SQuAD ($s \approx 0.52$--$0.54$). It is
+also flat over training: from the first validation step after initialization
+(iteration $25$) onward, $s$ shifts by less than $0.02$ in ten of the twelve
+runs (and under $0.04$ in all); the only
+visible motion is a small settling between iterations $0$ and $25$ (e.g.\ 0.6B
+on SST-2, $0.72{\to}0.63$). The over-attendance is thus something the frozen
+Qwen3 backbone imposes on \emph{any} prefix of clustered embeddings, not
+something the optimizer has to learn.
 
 
 \begin{table}[htbp]
   \centering
-  \caption{Converged SP attention statistics on SQuAD.
-  $s$: total SP attention share;
-  $p_0$: fraction of $s$ landing on position $0$;
-  $\mathcal{H}$: entropy of the per-position profile (nats)
-  $\bar{c}$: manifold cosine similarity.}
+  \caption{Converged SP attention statistics at $L{=}16$ (mean over seeds
+  $\{0,1\}$). $s$: total SP attention share; $p_0$: fraction of $s$ landing on
+  position $0$; $\mathcal{H}$: entropy of the per-position profile (nats);
+  $\bar{c}$: manifold cosine similarity. SST-2 $p_0$ and $\mathcal{H}$ are
+  seed-dependent (see text); values are seed means.}
   \label{tab:sp_share}
   \small
-  \begin{tabular}{lccccc}
+  \begin{tabular}{llcccc}
     \toprule
-    Model & $L$ & $s$ & $p_0$ & $\mathcal{H}$ & $\bar{c}$ \\
+    Model & Dataset & $s$ & $p_0$ & $\mathcal{H}$ & $\bar{c}$ \\
     \midrule
-    Qwen3-0.6B & 8  & 0.558 & 0.48 & 0.87 & 0.55 \\
-    Qwen3-0.6B & 32 & 0.549 & 0.92 & 0.55 & 0.66 \\
-    Qwen3-4B   & 8  & 0.492 & 0.95 & 0.27 & 0.61 \\
-    Qwen3-4B   & 32 & 0.512 & 0.90 & 0.65 & 0.69 \\
-    Qwen3-8B   & 8  & 0.499 & 0.97 & 0.20 & 0.48 \\
-    Qwen3-8B   & 32 & 0.536 & 0.89 & 0.66 & 0.75 \\
-    Qwen3-14B  & 8  & 0.539 & 0.95 & 0.27 & 0.65 \\
-    Qwen3-14B  & 32 & 0.556 & 0.89 & 0.66 & 0.72 \\
+    Qwen3-0.6B & SQuAD & 0.541 & 0.93 & 0.41 & 0.64 \\
+    Qwen3-0.6B & SST-2 & 0.638 & 0.70 & 0.76 & 0.90 \\
+    Qwen3-4B   & SQuAD & 0.516 & 0.91 & 0.50 & 0.60 \\
+    Qwen3-4B   & SST-2 & 0.635 & 0.35 & 1.45 & 0.88 \\
+    Qwen3-8B   & SQuAD & 0.515 & 0.93 & 0.42 & 0.68 \\
+    Qwen3-8B   & SST-2 & 0.612 & 0.90 & 0.57 & 0.88 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \paragraph{Per-position profile and entropy.}
 \label{par:sp_profile}
-The per-position profile shows the attention-sink effect
-directly: of the attention the soft prompt receives, almost all of it goes to a
-single position. Position $0$ alone collects $89$--$97\%$ of the SP attention in
-seven of the eight runs (column $p_0$ of Table~\ref{tab:sp_share}); the rest is
-spread thinly over the other $L-1$ slots, none of which exceeds $\sim 3.5\%$ in
-any configuration. The entropy $\mathcal{H}$ measures how evenly the soft prompt's attention is spread across its $L$ positions: it is largest when every position gets an equal share and
-drops toward $0$ as the attention piles onto one position. So a low $\mathcal{H}$ is a
-second, independent sign of the same collapse. With $L{=}8$, a perfectly even
-spread would give $\mathcal{H} = \log 8 \approx 2.08$ nats; instead, three of the four
-$L{=}8$ runs sit at $\mathcal{H} \in [0.20, 0.27]$. With $L{=}32$ the even-spread ceiling is
-$\log 32 \approx 3.47$, yet the converged $\mathcal{H}$ stays between $0.55$ and $0.66$. In both cases the attention is far more concentrated than
-an even spread would produce.
+The per-position profile shows the attention-sink effect directly, most cleanly
+on SQuAD: of the attention the soft prompt receives, position $0$ alone collects
+$91$--$94\%$ on every SQuAD run (column $p_0$ of Table~\ref{tab:sp_share}), with
+each of the remaining $L-1$ slots holding below $\sim 2\%$. The entropy
+$\mathcal{H}$ gives an independent read on the same collapse: it is largest when
+every position gets an equal share and drops toward $0$ as the mass piles onto
+one slot. With $L{=}16$ a perfectly even spread would give
+$\mathcal{H} = \log 16 \approx 2.77$ nats; the SQuAD runs instead sit at
+$\mathcal{H} \in [0.41, 0.50]$, far more concentrated than an even spread.
 
-
-The one exception is \texttt{Qwen3-0.6B}~$+$~$L{=}8$, which splits its attention
-roughly evenly between positions $0$ and $1$ ($p_0{=}0.48$, $p_1{=}0.48$,
-$\mathcal{H}{=}0.87$)---the only run that never settles on a single dominant sink. It is
-also the weakest run, with the lowest converged BERTScore-F1 ($0.844$, versus
-$0.86$--$0.89$ everywhere else). Apart from this case, the pattern holds across
-every model size ($0.6$B--$14$B) and both prompt lengths ($L \in \{8, 32\}$).
-And it is present from the start: position $0$ already holds $p_0 \geq 0.90$ at
-iteration $0$ in every run with an initial validation logged.
+SST-2 is the exception, and it is seed-dependent. The collapse is sharp only at
+8B ($p_0{=}0.90$, $\mathcal{H}{=}0.57$); at 0.6B and 4B the soft prompt spreads
+its attention over the first few positions---on 4B/SST-2, positions $0$ and $2$
+each hold roughly $0.34$ of the SP share ($p_0{=}0.35$, $\mathcal{H}{=}1.45$)---
+and the two seeds disagree, one funnelling everything onto position $0$ and the
+other distributing it, which is why the SST-2 $p_0$ and $\mathcal{H}$ columns
+carry large standard deviations. The single-sink collapse is therefore robust on
+SQuAD across all three scales but emerges reliably on SST-2 only at the largest
+model. Where it does occur it is present from the start: position $0$ already
+holds $p_0 \geq 0.90$ at iteration $0$ in every SQuAD run.
 
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}
+  \fill[teal!99!white] (0.00,0.55) rectangle (0.30,1.10);
+  \fill[teal!9!white] (0.30,0.55) rectangle (0.60,1.10);
+  \fill[teal!22!white] (0.60,0.55) rectangle (0.90,1.10);
+  \fill[teal!22!white] (0.90,0.55) rectangle (1.20,1.10);
+  \fill[teal!27!white] (1.20,0.55) rectangle (1.50,1.10);
+  \fill[teal!22!white] (1.50,0.55) rectangle (1.80,1.10);
+  \fill[teal!20!white] (1.80,0.55) rectangle (2.10,1.10);
+  \fill[teal!25!white] (2.10,0.55) rectangle (2.40,1.10);
+  \fill[teal!20!white] (2.40,0.55) rectangle (2.70,1.10);
+  \fill[teal!20!white] (2.70,0.55) rectangle (3.00,1.10);
+  \fill[teal!14!white] (3.00,0.55) rectangle (3.30,1.10);
+  \fill[teal!22!white] (3.30,0.55) rectangle (3.60,1.10);
+  \fill[teal!21!white] (3.60,0.55) rectangle (3.90,1.10);
+  \fill[teal!11!white] (3.90,0.55) rectangle (4.20,1.10);
+  \fill[teal!22!white] (4.20,0.55) rectangle (4.50,1.10);
+  \fill[teal!29!white] (4.50,0.55) rectangle (4.80,1.10);
   \fill[teal!99!white] (0.00,0.00) rectangle (0.30,0.55);
-  \fill[teal!16!white] (0.30,0.00) rectangle (0.60,0.55);
-  \fill[teal!15!white] (0.60,0.00) rectangle (0.90,0.55);
-  \fill[teal!10!white] (0.90,0.00) rectangle (1.20,0.55);
-  \fill[teal!1!white] (1.20,0.00) rectangle (1.50,0.55);
-  \fill[teal!18!white] (1.50,0.00) rectangle (1.80,0.55);
-  \fill[teal!26!white] (1.80,0.00) rectangle (2.10,0.55);
-  \fill[teal!0!white] (2.10,0.00) rectangle (2.40,0.55);
-  \fill[teal!1!white] (2.40,0.00) rectangle (2.70,0.55);
-  \fill[teal!21!white] (2.70,0.00) rectangle (3.00,0.55);
-  \fill[teal!9!white] (3.00,0.00) rectangle (3.30,0.55);
-  \fill[teal!0!white] (3.30,0.00) rectangle (3.60,0.55);
-  \fill[teal!17!white] (3.60,0.00) rectangle (3.90,0.55);
-  \fill[teal!17!white] (3.90,0.00) rectangle (4.20,0.55);
-  \fill[teal!5!white] (4.20,0.00) rectangle (4.50,0.55);
-  \fill[teal!0!white] (4.50,0.00) rectangle (4.80,0.55);
-  \fill[teal!9!white] (4.80,0.00) rectangle (5.10,0.55);
-  \fill[teal!12!white] (5.10,0.00) rectangle (5.40,0.55);
-  \fill[teal!0!white] (5.40,0.00) rectangle (5.70,0.55);
-  \fill[teal!12!white] (5.70,0.00) rectangle (6.00,0.55);
-  \fill[teal!18!white] (6.00,0.00) rectangle (6.30,0.55);
-  \fill[teal!5!white] (6.30,0.00) rectangle (6.60,0.55);
-  \fill[teal!17!white] (6.60,0.00) rectangle (6.90,0.55);
-  \fill[teal!4!white] (6.90,0.00) rectangle (7.20,0.55);
-  \fill[teal!12!white] (7.20,0.00) rectangle (7.50,0.55);
-  \fill[teal!20!white] (7.50,0.00) rectangle (7.80,0.55);
-  \fill[teal!28!white] (7.80,0.00) rectangle (8.10,0.55);
-  \fill[teal!11!white] (8.10,0.00) rectangle (8.40,0.55);
-  \fill[teal!28!white] (8.40,0.00) rectangle (8.70,0.55);
-  \fill[teal!12!white] (8.70,0.00) rectangle (9.00,0.55);
-  \fill[teal!11!white] (9.00,0.00) rectangle (9.30,0.55);
-  \fill[teal!10!white] (9.30,0.00) rectangle (9.60,0.55);
-  \fill[teal!98!white] (0.00,-0.55) rectangle (0.30,0.00);
-  \fill[teal!5!white] (0.30,-0.55) rectangle (0.60,0.00);
-  \fill[teal!10!white] (0.60,-0.55) rectangle (0.90,0.00);
-  \fill[teal!11!white] (0.90,-0.55) rectangle (1.20,0.00);
-  \fill[teal!2!white] (1.20,-0.55) rectangle (1.50,0.00);
-  \fill[teal!35!white] (1.50,-0.55) rectangle (1.80,0.00);
-  \fill[teal!7!white] (1.80,-0.55) rectangle (2.10,0.00);
-  \fill[teal!5!white] (2.10,-0.55) rectangle (2.40,0.00);
-  \fill[teal!6!white] (2.40,-0.55) rectangle (2.70,0.00);
-  \fill[teal!2!white] (2.70,-0.55) rectangle (3.00,0.00);
-  \fill[teal!16!white] (3.00,-0.55) rectangle (3.30,0.00);
-  \fill[teal!0!white] (3.30,-0.55) rectangle (3.60,0.00);
-  \fill[teal!15!white] (3.60,-0.55) rectangle (3.90,0.00);
-  \fill[teal!2!white] (3.90,-0.55) rectangle (4.20,0.00);
-  \fill[teal!0!white] (4.20,-0.55) rectangle (4.50,0.00);
-  \fill[teal!3!white] (4.50,-0.55) rectangle (4.80,0.00);
-  \fill[teal!9!white] (4.80,-0.55) rectangle (5.10,0.00);
-  \fill[teal!17!white] (5.10,-0.55) rectangle (5.40,0.00);
-  \fill[teal!16!white] (5.40,-0.55) rectangle (5.70,0.00);
-  \fill[teal!6!white] (5.70,-0.55) rectangle (6.00,0.00);
-  \fill[teal!20!white] (6.00,-0.55) rectangle (6.30,0.00);
-  \fill[teal!16!white] (6.30,-0.55) rectangle (6.60,0.00);
-  \fill[teal!16!white] (6.60,-0.55) rectangle (6.90,0.00);
-  \fill[teal!18!white] (6.90,-0.55) rectangle (7.20,0.00);
-  \fill[teal!11!white] (7.20,-0.55) rectangle (7.50,0.00);
-  \fill[teal!14!white] (7.50,-0.55) rectangle (7.80,0.00);
-  \fill[teal!26!white] (7.80,-0.55) rectangle (8.10,0.00);
-  \fill[teal!28!white] (8.10,-0.55) rectangle (8.40,0.00);
-  \fill[teal!33!white] (8.40,-0.55) rectangle (8.70,0.00);
-  \fill[teal!18!white] (8.70,-0.55) rectangle (9.00,0.00);
-  \fill[teal!26!white] (9.00,-0.55) rectangle (9.30,0.00);
-  \fill[teal!24!white] (9.30,-0.55) rectangle (9.60,0.00);
-  \fill[teal!98!white] (0.00,-1.10) rectangle (0.30,-0.55);
-  \fill[teal!13!white] (0.30,-1.10) rectangle (0.60,-0.55);
-  \fill[teal!0!white] (0.60,-1.10) rectangle (0.90,-0.55);
-  \fill[teal!0!white] (0.90,-1.10) rectangle (1.20,-0.55);
-  \fill[teal!11!white] (1.20,-1.10) rectangle (1.50,-0.55);
-  \fill[teal!10!white] (1.50,-1.10) rectangle (1.80,-0.55);
-  \fill[teal!0!white] (1.80,-1.10) rectangle (2.10,-0.55);
-  \fill[teal!0!white] (2.10,-1.10) rectangle (2.40,-0.55);
-  \fill[teal!15!white] (2.40,-1.10) rectangle (2.70,-0.55);
-  \fill[teal!21!white] (2.70,-1.10) rectangle (3.00,-0.55);
-  \fill[teal!15!white] (3.00,-1.10) rectangle (3.30,-0.55);
-  \fill[teal!9!white] (3.30,-1.10) rectangle (3.60,-0.55);
-  \fill[teal!9!white] (3.60,-1.10) rectangle (3.90,-0.55);
-  \fill[teal!3!white] (3.90,-1.10) rectangle (4.20,-0.55);
-  \fill[teal!5!white] (4.20,-1.10) rectangle (4.50,-0.55);
-  \fill[teal!11!white] (4.50,-1.10) rectangle (4.80,-0.55);
-  \fill[teal!0!white] (4.80,-1.10) rectangle (5.10,-0.55);
-  \fill[teal!5!white] (5.10,-1.10) rectangle (5.40,-0.55);
-  \fill[teal!14!white] (5.40,-1.10) rectangle (5.70,-0.55);
-  \fill[teal!28!white] (5.70,-1.10) rectangle (6.00,-0.55);
-  \fill[teal!9!white] (6.00,-1.10) rectangle (6.30,-0.55);
-  \fill[teal!51!white] (6.30,-1.10) rectangle (6.60,-0.55);
-  \fill[teal!16!white] (6.60,-1.10) rectangle (6.90,-0.55);
-  \fill[teal!19!white] (6.90,-1.10) rectangle (7.20,-0.55);
-  \fill[teal!10!white] (7.20,-1.10) rectangle (7.50,-0.55);
-  \fill[teal!4!white] (7.50,-1.10) rectangle (7.80,-0.55);
-  \fill[teal!5!white] (7.80,-1.10) rectangle (8.10,-0.55);
-  \fill[teal!23!white] (8.10,-1.10) rectangle (8.40,-0.55);
-  \fill[teal!17!white] (8.40,-1.10) rectangle (8.70,-0.55);
-  \fill[teal!26!white] (8.70,-1.10) rectangle (9.00,-0.55);
-  \fill[teal!21!white] (9.00,-1.10) rectangle (9.30,-0.55);
-  \fill[teal!21!white] (9.30,-1.10) rectangle (9.60,-0.55);
-  \fill[teal!98!white] (0.00,-1.65) rectangle (0.30,-1.10);
-  \fill[teal!20!white] (0.30,-1.65) rectangle (0.60,-1.10);
-  \fill[teal!10!white] (0.60,-1.65) rectangle (0.90,-1.10);
-  \fill[teal!5!white] (0.90,-1.65) rectangle (1.20,-1.10);
-  \fill[teal!44!white] (1.20,-1.65) rectangle (1.50,-1.10);
-  \fill[teal!2!white] (1.50,-1.65) rectangle (1.80,-1.10);
-  \fill[teal!6!white] (1.80,-1.65) rectangle (2.10,-1.10);
-  \fill[teal!8!white] (2.10,-1.65) rectangle (2.40,-1.10);
-  \fill[teal!9!white] (2.40,-1.65) rectangle (2.70,-1.10);
-  \fill[teal!10!white] (2.70,-1.65) rectangle (3.00,-1.10);
-  \fill[teal!7!white] (3.00,-1.65) rectangle (3.30,-1.10);
-  \fill[teal!0!white] (3.30,-1.65) rectangle (3.60,-1.10);
-  \fill[teal!5!white] (3.60,-1.65) rectangle (3.90,-1.10);
-  \fill[teal!1!white] (3.90,-1.65) rectangle (4.20,-1.10);
-  \fill[teal!9!white] (4.20,-1.65) rectangle (4.50,-1.10);
-  \fill[teal!4!white] (4.50,-1.65) rectangle (4.80,-1.10);
-  \fill[teal!28!white] (4.80,-1.65) rectangle (5.10,-1.10);
-  \fill[teal!12!white] (5.10,-1.65) rectangle (5.40,-1.10);
-  \fill[teal!0!white] (5.40,-1.65) rectangle (5.70,-1.10);
-  \fill[teal!8!white] (5.70,-1.65) rectangle (6.00,-1.10);
-  \fill[teal!22!white] (6.00,-1.65) rectangle (6.30,-1.10);
-  \fill[teal!21!white] (6.30,-1.65) rectangle (6.60,-1.10);
-  \fill[teal!26!white] (6.60,-1.65) rectangle (6.90,-1.10);
-  \fill[teal!13!white] (6.90,-1.65) rectangle (7.20,-1.10);
-  \fill[teal!29!white] (7.20,-1.65) rectangle (7.50,-1.10);
-  \fill[teal!15!white] (7.50,-1.65) rectangle (7.80,-1.10);
-  \fill[teal!28!white] (7.80,-1.65) rectangle (8.10,-1.10);
-  \fill[teal!13!white] (8.10,-1.65) rectangle (8.40,-1.10);
-  \fill[teal!20!white] (8.40,-1.65) rectangle (8.70,-1.10);
-  \fill[teal!11!white] (8.70,-1.65) rectangle (9.00,-1.10);
-  \fill[teal!14!white] (9.00,-1.65) rectangle (9.30,-1.10);
-  \fill[teal!20!white] (9.30,-1.65) rectangle (9.60,-1.10);
-  \draw[gray!35, very thin] (0,-1.65) grid[xstep=0.30, ystep=0.55] (9.60,0.55);
-  \draw[black, line width=0.8pt] (0,-1.65) rectangle (0.30,0.55);
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,0.28) {Qwen3-0.6B};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.28) {Qwen3-4B};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.83) {Qwen3-8B};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-1.38) {Qwen3-14B};
-  \node[font=\tiny, color=gray!70!black, anchor=north] at (0.15,-1.70) {0};
-  \node[font=\tiny, color=gray!70!black, anchor=north] at (2.55,-1.70) {8};
-  \node[font=\tiny, color=gray!70!black, anchor=north] at (4.95,-1.70) {16};
-  \node[font=\tiny, color=gray!70!black, anchor=north] at (7.35,-1.70) {24};
-  \node[font=\tiny, color=gray!70!black, anchor=north] at (9.45,-1.70) {31};
-  \node[font=\scriptsize, anchor=north] at (4.80,-2.02) {Soft-prompt position $i$};
-  % log-scaled colorbar
-  \shade[bottom color=teal!0!white, top color=teal!100!white] (10.05,-1.65) rectangle (10.40,0.55);
-  \draw[gray!50] (10.05,-1.65) rectangle (10.40,0.55);
-  \node[font=\tiny, anchor=west] at (10.45,-1.65) {$\le10^{-3}$};
-  \node[font=\tiny, anchor=west] at (10.45,-0.92) {$10^{-2}$};
-  \node[font=\tiny, anchor=west] at (10.45,-0.18) {$10^{-1}$};
-  \node[font=\tiny, anchor=west] at (10.45,0.55) {$1$};
-  \node[font=\tiny, anchor=south, rotate=90] at (12.25,-0.55) {share of SP attention (log)};
+  \fill[teal!18!white] (0.30,0.00) rectangle (0.60,0.55);
+  \fill[teal!19!white] (0.60,0.00) rectangle (0.90,0.55);
+  \fill[teal!25!white] (0.90,0.00) rectangle (1.20,0.55);
+  \fill[teal!20!white] (1.20,0.00) rectangle (1.50,0.55);
+  \fill[teal!46!white] (1.50,0.00) rectangle (1.80,0.55);
+  \fill[teal!21!white] (1.80,0.00) rectangle (2.10,0.55);
+  \fill[teal!10!white] (2.10,0.00) rectangle (2.40,0.55);
+  \fill[teal!25!white] (2.40,0.00) rectangle (2.70,0.55);
+  \fill[teal!29!white] (2.70,0.00) rectangle (3.00,0.55);
+  \fill[teal!21!white] (3.00,0.00) rectangle (3.30,0.55);
+  \fill[teal!28!white] (3.30,0.00) rectangle (3.60,0.55);
+  \fill[teal!27!white] (3.60,0.00) rectangle (3.90,0.55);
+  \fill[teal!23!white] (3.90,0.00) rectangle (4.20,0.55);
+  \fill[teal!20!white] (4.20,0.00) rectangle (4.50,0.55);
+  \fill[teal!16!white] (4.50,0.00) rectangle (4.80,0.55);
+  \fill[teal!99!white] (0.00,-0.55) rectangle (0.30,0.00);
+  \fill[teal!25!white] (0.30,-0.55) rectangle (0.60,0.00);
+  \fill[teal!18!white] (0.60,-0.55) rectangle (0.90,0.00);
+  \fill[teal!15!white] (0.90,-0.55) rectangle (1.20,0.00);
+  \fill[teal!24!white] (1.20,-0.55) rectangle (1.50,0.00);
+  \fill[teal!14!white] (1.50,-0.55) rectangle (1.80,0.00);
+  \fill[teal!12!white] (1.80,-0.55) rectangle (2.10,0.00);
+  \fill[teal!16!white] (2.10,-0.55) rectangle (2.40,0.00);
+  \fill[teal!27!white] (2.40,-0.55) rectangle (2.70,0.00);
+  \fill[teal!21!white] (2.70,-0.55) rectangle (3.00,0.00);
+  \fill[teal!20!white] (3.00,-0.55) rectangle (3.30,0.00);
+  \fill[teal!16!white] (3.30,-0.55) rectangle (3.60,0.00);
+  \fill[teal!17!white] (3.60,-0.55) rectangle (3.90,0.00);
+  \fill[teal!23!white] (3.90,-0.55) rectangle (4.20,0.00);
+  \fill[teal!21!white] (4.20,-0.55) rectangle (4.50,0.00);
+  \fill[teal!37!white] (4.50,-0.55) rectangle (4.80,0.00);
+  \fill[teal!95!white] (0.00,-1.10) rectangle (0.30,-0.55);
+  \fill[teal!79!white] (0.30,-1.10) rectangle (0.60,-0.55);
+  \fill[teal!27!white] (0.60,-1.10) rectangle (0.90,-0.55);
+  \fill[teal!25!white] (0.90,-1.10) rectangle (1.20,-0.55);
+  \fill[teal!24!white] (1.20,-1.10) rectangle (1.50,-0.55);
+  \fill[teal!27!white] (1.50,-1.10) rectangle (1.80,-0.55);
+  \fill[teal!25!white] (1.80,-1.10) rectangle (2.10,-0.55);
+  \fill[teal!13!white] (2.10,-1.10) rectangle (2.40,-0.55);
+  \fill[teal!12!white] (2.40,-1.10) rectangle (2.70,-0.55);
+  \fill[teal!25!white] (2.70,-1.10) rectangle (3.00,-0.55);
+  \fill[teal!28!white] (3.00,-1.10) rectangle (3.30,-0.55);
+  \fill[teal!28!white] (3.30,-1.10) rectangle (3.60,-0.55);
+  \fill[teal!24!white] (3.60,-1.10) rectangle (3.90,-0.55);
+  \fill[teal!15!white] (3.90,-1.10) rectangle (4.20,-0.55);
+  \fill[teal!20!white] (4.20,-1.10) rectangle (4.50,-0.55);
+  \fill[teal!15!white] (4.50,-1.10) rectangle (4.80,-0.55);
+  \fill[teal!85!white] (0.00,-1.65) rectangle (0.30,-1.10);
+  \fill[teal!69!white] (0.30,-1.65) rectangle (0.60,-1.10);
+  \fill[teal!84!white] (0.60,-1.65) rectangle (0.90,-1.10);
+  \fill[teal!69!white] (0.90,-1.65) rectangle (1.20,-1.10);
+  \fill[teal!30!white] (1.20,-1.65) rectangle (1.50,-1.10);
+  \fill[teal!23!white] (1.50,-1.65) rectangle (1.80,-1.10);
+  \fill[teal!30!white] (1.80,-1.65) rectangle (2.10,-1.10);
+  \fill[teal!28!white] (2.10,-1.65) rectangle (2.40,-1.10);
+  \fill[teal!26!white] (2.40,-1.65) rectangle (2.70,-1.10);
+  \fill[teal!22!white] (2.70,-1.65) rectangle (3.00,-1.10);
+  \fill[teal!27!white] (3.00,-1.65) rectangle (3.30,-1.10);
+  \fill[teal!26!white] (3.30,-1.65) rectangle (3.60,-1.10);
+  \fill[teal!27!white] (3.60,-1.65) rectangle (3.90,-1.10);
+  \fill[teal!23!white] (3.90,-1.65) rectangle (4.20,-1.10);
+  \fill[teal!32!white] (4.20,-1.65) rectangle (4.50,-1.10);
+  \fill[teal!27!white] (4.50,-1.65) rectangle (4.80,-1.10);
+  \fill[teal!99!white] (0.00,-2.20) rectangle (0.30,-1.65);
+  \fill[teal!38!white] (0.30,-2.20) rectangle (0.60,-1.65);
+  \fill[teal!29!white] (0.60,-2.20) rectangle (0.90,-1.65);
+  \fill[teal!32!white] (0.90,-2.20) rectangle (1.20,-1.65);
+  \fill[teal!28!white] (1.20,-2.20) rectangle (1.50,-1.65);
+  \fill[teal!23!white] (1.50,-2.20) rectangle (1.80,-1.65);
+  \fill[teal!21!white] (1.80,-2.20) rectangle (2.10,-1.65);
+  \fill[teal!16!white] (2.10,-2.20) rectangle (2.40,-1.65);
+  \fill[teal!25!white] (2.40,-2.20) rectangle (2.70,-1.65);
+  \fill[teal!23!white] (2.70,-2.20) rectangle (3.00,-1.65);
+  \fill[teal!23!white] (3.00,-2.20) rectangle (3.30,-1.65);
+  \fill[teal!26!white] (3.30,-2.20) rectangle (3.60,-1.65);
+  \fill[teal!26!white] (3.60,-2.20) rectangle (3.90,-1.65);
+  \fill[teal!26!white] (3.90,-2.20) rectangle (4.20,-1.65);
+  \fill[teal!25!white] (4.20,-2.20) rectangle (4.50,-1.65);
+  \fill[teal!31!white] (4.50,-2.20) rectangle (4.80,-1.65);
+  \draw[gray!35, very thin] (0,-2.20) grid[xstep=0.30, ystep=0.55] (4.80,1.10);
+  \draw[black, line width=0.8pt] (0,-2.20) rectangle (0.30,1.10);
+  \draw[black, line width=0.6pt] (0,-0.55) -- (4.80,-0.55);
+  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,0.83) {Qwen3-0.6B / SQuAD};
+  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,0.28) {Qwen3-4B / SQuAD};
+  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.28) {Qwen3-8B / SQuAD};
+  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.83) {Qwen3-0.6B / SST-2};
+  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-1.38) {Qwen3-4B / SST-2};
+  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-1.92) {Qwen3-8B / SST-2};
+  \node[font=\tiny, color=gray!70!black, anchor=north] at (0.15,-2.25) {0};
+  \node[font=\tiny, color=gray!70!black, anchor=north] at (1.35,-2.25) {4};
+  \node[font=\tiny, color=gray!70!black, anchor=north] at (2.55,-2.25) {8};
+  \node[font=\tiny, color=gray!70!black, anchor=north] at (3.75,-2.25) {12};
+  \node[font=\tiny, color=gray!70!black, anchor=north] at (4.65,-2.25) {15};
+  \node[font=\scriptsize, anchor=north] at (2.40,-2.57) {Soft-prompt position $i$};
+  \shade[bottom color=teal!0!white, top color=teal!100!white] (5.25,-2.20) rectangle (5.60,1.10);
+  \draw[gray!50] (5.25,-2.20) rectangle (5.60,1.10);
+  \node[font=\tiny, anchor=west] at (5.65,-2.20) {$\le10^{-3}$};
+  \node[font=\tiny, anchor=west] at (5.65,-0.92) {$10^{-2}$};
+  \node[font=\tiny, anchor=west] at (5.65,-0.18) {$10^{-1}$};
+  \node[font=\tiny, anchor=west] at (5.65,1.10) {$1$};
+  \node[font=\tiny, anchor=south, rotate=90] at (7.10,-0.55) {share of SP attention (log)};
   \end{tikzpicture}
-  \caption{Per-position attention profile $\bar{\bm{\alpha}}$ across the four
-           model scales ($L{=}32$, layer-averaged and normalised to the SP
-           share; colour is log-scaled). Each row is one model, each column a
-           soft-prompt position. Position~$0$ (outlined) is the only bright
-           cell at every scale---it alone holds $\approx90\%$ of the soft
-           prompt's attention---while the remaining $31$ positions stay two to
-           three orders of magnitude lower, confirming the sink is
-           scale-invariant.}
+  \caption{Per-position attention profile $\bar{\bm{\alpha}}$ for the three
+           model scales on SQuAD (top three rows) and SST-2 (bottom three),
+           at $L{=}16$, layer-averaged, normalised to the SP share, and
+           log-coloured; SST-2 rows are seed-averaged (see text). On SQuAD,
+           position~$0$ (outlined) is the only bright cell at every scale---it
+           alone holds $91$--$94\%$ of the soft prompt's attention. On SST-2 the
+           collapse is sharp only at 8B; at 0.6B and 4B the mass spreads over
+           the first few positions.}
   \label{fig:sink_profile}
 \end{figure}
 
@@ -740,62 +756,62 @@ iteration $0$ in every run with an initial validation logged.
 \paragraph{Layer-resolved attention.}
 \label{par:sp_layer}
 Splitting the attention by layer shows the sink lives in the \emph{upper third
-of the network}, at every model size. We divide the layer stack into early,
-middle, and late thirds and average the SP share within each band. The ordering
-is the same in every run: the early band sits at $0.29$--$0.45$, the middle at
-$0.44$--$0.51$, and the late band at $0.71$--$0.75$ (Table~\ref{tab:sp_by_layer}).
-The single layer with the highest SP share is always near the top of the stack:
-L24 or L27 of $28$ for 0.6B, L29 of $36$ for 4B and 8B, and L35 of
-$40$ for 14B. Its value is consistent across scales, at $0.76$--$0.87$.
+of the network}, at every model size and on both datasets. We divide the layer
+stack into early, middle, and late thirds and average the SP share within each
+band. The ordering is the same in every run---early $<$ middle $<$ late: the
+early band sits at $0.32$--$0.51$, the middle at $0.45$--$0.64$, and the late
+band at $0.72$--$0.83$ (Table~\ref{tab:sp_by_layer}). The single layer with the
+highest SP share is always near the top of the stack: L24--L27 of $28$ for 0.6B
+and L29 of $36$ for 4B and 8B, with a peak value of $0.76$--$0.89$. SST-2 sits
+uniformly above SQuAD in every band (e.g.\ late third $0.78$--$0.83$ vs.\
+$0.72$--$0.75$), consistent with its higher overall share.
 
-The position-$0$ collapse is likewise a late-layer effect. In the late third of
-layers, $0.96$--$0.99$ of the soft prompt's attention lands on position $0$
-alone (across all $L{=}32$ runs and the $L{=}8$ runs of the larger models),
-whereas in the early third only $0.35$--$0.67$ does. Early layers thus read from
-the soft prompt more evenly across its positions, while late layers funnel
-nearly all of it through one sink token. The very first layer is the exception:
-\texttt{layer\_0/sp\_share} is uniformly low ($0.04$--$0.22$), so the sink is
-built up block by block as depth increases.
+The position-$0$ collapse is likewise a late-layer effect, but only on SQuAD. In
+the late third of the SQuAD runs, $0.97$--$0.98$ of the soft prompt's attention
+lands on position $0$ alone, versus $0.77$--$0.87$ in the early third; on SST-2
+the same late-third figure ranges from $0.97$ at 8B down to just $0.38$ at 4B,
+mirroring the seed-dependent spread seen in the per-position profile. The very
+first layer is uniformly low in SP share ($0.07$--$0.18$), so the sink is built
+up block by block as depth increases.
 
 \paragraph{Manifold cosine similarity.}
 \label{par:manifold}
-The (\texttt{attn/manifold\_cosine\_sim}) measures how
-close each soft embedding $\mathbf{e}_i$ stays to real vocabulary embeddings: it
-is the mean cosine similarity between $\mathbf{e}_i$ and its nearest vocabulary
-token. It falls from $0.86$--$0.93$ at initialization to $0.48$--$0.75$ at
-convergence in every run---i.e.\ training pulls the embeddings away from the
-space of actual tokens. The drift tracks prompt length, and weakly model size.
-Longer prompts stay closer to the manifold (mean $\bar{c}{=}0.70$ at $L{=}32$
-vs.\ $0.57$ at $L{=}8$). Within $L{=}32$, every model larger than 0.6B drifts
-less than the 0.6B run: $\bar{c}{=}0.69$ (4B), $0.75$ (8B), and $0.72$ (14B),
-versus $0.66$ for 0.6B. Notably, even though the SP
-attention share stays flat over training (cf.\ \S\ref{par:sp_share}), $\bar{c}$
-drops at every single validation step. In other words, training pushes the embeddings away from any real token, yet the
-frozen model keeps processing them with the same sink pattern---funneling their
-attention through position~$0$ just as before. This foreshadows the continuous-to-discrete gap we analyze next
-(\S\ref{sec:exp_snap}). The prompt lowers the loss precisely by occupying
-regions of embedding space that have no nearby real token, so it cannot be
-faithfully replaced by discrete tokens---and it does this even though almost all
-of the attention flows through just one slot (position~$0$).
+The manifold cosine similarity (\texttt{attn/manifold\_cosine\_sim}) measures
+how close each soft embedding $\mathbf{e}_i$ stays to real vocabulary
+embeddings: it is the mean cosine similarity between $\mathbf{e}_i$ and its
+nearest vocabulary token. Its behaviour splits sharply by dataset. On SQuAD it
+falls from $0.85$--$0.90$ at initialization to $0.60$--$0.68$ at convergence---
+training pulls the embeddings well away from the space of actual tokens. On
+SST-2 it starts at $\approx\!1.0$ (the clustered single-token answers initialise
+almost exactly on real tokens) and barely moves, ending at $0.88$--$0.90$.
+Notably, even though the SP attention share stays flat over training (cf.\
+\S\ref{par:sp_share}), $\bar{c}$ drops at every validation step on SQuAD: the
+frozen model keeps applying the same sink pattern while the embeddings migrate
+off-manifold. This dataset split foreshadows---and explains---the
+continuous-to-discrete gap we analyse next (\S\ref{sec:exp_snap}): the SQuAD
+prompt lowers the loss by occupying regions of embedding space with no nearby
+real token, so it cannot be faithfully snapped to discrete tokens, whereas the
+SST-2 prompt stays on the manifold and snaps back almost losslessly. The prompt
+achieves this even though almost all of its attention flows through a single
+slot (position~$0$).
 
 
 \begin{table}[H]
   \centering
-  \caption{Mean SP attention share per layer band on SQuAD. $N_L$: total number of decoder layers.}
+  \caption{Mean SP attention share per layer band at $L{=}16$ (seed means).
+  $N_L$: total number of decoder layers.}
   \label{tab:sp_by_layer}
   \small
-  \begin{tabular}{lcccccc}
+  \begin{tabular}{llccccc}
     \toprule
-    Model & $L$ & $N_L$ & early $\frac{1}{3}$ & middle $\frac{1}{3}$ & late $\frac{1}{3}$ & peak \\
+    Model & Dataset & $N_L$ & early $\frac{1}{3}$ & middle $\frac{1}{3}$ & late $\frac{1}{3}$ & peak \\
     \midrule
-    Qwen3-0.6B & 8  & 28 & 0.44 & 0.49 & 0.73 & 0.80 (L27) \\
-    Qwen3-0.6B & 32 & 28 & 0.45 & 0.47 & 0.71 & 0.76 (L24) \\
-    Qwen3-4B   & 8  & 36 & 0.32 & 0.44 & 0.72 & 0.80 (L29) \\
-    Qwen3-4B   & 32 & 36 & 0.35 & 0.46 & 0.73 & 0.79 (L29) \\
-    Qwen3-8B   & 8  & 36 & 0.29 & 0.46 & 0.75 & 0.83 (L29) \\
-    Qwen3-8B   & 32 & 36 & 0.39 & 0.47 & 0.75 & 0.84 (L29) \\
-    Qwen3-14B  & 8  & 40 & 0.36 & 0.51 & 0.74 & 0.87 (L35) \\
-    Qwen3-14B  & 32 & 40 & 0.42 & 0.50 & 0.73 & 0.87 (L35) \\
+    Qwen3-0.6B & SQuAD & 28 & 0.45 & 0.46 & 0.72 & 0.76 (L24) \\
+    Qwen3-0.6B & SST-2 & 28 & 0.51 & 0.63 & 0.78 & 0.80 (L27) \\
+    Qwen3-4B   & SQuAD & 36 & 0.37 & 0.45 & 0.72 & 0.79 (L29) \\
+    Qwen3-4B   & SST-2 & 36 & 0.43 & 0.64 & 0.83 & 0.88 (L29) \\
+    Qwen3-8B   & SQuAD & 36 & 0.32 & 0.47 & 0.75 & 0.84 (L29) \\
+    Qwen3-8B   & SST-2 & 36 & 0.40 & 0.63 & 0.81 & 0.89 (L29) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -807,7 +823,7 @@ of the attention flows through just one slot (position~$0$).
         width=14cm, height=6.2cm,
         xlabel={Relative depth (layer index $/$ $N_L-1$)},
         ylabel={SP attention share},
-        xmin=0, xmax=1, ymin=0, ymax=0.9,
+        xmin=0, xmax=1, ymin=0, ymax=0.95,
         ytick={0,0.2,0.4,0.6,0.8},
         grid=both, grid style={dashed, gray!20},
         label style={font=\footnotesize}, tick label style={font=\scriptsize},
@@ -817,25 +833,25 @@ of the attention flows through just one slot (position~$0$).
         every axis plot/.append style={thick, mark=*, mark size=0.9pt},
     ]
       % shade the late third
-      \fill[gray!12] (axis cs:0.667,0) rectangle (axis cs:1,0.9);
+      \fill[gray!12] (axis cs:0.667,0) rectangle (axis cs:1,0.95);
       \node[font=\scriptsize, color=gray!60!black, anchor=north east]
-        at (axis cs:0.79,0.9) {late third};
-      \addplot[green!55!black]
-        coordinates {(0.0000,0.1421)(0.0370,0.1288)(0.0741,0.1258)(0.1111,0.7473)(0.1481,0.6014)(0.1852,0.6561)(0.2222,0.5523)(0.2593,0.5200)(0.2963,0.5979)(0.3333,0.5571)(0.3704,0.4558)(0.4074,0.4369)(0.4444,0.4833)(0.4815,0.3573)(0.5185,0.4583)(0.5556,0.5045)(0.5926,0.5389)(0.6296,0.4546)(0.6667,0.5571)(0.7037,0.6433)(0.7407,0.6652)(0.7778,0.7556)(0.8148,0.7203)(0.8519,0.7508)(0.8889,0.7638)(0.9259,0.7398)(0.9630,0.7065)(1.0000,0.7549)};
-      \addplot[blue!55!black]
-        coordinates {(0.0000,0.1742)(0.0286,0.1469)(0.0571,0.1746)(0.0857,0.1301)(0.1143,0.1245)(0.1429,0.1134)(0.1714,0.0866)(0.2000,0.6904)(0.2286,0.6560)(0.2571,0.6998)(0.2857,0.6519)(0.3143,0.5540)(0.3429,0.5755)(0.3714,0.5576)(0.4000,0.4332)(0.4286,0.4158)(0.4571,0.4809)(0.4857,0.3953)(0.5143,0.3212)(0.5429,0.4522)(0.5714,0.4909)(0.6000,0.4564)(0.6286,0.4525)(0.6571,0.4699)(0.6857,0.6145)(0.7143,0.6851)(0.7429,0.7364)(0.7714,0.7476)(0.8000,0.6773)(0.8286,0.7942)(0.8571,0.7821)(0.8857,0.7824)(0.9143,0.7799)(0.9429,0.7905)(0.9714,0.6973)(1.0000,0.6295)};
-      \addplot[orange!80!black]
-        coordinates {(0.0000,0.1028)(0.0286,0.1868)(0.0571,0.2210)(0.0857,0.2925)(0.1143,0.2872)(0.1429,0.2249)(0.1714,0.1457)(0.2000,0.6872)(0.2286,0.6498)(0.2571,0.6874)(0.2857,0.6379)(0.3143,0.5199)(0.3429,0.5345)(0.3714,0.5196)(0.4000,0.4011)(0.4286,0.4085)(0.4571,0.4725)(0.4857,0.3945)(0.5143,0.3685)(0.5429,0.4778)(0.5714,0.5399)(0.6000,0.5058)(0.6286,0.4921)(0.6571,0.5087)(0.6857,0.6791)(0.7143,0.7249)(0.7429,0.7871)(0.7714,0.7744)(0.8000,0.7239)(0.8286,0.8359)(0.8571,0.8116)(0.8857,0.8195)(0.9143,0.7969)(0.9429,0.8186)(0.9714,0.6880)(1.0000,0.5528)};
-      \addplot[red!60!black]
-        coordinates {(0.0000,0.2155)(0.0256,0.1511)(0.0513,0.1827)(0.0769,0.2011)(0.1026,0.1930)(0.1282,0.2535)(0.1538,0.1917)(0.1795,0.7487)(0.2051,0.7333)(0.2308,0.7076)(0.2564,0.6655)(0.2821,0.6082)(0.3077,0.6107)(0.3333,0.6137)(0.3590,0.5556)(0.3846,0.5541)(0.4103,0.4812)(0.4359,0.4191)(0.4615,0.4819)(0.4872,0.4357)(0.5128,0.5135)(0.5385,0.4326)(0.5641,0.4064)(0.5897,0.6082)(0.6154,0.4998)(0.6410,0.5159)(0.6667,0.6001)(0.6923,0.5583)(0.7179,0.7014)(0.7436,0.7588)(0.7692,0.7740)(0.7949,0.7239)(0.8205,0.8097)(0.8462,0.8310)(0.8718,0.8588)(0.8974,0.8670)(0.9231,0.8045)(0.9487,0.7754)(0.9744,0.6998)(1.0000,0.5147)};
-      \legend{Qwen3-0.6B, Qwen3-4B, Qwen3-8B, Qwen3-14B}
+        at (axis cs:0.79,0.95) {late third};
+      \addplot[green!55!black] coordinates {(0.0000,0.1364)(0.0370,0.1128)(0.0741,0.1258)(0.1111,0.7424)(0.1481,0.6008)(0.1852,0.6485)(0.2222,0.5294)(0.2593,0.4912)(0.2963,0.5756)(0.3333,0.5245)(0.3704,0.4282)(0.4074,0.4174)(0.4444,0.4709)(0.4815,0.3480)(0.5185,0.4493)(0.5556,0.4990)(0.5926,0.5346)(0.6296,0.4493)(0.6667,0.5600)(0.7037,0.6401)(0.7407,0.6635)(0.7778,0.7496)(0.8148,0.7260)(0.8519,0.7538)(0.8889,0.7604)(0.9259,0.7403)(0.9630,0.7088)(1.0000,0.7575)};
+      \addlegendentry{Qwen3-0.6B (SQuAD)}
+      \addplot[blue!55!black] coordinates {(0.0000,0.0965)(0.0286,0.0999)(0.0571,0.2030)(0.0857,0.2160)(0.1143,0.2067)(0.1429,0.1780)(0.1714,0.1452)(0.2000,0.6948)(0.2286,0.6659)(0.2571,0.7066)(0.2857,0.6579)(0.3143,0.5750)(0.3429,0.5794)(0.3714,0.5505)(0.4000,0.4341)(0.4286,0.4124)(0.4571,0.4784)(0.4857,0.3806)(0.5143,0.3178)(0.5429,0.4453)(0.5714,0.4797)(0.6000,0.4560)(0.6286,0.4494)(0.6571,0.4686)(0.6857,0.6104)(0.7143,0.6847)(0.7429,0.7389)(0.7714,0.7477)(0.8000,0.6704)(0.8286,0.7894)(0.8571,0.7804)(0.8857,0.7764)(0.9143,0.7739)(0.9429,0.7834)(0.9714,0.6853)(1.0000,0.6338)};
+      \addlegendentry{Qwen3-4B (SQuAD)}
+      \addplot[orange!80!black] coordinates {(0.0000,0.0699)(0.0286,0.1124)(0.0571,0.1343)(0.0857,0.1092)(0.1143,0.0957)(0.1429,0.0833)(0.1714,0.0700)(0.2000,0.6904)(0.2286,0.6320)(0.2571,0.6879)(0.2857,0.6309)(0.3143,0.5239)(0.3429,0.5230)(0.3714,0.5206)(0.4000,0.4103)(0.4286,0.4124)(0.4571,0.4806)(0.4857,0.4043)(0.5143,0.3676)(0.5429,0.4876)(0.5714,0.5446)(0.6000,0.5080)(0.6286,0.5039)(0.6571,0.5129)(0.6857,0.6772)(0.7143,0.7339)(0.7429,0.7945)(0.7714,0.7884)(0.8000,0.7229)(0.8286,0.8379)(0.8571,0.8151)(0.8857,0.8209)(0.9143,0.7988)(0.9429,0.8199)(0.9714,0.6853)(1.0000,0.5388)};
+      \addlegendentry{Qwen3-8B (SQuAD)}
+      \addplot[green!55!black, dashed, mark=none, forget plot] coordinates {(0.0000,0.0784)(0.0370,0.1301)(0.0741,0.1318)(0.1111,0.7831)(0.1481,0.6898)(0.1852,0.7192)(0.2222,0.6579)(0.2593,0.6106)(0.2963,0.6736)(0.3333,0.6311)(0.3704,0.5693)(0.4074,0.6001)(0.4444,0.6821)(0.4815,0.5700)(0.5185,0.6522)(0.5556,0.6670)(0.5926,0.6939)(0.6296,0.6123)(0.6667,0.6614)(0.7037,0.7305)(0.7407,0.7669)(0.7778,0.7976)(0.8148,0.7929)(0.8519,0.7925)(0.8889,0.7953)(0.9259,0.7853)(0.9630,0.7848)(1.0000,0.8001)};
+      \addplot[blue!55!black, dashed, mark=none, forget plot] coordinates {(0.0000,0.1771)(0.0286,0.1477)(0.0571,0.3405)(0.0857,0.3039)(0.1143,0.2529)(0.1429,0.2108)(0.1714,0.1476)(0.2000,0.7941)(0.2286,0.7227)(0.2571,0.7585)(0.2857,0.7008)(0.3143,0.6608)(0.3429,0.6289)(0.3714,0.6930)(0.4000,0.5555)(0.4286,0.6277)(0.4571,0.6633)(0.4857,0.6183)(0.5143,0.5941)(0.5429,0.6597)(0.5714,0.6913)(0.6000,0.6644)(0.6286,0.6386)(0.6571,0.6614)(0.6857,0.7765)(0.7143,0.7987)(0.7429,0.8348)(0.7714,0.8360)(0.8000,0.8026)(0.8286,0.8824)(0.8571,0.8477)(0.8857,0.8643)(0.9143,0.8384)(0.9429,0.8790)(0.9714,0.8030)(1.0000,0.7829)};
+      \addplot[orange!80!black, dashed, mark=none, forget plot] coordinates {(0.0000,0.1485)(0.0286,0.1428)(0.0571,0.2773)(0.0857,0.2136)(0.1143,0.1779)(0.1429,0.1545)(0.1714,0.0752)(0.2000,0.7393)(0.2286,0.7288)(0.2571,0.7605)(0.2857,0.7094)(0.3143,0.6444)(0.3429,0.6066)(0.3714,0.6908)(0.4000,0.5463)(0.4286,0.6082)(0.4571,0.6455)(0.4857,0.5926)(0.5143,0.5834)(0.5429,0.6658)(0.5714,0.6909)(0.6000,0.6662)(0.6286,0.6295)(0.6571,0.6652)(0.6857,0.7926)(0.7143,0.7963)(0.7429,0.8598)(0.7714,0.8141)(0.8000,0.7981)(0.8286,0.8899)(0.8571,0.8362)(0.8857,0.8374)(0.9143,0.8063)(0.9429,0.8464)(0.9714,0.7712)(1.0000,0.6248)};
     \end{axis}
   \end{tikzpicture}
-  \caption{The sink is a depth phenomenon. Per-layer SP attention share against
-           relative depth for the $L{=}32$ run of each model.
-           At every scale the share is low in the
-           first layer, jumps after the early block, and peaks in the upper
-           third (shaded)---the band-averaged version is
+  \caption{The sink is a depth phenomenon. Per-layer SP attention share
+           against relative depth for each model, on SQuAD (solid) and SST-2
+           (dashed). At every scale the share is low in the first layer, jumps
+           after the early block, and peaks in the upper third (shaded); SST-2
+           sits uniformly higher than SQuAD. The band-averaged version is
            Table~\ref{tab:sp_by_layer}.}
   \label{fig:sp_by_layer_curve}
 \end{figure}
@@ -844,26 +860,31 @@ of the attention flows through just one slot (position~$0$).
 Three robust statements survive the sweep.
 \begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
   \item \textbf{(i)~The soft prompt is an
-\emph{architectural attention sink}:} across $4$ model scales and both
-prompt lengths, it absorbs $\approx{50}\%$ of the attention budget from
-all post-prompt tokens, with the share reaching its plateau within the
-first validation interval and essentially unchanged by further training.
-  \item \textbf{(ii)~Within the SP, attention collapses onto
-position~$0$} ($p_0 \geq 0.89$ in seven of eight runs), and the one
-configuration that fails to develop this collapse is also the worst
-performer.
-  \item \textbf{(iii)~The collapse is a depth phenomenon:} it is mild in the
-first layers and near-total ($p_0 \approx 0.97$ of the local share) in
-the last third.
+\emph{architectural attention sink}:} across the three model scales and both
+datasets it absorbs $52$--$64\%$ of the attention budget from all post-prompt
+tokens, with the share reaching its plateau within the first validation
+interval and essentially unchanged by further training.
+  \item \textbf{(ii)~Within the SP, attention tends to collapse onto
+position~$0$:} this is robust on SQuAD ($p_0 \in [0.91, 0.94]$ at every scale)
+and holds at 8B on SST-2 ($p_0{=}0.90$), but on the smaller models SST-2 spreads
+its attention over the first few positions and the two seeds disagree---the
+collapse is not universal.
+  \item \textbf{(iii)~The collapse is a depth phenomenon:} SP share rises
+monotonically from the early third to the late third, and on SQuAD the
+position-$0$ share within a band climbs from $0.77$--$0.87$ early to
+$0.97$--$0.98$ late.
 \end{itemize}
 These findings are consistent with the sink behavior
-\citet{xiao2024streaming} describe for raw causal LLMs, and suggest
-that soft-prompt optimization on Qwen3 reduces effectively to
-optimizing a single ``sink slot'' that the upper layers exploit; the
-remaining $L-1$ positions are functionally near-redundant carriers.
-
-\textcolor{red}{CHECK WHETHER THE LAST SENTENCE IS ACTUALLY CORRECT AND WHETHER IT IS 
-WORTH IT ADDING THE sp LENGTH=1 RUN ANALYSIS}
+\citet{xiao2024streaming} describe for raw causal LLMs, and suggest that
+soft-prompt optimization on Qwen3 leans heavily on a single ``sink slot'' that
+the upper layers exploit. It does not, however, reduce \emph{entirely} to that
+one slot: our length ablation ($L \in \{1, 8, 16, 32, 64\}$,
+Table~\ref{tab:sweep_overview}) shows that a single-token prompt recovers most
+but not all of the multi-token gain on a task with headroom (SQuAD: $0.77$ at
+$L{=}1$ versus a $0.87$ plateau for $L \geq 8$, and with markedly higher seed
+variance), while on the near-saturated SST-2 it matches longer prompts exactly.
+The non-sink positions are therefore not fully redundant; they add a small,
+stabilising margin where the task leaves room for it.
 
 \subsection{Continuous-to-Discrete Gap (Alignment Analysis)}
 \label{sec:exp_snap}
@@ -879,29 +900,37 @@ $\Delta_\text{snap} = \texttt{trained}/\langle\text{td}\rangle/\texttt{bert\_sco
 the drop in BERTScore-F1 from the continuous prompt to its snapped version.
 
 Once snapped, the prompt falls almost exactly back
-to the untrained baseline. Across all $18$ same-dataset cells, the snapped
-BERTScore-F1 differs from the same run's untrained baseline by a mean of just
-$+0.003$, and never by more than $0.05$. Snapping to discrete tokens thus recovers almost none of the
-gain the continuous prompt had earned.
+to the untrained baseline. Across the $17$ usable same-dataset cells
+(the corrupted 8B/XSUM run is excluded), the snapped BERTScore-F1 differs from
+the same run's untrained baseline by a mean of just $+0.007$, and lands within
+$0.05$ of it in $15$ of the $17$; the only exceptions are TriviaQA, where the 8B
+snapped prompt sits $+0.12$ above baseline and the 4B one $-0.05$ below.
+Snapping to discrete tokens thus recovers almost none of the gain the continuous
+prompt had earned.
 
 
 \begin{table}[htbp]
   \centering
   \caption{Same-dataset snap gap $\Delta_\text{snap}$
   (trained minus same-run snapped BERTScore-F1) at convergence,
-  single seed. Larger values mean more of the trained gain lives
-  off the token manifold. Qwen3-8B was not run on the main
-  grid and is omitted.}
+  mean (std) over seeds $\{0,1\}$. Larger values mean more of the trained gain
+  lives off the token manifold. Qwen3-8B on XSUM is omitted (logging fault,
+  cf.\ \S\ref{sec:exp_main}).}
   \label{tab:snap_gap}
   \small
-  \begin{tabular}{lccccc}
+  \begin{tabular}{lcccccc}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K \\
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
     \midrule
     Qwen3-0.6B
-      & $+0.18$ & $+0.25$ & $+0.64$ & $+0.24$ & $+0.95$ \\
+      & $+0.14\,(0.03)$ & $+0.23\,(0.02)$ & $+0.60\,(0.02)$
+      & $+0.21\,(0.02)$ & $+0.91\,(0.01)$ & $+0.11\,(0.00)$ \\
     Qwen3-4B
-      & $+0.04$ & $+0.15$ & $+0.69$ & $+0.28$ & $+1.07$ \\
+      & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.65\,(0.01)$
+      & $+0.32\,(0.01)$ & $+0.96\,(0.02)$ & $+0.16\,(0.00)$ \\
+    Qwen3-8B
+      & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.58\,(0.02)$
+      & $+0.09\,(0.03)$ & $+0.88\,(0.01)$ & --- \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -913,142 +942,286 @@ $\approx 0$ AND BARELY VISIBLE, SO THE FIGURE MOSTLY RESTATES TABLE~\ref{tab:sna
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-        ybar, bar width=7pt,
+        ybar, bar width=4.5pt,
         width=14cm, height=6cm,
-        ymin=-0.1, ymax=1.2,
+        ymin=-0.1, ymax=1.1,
         ylabel={$\Delta$BERTScore-F1 vs.\ untrained baseline},
-        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K},
+        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K,XSUM},
         xtick=data,
         ytick={0,0.25,0.5,0.75,1.0},
-        enlarge x limits=0.12,
+        enlarge x limits=0.10,
         grid=both, grid style={dashed, gray!20},
         label style={font=\footnotesize}, tick label style={font=\scriptsize},
-        legend style={at={(0.5,1.04)}, anchor=south, legend columns=4,
+        legend style={at={(0.5,1.04)}, anchor=south, legend columns=3,
                       font=\scriptsize, draw=gray!40},
         legend cell align=left,
         nodes near coords style={font=\tiny}, clip=false,
     ]
-      \draw[gray!55, thick] (axis cs:SST-2,0) -- (axis cs:GSM8K,0);
-      % trained = same-dataset delta ; snapped = same-dataset delta - snap gap (~0)
+      \draw[gray!55, thick] (axis cs:SST-2,0) -- (axis cs:XSUM,0);
+      % trained = same-dataset Δ vs baseline ; snapped = snapped Δ vs baseline (~0)
       \addplot[draw=green!55!black, fill=green!45!white]
-        coordinates {(SST-2,0.18)(MNLI,0.25)(SQuAD,0.64)(TriviaQA,0.24)(GSM8K,0.95)};
-      \addplot[draw=orange!70!black, fill=orange!30!white]
-        coordinates {(SST-2,0.00)(MNLI,0.00)(SQuAD,0.00)(TriviaQA,0.00)(GSM8K,0.00)};
+        coordinates {(SST-2,0.135)(MNLI,0.232)(SQuAD,0.588)(TriviaQA,0.210)(GSM8K,0.929)(XSUM,0.105)};
+      \addplot[draw=green!55!black, fill=green!12!white]
+        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,-0.015)(TriviaQA,0.004)(GSM8K,0.019)(XSUM,-0.007)};
       \addplot[draw=blue!55!black, fill=blue!40!white]
-        coordinates {(SST-2,0.04)(MNLI,0.15)(SQuAD,0.67)(TriviaQA,0.28)(GSM8K,1.08)};
-      \addplot[draw=red!60!black, fill=red!28!white]
-        coordinates {(SST-2,0.00)(MNLI,0.00)(SQuAD,-0.02)(TriviaQA,0.00)(GSM8K,0.01)};
-      \legend{0.6B trained, 0.6B snapped, 4B trained, 4B snapped}
+        coordinates {(SST-2,0.019)(MNLI,0.394)(SQuAD,0.662)(TriviaQA,0.266)(GSM8K,0.972)(XSUM,0.154)};
+      \addplot[draw=blue!55!black, fill=blue!12!white]
+        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.011)(TriviaQA,-0.051)(GSM8K,0.015)(XSUM,-0.003)};
+      \addplot[draw=orange!75!black, fill=orange!40!white]
+        coordinates {(SST-2,0.010)(MNLI,-0.033)(SQuAD,0.598)(TriviaQA,0.218)(GSM8K,0.879)};
+      \addplot[draw=orange!75!black, fill=orange!12!white]
+        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.015)(TriviaQA,0.125)(GSM8K,-0.000)};
+      \legend{0.6B trained, 0.6B snapped, 4B trained, 4B snapped, 8B trained, 8B snapped}
     \end{axis}
   \end{tikzpicture}
   \caption{Snapping reverts the gain. Bars show the change in BERTScore-F1
            relative to the untrained baseline ($0$) for the continuous
            (\emph{trained}) prompt and its nearest-token projection
-           (\emph{snapped}), per same-dataset dataset and model. The trained
-           prompt's gain is large where the baseline has headroom (SQuAD,
-           GSM8K), but the snapped prompt collapses back onto the baseline in
-           every cell ($|\Delta|\le0.05$). Values from
-           Tables~\ref{tab:main_indomain} and~\ref{tab:snap_gap}.}
+           (\emph{snapped}), per same-dataset dataset and model (three scales;
+           8B/XSUM omitted). The trained prompt's gain is large where the
+           baseline has headroom (SQuAD, GSM8K), but the snapped prompt collapses
+           back onto the baseline in nearly every cell ($|\Delta|\le0.05$ in
+           $15$ of $17$; the visible exception is 8B on TriviaQA, $+0.12$).
+           Values from Tables~\ref{tab:main_indomain} and~\ref{tab:snap_gap}.}
   \label{fig:snap_collapse}
 \end{figure}
 
 \paragraph{Qualitative snap prompts.}
-The token strings we recover by snapping (\texttt{prompt/text} in
+The token strings we recover by snapping (\texttt{snap/prompt\_text} in
 \texttt{summary.csv}) are not human-readable, but they are not random either:
 the nearest tokens are mostly fragments of the training task's \emph{answer
 space}---exactly what the \texttt{cluster\_answer} initialization seeds them
 with. The GSM8K prompt snaps to a string of bare digits
-(\texttt{``2051648379,86''}); the MNLI prompt snaps to its own label words
-strung together (\texttt{``neutral, entail, contradiction''});
-the DROP prompt mixes numbers with span-type cues
-(\texttt{``31\dots20\dots-yard\dots people\dots57''}). These strings are not
-valid language, so the discrete version cannot reproduce what the continuous
-prompt did---which is why $\Delta_\text{snap}$ is large on exactly these
+(\texttt{``8025164379,30004''}); the MNLI prompt snaps to its own label words
+strung together (\texttt{``contradiction\dots entail\dots neutral''}); the
+SQuAD prompt mixes proper nouns, a month, and numbers---the span types its
+answers take (\texttt{``Illinois\dots the\dots February\dots 50\dots 31\dots
+92''}). XSUM is the telling contrast: its summarization prompt snaps not to an
+answer format but to generic high-frequency English function words
+(\texttt{``for the a three in with\dots will's to of Britain''}), matching its
+small same-dataset gain and small snap gap. These strings are not valid
+language, so the discrete version cannot reproduce what the continuous prompt
+did---which is why $\Delta_\text{snap}$ is large on exactly the high-headroom
 tasks---but the tokens that survive show that the soft prompt encodes
 information about the task's answer \emph{format}, not a generic instruction.
 
 \paragraph{Discussion.}
 The snap gap is large wherever the same-dataset gain was large, and small wherever
-the baseline was already near its ceiling. With each pair reported as 0.6B/4B,
-GSM8K ($\Delta_\text{snap}{=}0.95$/$1.07$) and SQuAD ($0.64$/$0.69$) lose the
-most, while the saturated SST-2 ($0.18$/$0.04$) loses the least. This is the same-dataset
-signature of the off-manifold behaviour from \S\ref{sec:exp_attention}. While training, the prompt moves into parts of embedding space that
-sit far from any real word: its similarity to the nearest real token drops to
-$0.48$--$0.75$. Snapping undoes exactly this move---it forces each prompt vector
-back onto the closest real token. The score collapses because the prompt's
-advantage lived in those word-free regions, and snapping throws it away. Because the snapped prompt lands on the untrained baseline,
-$\Delta_\text{snap}$ follows the same answer-format pattern as the same-dataset
-$\Delta$: the extractive- and numeric-QA tasks (SQuAD, GSM8K, DROP) lose the
-most, the near-ceiling classification tasks the least. In practice, soft-prompt tuning on Qwen3 yields a
-performance gain that is \emph{intrinsically continuous}---it cannot be
-set back into a fixed natural-language system prompt without losing nearly all
-of the improvement.
+the baseline was already near its ceiling. With each triple reported as 0.6B/4B/8B,
+GSM8K ($\Delta_\text{snap}{=}0.91$/$0.96$/$0.88$) and SQuAD ($0.60$/$0.65$/$0.58$)
+lose the most, while the saturated SST-2 ($0.14$/$0.02$/$0.01$) loses the least.
+This is the same-dataset signature of the off-manifold behaviour from
+\S\ref{sec:exp_attention}. While training on a high-headroom task, the prompt
+moves into parts of embedding space that sit far from any real word: on SQuAD its
+similarity to the nearest real token drops to $0.60$--$0.68$. Snapping undoes
+exactly this move---it forces each prompt vector back onto the closest real
+token. The score collapses because the prompt's advantage lived in those
+word-free regions, and snapping throws it away. The dataset that escapes this is
+SST-2, whose prompt never leaves the manifold ($\bar{c}\approx0.88$) and so snaps
+back almost losslessly. Because the snapped prompt lands on the untrained
+baseline, $\Delta_\text{snap}$ follows the same answer-format pattern as the
+same-dataset $\Delta$: across the $36$ runs of the main grid, the extractive- and
+numeric-QA tasks (SQuAD, GSM8K) lose the most and the near-ceiling classification
+tasks the least. In practice, soft-prompt tuning on Qwen3 yields a performance
+gain that is \emph{intrinsically continuous}---it cannot be set back into a fixed
+natural-language system prompt without losing nearly all of the improvement.
+
+
+\subsection{Cross-Architecture Generalizability}
+\label{sec:exp_cross_arch}
+
+Every result so far is on the Qwen3 family, which leaves open whether the gains,
+the snap gap, and the transfer pattern are properties of soft-prompt optimization
+or quirks of one model family. To test this, the cross-architecture sweep
+($6{\times}2{\times}2 = 24$ runs) repeats the procedure on six instruction-tuned
+models spanning five families---\texttt{Phi-3.5-mini-instruct},
+\texttt{Mistral-7B-Instruct-v0.3}, \texttt{Qwen3-4B},
+\texttt{Llama-3.2-3B-Instruct}, \texttt{Llama-3.1-8B-Instruct}, and
+\texttt{gemma-2-9b-it}---on SST-2 and MNLI, with two seeds, $L{=}16$, and
+\texttt{cluster\_answer} initialization. Here early stopping uses
+\texttt{val/exact\_match} (the primary metric for these classification tasks)
+rather than BERTScore-F1. We test only these two classification datasets, so the
+conclusions below are about classification; we make no claim about other task
+families on these architectures. Qwen3-4B is included as a bridge to
+\S\ref{sec:exp_main}: its numbers here reproduce the main sweep
+(SST-2 $\Delta$BERT $+0.019$, matching $+0.019$ in i5okgzkv exactly; MNLI
+$+0.374$ vs.\ $+0.394$, within that sweep's large MNLI seed variance), so the two
+sweeps are mutually consistent.
+
+\paragraph{In-domain performance.}
+Soft-prompt training produces a positive in-domain $\Delta$ on $11$ of the $12$
+(architecture, dataset) cells, in both exact-match and BERTScore-F1
+(Table~\ref{tab:cross_arch}). The single exception is Phi-3.5-mini on MNLI
+($\Delta$BERT $-0.01$, $\Delta$EM $-0.005$), a near-ceiling no-op: its MNLI
+baseline is already $0.85$ BERT / $0.845$ EM, leaving essentially no room. As on
+Qwen3, the gain scales with headroom---Llama-3.2-3B, whose MNLI baseline is the
+lowest of the six ($0.17$ BERT), gains the most ($\Delta$BERT $+0.62$), while the
+near-saturated SST-2 task ($\ge 0.96$ baseline on every model) moves little
+everywhere. Qwen3-4B sits mid-pack on both datasets, neither best nor worst, so
+the method is not specific to it.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cross-architecture in-domain gain on SST-2 and MNLI:
+  $\Delta = $ trained $-$ untrained baseline, mean (std) over seeds $\{0,1\}$,
+  in exact-match (EM) and BERTScore-F1 (BERT).}
+  \label{tab:cross_arch}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{SST-2} & \multicolumn{2}{c}{MNLI} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Model & $\Delta$EM & $\Delta$BERT & $\Delta$EM & $\Delta$BERT \\
+    \midrule
+    Phi-3.5-mini   & $+0.06\,(0.06)$ & $+0.01\,(0.01)$ & $-0.01\,(0.01)$ & $-0.01\,(0.01)$ \\
+    Mistral-7B     & $+0.08\,(0.01)$ & $+0.03\,(0.01)$ & $+0.28\,(0.08)$ & $+0.23\,(0.07)$ \\
+    Qwen3-4B       & $+0.07\,(0.00)$ & $+0.02\,(0.01)$ & $+0.29\,(0.13)$ & $+0.37\,(0.19)$ \\
+    Llama-3.2-3B   & $+0.24\,(0.01)$ & $+0.18\,(0.01)$ & $+0.61\,(0.01)$ & $+0.62\,(0.02)$ \\
+    Llama-3.1-8B   & $+0.10\,(0.01)$ & $+0.07\,(0.00)$ & $+0.26\,(0.09)$ & $+0.21\,(0.08)$ \\
+    Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & $+0.13\,(0.05)$ & $+0.11\,(0.04)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Snap gap.}
+The snap gap replicates on every architecture. Snapping each converged prompt to
+its nearest vocabulary tokens drops BERTScore-F1 back to within $0.009$ of the
+untrained baseline on all six models and both datasets (mean
+$|\text{snapped}-\text{baseline}| < 0.003$), so $\Delta_\text{snap}$ again
+tracks the in-domain gain almost exactly: on MNLI it ranges from
+$+0.11$ (Gemma-2-9B) and $+0.21$--$+0.23$ (Llama-3.1-8B, Mistral-7B) up to
+$+0.37$ (Qwen3-4B) and $+0.62$ (Llama-3.2-3B), while on the near-ceiling SST-2 it
+is small everywhere ($\le 0.18$). No non-Qwen3 architecture snaps back
+faithfully where it had a real gain to lose---the continuous-only nature of the
+improvement is not a Qwen3 artifact. We note that attention logging was disabled
+in this sweep, so we did not profile the sink directly on the other five
+architectures; the near-total snap gap is its \emph{off-manifold signature}
+(\S\ref{sec:exp_attention}), so this evidence is indirect.
+
+\paragraph{Cross-task transfer.}
+The classification-hurts-classification pattern of \S\ref{sec:exp_main} also
+replicates. Of the $11$ usable cross-task transfers (training on one
+classification task, evaluating on the other), $9$ are negative; the
+MNLI$\rightarrow$SST-2 direction is negative on all five models for which it is
+available, ranging from $-0.05$ (Llama-3.1-8B) to $-0.36$ (Llama-3.2-3B), and
+SST-2$\rightarrow$MNLI is negative on four of six.\footnote{Phi-3.5-mini/MNLI
+logged a corrupted cross-evaluation block (trained scores overwritten with
+baseline), so its MNLI$\rightarrow$SST-2 transfer is excluded; its in-domain
+numbers in Table~\ref{tab:cross_arch} come from the unaffected validation metric.}
+Training a soft prompt on one classification task therefore tends to degrade the
+other across architectures, not just on Qwen3.
+
+\paragraph{Takeaways.}
+\begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
+  \item \textbf{(i)~Soft-prompt gains are architecture-general:} in-domain
+$\Delta$ is positive on $11$ of $12$ (model, dataset) cells across five model
+families, the one exception being a near-ceiling MNLI cell (Phi-3.5-mini), and
+the gain scales with headroom exactly as on Qwen3 (Llama-3.2-3B largest at
+$\Delta$BERT $+0.62$). Qwen3-4B is mid-pack, confirming the method is not tuned
+to it.
+  \item \textbf{(ii)~The snap gap is not Qwen3-specific:} on all six
+architectures the snapped prompt reverts to within $0.009$ of the untrained
+baseline, so the gain lives off the token manifold regardless of backbone. This
+partially answers the ``Sink specific to Qwen3?'' question from
+\S\ref{sec:exp_summary}: the sink's off-manifold signature replicates, though we
+profiled attention directly only on Qwen3.
+  \item \textbf{(iii)~Negative classification-to-classification transfer
+replicates} ($9/11$ cross-task cells negative; MNLI$\rightarrow$SST-2 negative on
+all five available models). We tested only SST-2 and MNLI, so this statement is
+about classification tasks and does not extend to other task families on these
+architectures.
+\end{itemize}
 
 
 \subsection{Summary of Findings}
 \label{sec:exp_summary}
 
-\paragraph{\textbf{1. Same-dataset gains are universal and scale-stable.}}
-Soft-prompt training improves same-dataset BERTScore-F1 on \textbf{every cell
-($18/18$)}, mean $\Delta = \mathbf{+0.43}$ at 0.6B and $\mathbf{+0.48}$ at 4B
-(\S\ref{sec:exp_main}).
+\paragraph{\textbf{1. Same-dataset gains are near-universal and headroom-bound.}}
+Soft-prompt training improves same-dataset BERTScore-F1 on \textbf{$16$ of the
+$17$ usable cells} (the corrupted 8B/XSUM run aside; the lone negative is 8B on
+MNLI, $-0.03$ from a $0.85$ ceiling), with mean $\Delta = \mathbf{+0.37}$ at
+0.6B, $\mathbf{+0.41}$ at 4B, and $\mathbf{+0.33}$ at 8B (\S\ref{sec:exp_main}).
 \begin{itemize}\setlength\itemsep{0.1em}
   \item Gain size is set by \emph{headroom}---how far the frozen baseline sits
-        below the BERTScore floor---not by task family.
-  \item Low-baseline tasks (GSM8K, DROP, SQuAD, BioASQ) gain $+0.5$ to $+1.1$;
-        near-ceiling tasks (SST-2, RACE) barely move.
-  \item Scaling $0.6\text{B}\!\to\!4\text{B}$ widens headroom on every
-        non-saturated task, shrinking it only on SST-2 and MNLI.
+        below the BERTScore floor---not by task family (correlation $-0.73$).
+  \item Low-baseline tasks (GSM8K, SQuAD, TriviaQA) gain $+0.2$ to $+1.0$;
+        near-ceiling tasks (SST-2, and MNLI at 8B) barely move.
+  \item The gain is essentially \emph{scale-invariant where headroom exists}
+        (SQuAD, GSM8K, TriviaQA hold steady across $0.6\text{B}\!\to\!4\text{B}\!\to\!8\text{B}$);
+        it shrinks with scale only as the classification baselines saturate.
 \end{itemize}
 
 \paragraph{\textbf{2. Transfer is driven by answer format, not topic.}}
-Cross-dataset transfer is positive on \textbf{$81.9\%$} of cells at both scales
-(mean $+0.18$ / $+0.21$).
+Cross-dataset transfer is positive on \textbf{$72$--$80\%$} of off-diagonal
+cells across the three scales (off-diagonal mean $+0.11$ at 0.6B and 4B, $+0.20$
+at 8B).
 \begin{itemize}\setlength\itemsep{0.1em}
-  \item \textbf{Sources:} QA prompts (SQuAD, TriviaQA, DROP, DuoRC, BioASQ;
-        row-mean $+0.31$ to $+0.40$ at 4B) form a uniformly positive block
-        grouped by shared answer format.
-  \item \textbf{Specialists:} classification and numeric prompts post large
-        same-dataset gains but flat-to-negative transfer; the two classification
-        tasks actively hurt each other
-        (MNLI$\rightarrow$SST-2 $\mathbf{-0.32}$,
-        SST-2$\rightarrow$MNLI $\mathbf{-0.20}$ at 4B).
-  \item \textbf{Sink:} GSM8K is improved by nearly every prompt but improves
-        almost nothing else---it absorbs transfer without producing it.
+  \item \textbf{Sources:} the QA prompts (SQuAD, TriviaQA; off-diagonal row-mean
+        $+0.23$ and $+0.29$ at 4B) transfer the most, feeding the extractive-QA
+        evaluation block (SQuAD, RACE, BioASQ, DuoRC, DROP) grouped by shared
+        answer format.
+  \item \textbf{Specialists:} classification, numeric, and summarization prompts
+        post sizeable same-dataset gains but flat-to-negative transfer; the two
+        classification tasks actively hurt each other
+        (MNLI$\rightarrow$SST-2 $\mathbf{-0.39}$,
+        SST-2$\rightarrow$MNLI $\mathbf{-0.24}$ at 4B).
+  \item \textbf{Sink:} GSM8K is improved by nearly every prompt (column mean
+        $+0.59$ at 0.6B, $+0.29$ at 4B) but improves almost nothing else---it
+        absorbs transfer without producing it; XSUM barely participates either
+        way.
 \end{itemize}
 
 \paragraph{\textbf{3. The gain is an attention sink that lives off-manifold.}}
 The attention and snap analyses are consistent:
 \begin{itemize}\setlength\itemsep{0.1em}
-  \item The prompt absorbs \textbf{$\approx 50\%$} of the attention emitted by
-        the real tokens---stable across four model sizes and both prompt
-        lengths---settling within the first validation interval
-        (\S\ref{sec:exp_attention}).
+  \item The prompt absorbs \textbf{$52$--$64\%$} of the attention emitted by the
+        real tokens---stable across the three model sizes and both datasets---
+        settling within the first validation interval (\S\ref{sec:exp_attention}).
   \item In the upper third of the network, nearly all of that mass collapses
-        onto \textbf{a single position} ($p_0$).
-  \item The prompt drifts away from real tokens (nearest-token similarity
-        $0.48$--$0.75$), and this drift carries the gain: snapping back to
-        discrete tokens reverts to within \textbf{$0.05$ of the untrained
-        baseline on all $18$ cells} (\S\ref{sec:exp_snap}). The gain is
-        intrinsically continuous.
+        onto \textbf{a single position} ($p_0$) on SQuAD ($p_0 \in [0.91,0.94]$);
+        on SST-2 the collapse is seed-dependent and reliable only at 8B.
+  \item The prompt drifts away from real tokens on the high-headroom tasks
+        (SQuAD nearest-token similarity $0.60$--$0.68$) while staying on-manifold
+        on SST-2 ($0.88$--$0.90$), and this drift carries the gain: snapping back
+        to discrete tokens reverts to within \textbf{$0.05$ of the untrained
+        baseline on $15$ of the $17$ usable cells} (\S\ref{sec:exp_snap}). The
+        gain is intrinsically continuous wherever it is large.
+\end{itemize}
+
+\paragraph{\textbf{4. Soft-prompting generalises across architectures on
+classification tasks.}}
+Repeating the procedure on six instruction-tuned models from five families
+(Phi-3.5-mini, Mistral-7B, Qwen3-4B, Llama-3.2-3B, Llama-3.1-8B, Gemma-2-9B) on
+SST-2 and MNLI reproduces every Qwen3 phenomenon (\S\ref{sec:exp_cross_arch}).
+\begin{itemize}\setlength\itemsep{0.1em}
+  \item In-domain $\Delta$ is positive on $11$ of $12$ (model, dataset) cells
+        (the exception a near-ceiling MNLI cell), scales with headroom
+        (Llama-3.2-3B largest at $\Delta$BERT $+0.62$), and places Qwen3-4B
+        mid-pack---the method is not specific to it.
+  \item The snap gap replicates everywhere: the snapped prompt reverts to within
+        $0.009$ of baseline on all six models, so the off-manifold nature of the
+        gain is not a Qwen3 artifact.
+  \item Negative classification-to-classification transfer also replicates
+        ($9/11$ cross-task cells negative). Only SST-2 and MNLI were tested, so
+        this finding is about classification tasks, not all task families.
 \end{itemize}
 
 \paragraph{\textbf{Open questions and future work.}}
 Our results leave several questions for future work:
 \begin{enumerate}\setlength\itemsep{0.1em}
-  % FLAG: this item depends on the (currently unfinished) init-mode ablation in
-  %       \S\ref{sec:exp_init}; revisit its framing once that sweep is filled in.
-  \item \textbf{Is \texttt{cluster\_answer} init causal?} The sweep holds init
-        fixed; the init-mode ablation (\S\ref{sec:exp_init}) isolates whether it produces the gain.
-  \item \textbf{Is $L$ mostly wasted?} Attention collapses onto one position---so
-        does $L{=}1$ match $L{=}8$/$32$?
-  \item \textbf{Is the sink causal?} The only run without a single sink is also
-        the weakest; ablating position $0$ would test whether the sink
-        \emph{drives} the gain or just happens alongside it.
-
+  \item \textbf{Why is the SST-2 sink seed-dependent?} On SQuAD the single-position
+        collapse is universal, but on SST-2 only the largest model develops it
+        reliably and the two seeds disagree (\S\ref{sec:exp_attention}); what
+        makes the sink form on some tasks and seeds but not others remains open.
+  \item \textbf{Is the sink causal?} Ablating position $0$ would test whether the
+        sink \emph{drives} the gain or merely co-occurs with it.
   \item \textbf{Must the gain be off-manifold?} Regularizing toward the token
         manifold would expose the interpretability--performance trade-off.
-  \item \textbf{Sink specific to Qwen3?} Untested on other architectures.
+  \item \textbf{Sink specific to Qwen3?} Partially addressed: the snap gap (the
+        sink's off-manifold signature) replicates across six architectures
+        (\S\ref{sec:exp_cross_arch}), but attention was profiled directly only on
+        Qwen3---confirming the sink itself on other backbones remains open.
   \item \textbf{Can negative transfer be designed away?} Does joint training on
         SST-2/MNLI resolve or compound their conflict?
 \end{enumerate}

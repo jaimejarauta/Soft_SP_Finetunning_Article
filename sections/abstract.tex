@@ -2,11 +2,9 @@
 Crafting system prompts that reliably steer instruction-tuned large language models (LLMs) is labor-intensive and brittle, motivating the search for automated alternatives. We study a gradient-based method that optimizes a \emph{soft system prompt}---learnable embedding vectors added to every input---while keeping all model weights frozen, and improve it along three axes.
 First, we replace exact match---too strict a criterion to track semantic quality---with BERTScore~F1 as the early-stopping signal.
 Second, we introduce \emph{snap validation}, which projects the continuous prompt to its nearest vocabulary tokens at each checkpoint to quantify the continuous-to-discrete gap. Third, per-position attention analysis reveals a scale-invariant
-\emph{attention-sink} effect: the leading soft-prompt position absorbs disproportionate attention mass, an effect that strengthens through the upper transformer layers and holds across all Qwen3 models from 0.6\,B to 14\,B parameters.
-% TODO: add headline quantitative result (e.g. mean same-dataset gain) to the sentence below once final numbers are confirmed.
-Across nine benchmarks (SST-2, MNLI, SQuAD, GSM8K, TriviaQA, RACE, BioASQ, DuoRC, DROP) with cross-dataset validation, soft prompts consistently improve same-dataset performance, transfer is organized by answer format rather than topic, and
-snapping the trained prompt back to discrete tokens reverts almost the entire gain---indicating the improvement is intrinsically continuous and cannot be recovered as a discrete natural-language prompt.
+\emph{attention-sink} effect: the leading soft-prompt position absorbs disproportionate attention mass, an effect that strengthens through the upper transformer layers and holds across Qwen3 models from 0.6\,B to 8\,B parameters.
+Across six training datasets and ten evaluation benchmarks, soft prompts improve same-dataset BERTScore-F1 by $+0.33$ to $+0.41$, transfer is organized by answer format rather than topic, and snapping the trained prompt to discrete tokens reverts almost the entire gain---the improvement is intrinsically continuous and cannot be recovered as a discrete prompt. A cross-architecture sweep confirms these effects replicate across six models from five families on classification tasks.
 \end{abstract}
 
 \vspace{0.5em}
-\noindent\textbf{Keywords:} soft prompt tuning; system prompts; attention sink; BERTScore; Qwen3.
+\noindent\textbf{Keywords:} soft prompt tuning; system prompts; attention sink; BERTScore; cross-architecture generalization.

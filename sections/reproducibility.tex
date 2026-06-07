@@ -2,23 +2,22 @@
 \addcontentsline{toc}{section}{Reproducibility Statement}
 \label{sec:reproducibility}
 
-\textcolor{red}{CHECK THIS ONCE THE FINAL SWEEPS HAVE BEEN RUN}
-
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
   \item \textbf{Code \& configs.}
         \textcolor{red}{\url{https://github.com/VincieD/SystemPromptFinetunning/}}.
-        The three sweeps are in
-        \texttt{configs/final\_sweep\_\{main,init\_ablation,attention\}.yaml}.
+        The main, initialization, and attention sweeps are in
+        \texttt{configs/final\_sweep\_\{main,init\_ablation,attention\}.yaml};
+        the soft-prompt-length and cross-architecture sweeps were run from
+        companion configs in the same directory.
   \item \textbf{Seeds \& determinism.} Every reported value is the mean over
-        seeds $\{0,1,2\}$ (or $\{0,1\}$ for the attention sweep).
+        seeds $\{0,1\}$.
         \texttt{set\_global\_seed} fixes Python, NumPy, and PyTorch (CPU + CUDA)
         RNGs and the K-Means \texttt{random\_state}; cuDNN is left
         non-deterministic.
-  \item \textbf{Hardware.} Single GPU per run, \textcolor{red}{INSERT MODEL},
-        48\,GB VRAM. Approximate budget:
-        \textcolor{red}{X} GPU-hours (main) +
-        \textcolor{red}{X} (init ablation) +
-        \textcolor{red}{X} (attention).
+  \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM).
+        Approximate budget: $69$ GPU-hours (main) $+$ $21$ (init ablation) $+$
+        $24$ (attention) $+$ $49$ (length) $+$ $44$ (cross-architecture),
+        $\approx 207$ GPU-hours total.
   \item \textbf{Software.} Python $\geq$3.11; PyTorch $\geq$2.1.0;
         transformers $\geq$4.35.0; datasets $\geq$2.14.0;
         huggingface-hub $\geq$0.20.0; accelerate $\geq$1.13.0;

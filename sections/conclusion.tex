@@ -6,22 +6,23 @@ BERTScore-F1 early-stopping signal, and use cross-dataset evaluation,
 per-position attention profiling, and snap validation to characterise
 what the learned prompt does and how far it transfers.
 
-Three results stand out. First, soft-prompting yields a strictly
-positive same-dataset gain on all $18$ available cells, averaging
-$+0.43$ BERTScore-F1 at 0.6B and $+0.48$ at 4B, with the magnitude set
-by how far the frozen baseline sits below the BERTScore rescaling
-baseline rather than by task family. Second, cross-dataset transfer is
-organised by answer format rather than spread uniformly. Extractive- and
-open-domain-QA prompts transfer broadly (row-mean off-diagonal $\Delta$
-up to $+0.40$ at 4B) and form a uniformly positive QA block, whereas
-classification and numeric prompts specialise: they earn large
-same-dataset gains but show flat-to-negative off-diagonal transfer, including
-the negative pair MNLI$\leftrightarrow$SST-2 ($-0.32$/$-0.20$ at 4B).
+Three results stand out. First, soft-prompting yields a positive
+same-dataset gain on $16$ of the $17$ usable cells, averaging
+$+0.37$ BERTScore-F1 at 0.6B, $+0.41$ at 4B, and $+0.33$ at 8B, with the
+magnitude set by how far the frozen baseline sits below the BERTScore
+rescaling baseline rather than by task family. Second, cross-dataset transfer
+is organised by answer format rather than spread uniformly. Extractive- and
+open-domain-QA prompts transfer broadly (off-diagonal row-mean $\Delta$
+up to $+0.29$ at 4B) and feed a uniformly positive QA block, whereas
+classification, numeric, and summarization prompts specialise: they earn
+sizeable same-dataset gains but show flat-to-negative off-diagonal transfer,
+including the negative pair MNLI$\leftrightarrow$SST-2 ($-0.39$/$-0.24$ at 4B).
 Third, the gain is intrinsically continuous: the nearest-token
 projection of the trained prompt falls back to within $0.05$ of the
-no-SP baseline on every same-dataset cell, so the entire improvement lives
-in off-manifold directions (converged manifold cosine similarity
-$0.48$--$0.75$) that no discrete system prompt can reproduce.
+no-SP baseline on $15$ of the $17$ usable same-dataset cells, so the
+improvement lives in off-manifold directions (converged manifold cosine
+similarity $0.60$--$0.68$ on the high-headroom SQuAD task) that no discrete
+system prompt can reproduce.
 
 Two directions follow. The first is cross-architecture transfer:
 whether the answer-format block structure and the attention-sink
@@ -31,3 +32,13 @@ effects are. The second is manifold-constrained training --- penalising
 or projecting the prompt toward the token manifold during optimization
 --- to close the snap gap by construction and recover an
 interpretable, transferable discrete prompt.
+
+Our cross-architecture sweep (\S\ref{sec:exp_cross_arch}) takes a first step on
+the former. On SST-2 and MNLI, the positive in-domain gain, the near-total snap
+gap, and the negative classification-to-classification transfer all replicate
+across six instruction-tuned models from five families, with Qwen3-4B mid-pack,
+so these signatures are not Qwen3-specific. The evidence is nonetheless partial:
+it covers only two classification tasks and only behavioural signatures---we did
+not profile attention directly on the non-Qwen3 backbones---so whether the
+answer-format block structure and the sink itself reappear for extractive-QA and
+numeric reasoning on other families remains open.

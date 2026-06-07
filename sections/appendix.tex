@@ -12,33 +12,37 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
 \begin{table}[htbp]
   \centering
   \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
-  BERTScore-F1 per seed.}
+  BERTScore-F1 per seed. Qwen3-8B/XSUM logged a validation score equal to its
+  untrained baseline (no recorded training effect; cf.\ \S\ref{sec:exp_main}).}
   \label{tab:main_per_seed}
   \small
-  \begin{tabular}{llcccc}
+  \begin{tabular}{llccc}
     \toprule
-    Model & Dataset & Seed 0 & Seed 1 & Seed 2 & Mean (std) \\
+    Model & Dataset & Seed 0 & Seed 1 & Mean (std) \\
     \midrule
-    \multirow{5}{*}{Qwen3-0.6B}
-      & SST-2     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & MNLI      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & SQuAD     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & TriviaQA  & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & GSM8K     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \multirow{6}{*}{Qwen3-0.6B}
+      & SST-2     & $0.975$ & $0.971$ & $0.973\,(0.0027)$ \\
+      & MNLI      & $0.669$ & $0.709$ & $0.689\,(0.0282)$ \\
+      & SQuAD     & $0.859$ & $0.886$ & $0.872\,(0.0190)$ \\
+      & TriviaQA  & $0.215$ & $0.228$ & $0.221\,(0.0098)$ \\
+      & GSM8K     & $0.686$ & $0.686$ & $0.686\,(0.0005)$ \\
+      & XSUM      & $0.358$ & $0.369$ & $0.363\,(0.0079)$ \\
     \midrule
-    \multirow{5}{*}{Qwen3-4B}
-      & SST-2     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & MNLI      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & SQuAD     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & TriviaQA  & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & GSM8K     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \multirow{6}{*}{Qwen3-4B}
+      & SST-2     & $0.986$ & $0.988$ & $0.987\,(0.0014)$ \\
+      & MNLI      & $0.848$ & $0.828$ & $0.838\,(0.0141)$ \\
+      & SQuAD     & $0.873$ & $0.882$ & $0.878\,(0.0063)$ \\
+      & TriviaQA  & $0.267$ & $0.267$ & $0.267\,(0.0002)$ \\
+      & GSM8K     & $0.805$ & $0.814$ & $0.809\,(0.0065)$ \\
+      & XSUM      & $0.458$ & $0.458$ & $0.458\,(0.0003)$ \\
     \midrule
-    \multirow{5}{*}{Qwen3-8B}
-      & SST-2     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & MNLI      & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & SQuAD     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & TriviaQA  & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-      & GSM8K     & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \multirow{6}{*}{Qwen3-8B}
+      & SST-2     & $0.996$ & $0.996$ & $0.996\,(0.0000)$ \\
+      & MNLI      & $0.825$ & $0.799$ & $0.812\,(0.0181)$ \\
+      & SQuAD     & $0.885$ & $0.912$ & $0.898\,(0.0189)$ \\
+      & TriviaQA  & $0.309$ & $0.256$ & $0.283\,(0.0374)$ \\
+      & GSM8K     & $0.821$ & $0.832$ & $0.826\,(0.0081)$ \\
+      & XSUM      & $0.318$ & $0.326$ & $0.322\,(0.0051)$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -49,27 +53,37 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
   on Qwen3-4B: validation BERTScore-F1 per seed.}
   \label{tab:init_per_seed}
   \small
-  \begin{tabular}{llcccc}
+  \begin{tabular}{llccc}
     \toprule
-    Init mode & Dataset & Seed 0 & Seed 1 & Seed 2 & Mean (std) \\
+    Init mode & Dataset & Seed 0 & Seed 1 & Mean (std) \\
     \midrule
-    \texttt{cluster\_answer} & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{cluster\_answer} & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{text}            & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{text}            & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{random\_vocab}   & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{random\_vocab}   & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{task\_text}      & SQuAD & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
-    \texttt{task\_text}      & GSM8K & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{red}{X (X)} \\
+    \texttt{cluster\_answer} & SQuAD & $0.880$ & $0.892$ & $0.886\,(0.0081)$ \\
+    \texttt{cluster\_answer} & GSM8K & $0.791$ & $0.798$ & $0.795\,(0.0053)$ \\
+    \texttt{text}            & SQuAD & $0.899$ & $0.905$ & $0.902\,(0.0048)$ \\
+    \texttt{text}            & GSM8K & $0.822$ & $0.808$ & $0.815\,(0.0094)$ \\
+    \texttt{random\_vocab}   & SQuAD & $0.886$ & $0.900$ & $0.893\,(0.0098)$ \\
+    \texttt{random\_vocab}   & GSM8K & $0.818$ & $0.811$ & $0.814\,(0.0048)$ \\
+    \texttt{task\_text}      & SQuAD & $0.883$ & $0.895$ & $0.889\,(0.0086)$ \\
+    \texttt{task\_text}      & GSM8K & $0.813$ & $0.803$ & $0.808\,(0.0066)$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\section{Cross-Dataset Transfer Matrix --- Qwen3-0.6B}
+\section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-8B}
 \label{app:transfer_0p6b}
 
-Companion to Figure~\ref{fig:transfer_matrix}; the 4B matrix is
-discussed in \S\ref{sec:exp_main}.
+Companions to Figure~\ref{fig:transfer_matrix} (Qwen3-4B); all three matrices
+share the construction described in \S\ref{sec:exp_main}: each cell is the mean
+$\Delta$BERTScore-F1 over seeds $\{0,1\}$ between the trained soft prompt and the
+same-run untrained baseline, rows are the six training datasets, and columns the
+ten evaluation datasets. The 0.6B matrix (Figure~\ref{fig:transfer_matrix_0p6b})
+shows the same answer-format block structure as 4B, with slightly weaker
+negative transfer. The 8B matrix (Figure~\ref{fig:transfer_matrix_8b}) follows
+the same pattern on its clean rows; its MNLI and XSUM training rows are affected
+by the cross-evaluation logging fault noted in \S\ref{sec:exp_main} (the MNLI row
+reads identically zero because the trained scores were overwritten with the
+baseline, and the XSUM row was not recorded), so neither row should be read as a
+genuine transfer result.
 
 \begin{figure}[htbp]
   \centering
@@ -81,119 +95,91 @@ discussed in \S\ref{sec:exp_main}.
   \node[lbl, rotate=45, anchor=west] at (0.00, 6.13) {SST-2};
   \node[lbl, rotate=45, anchor=west] at (1.05, 6.13) {MNLI};
   \node[lbl, rotate=45, anchor=west] at (2.10, 6.13) {SQuAD};
-  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {GSM8K};
-  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {TriviaQA};
-  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {RACE};
-  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {BioASQ};
-  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {DuoRC};
-  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.20, 7.13) {Evaluated on $\rightarrow$};
+  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {TriviaQA};
+  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {GSM8K};
+  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {XSUM};
+  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {RACE};
+  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
+  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
+  \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
+  \node[lbl, anchor=south] at (4.72, 7.13) {Evaluated on $\rightarrow$};
   \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
   \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
   \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
-  \node[lbl, anchor=east] at (-0.55, 3.72) {GSM8K};
-  \node[lbl, anchor=east] at (-0.55, 3.10) {TriviaQA};
-  \node[lbl, anchor=east] at (-0.55, 2.48) {RACE};
-  \node[lbl, anchor=east] at (-0.55, 1.86) {BioASQ};
-  \node[lbl, anchor=east] at (-0.55, 1.24) {DuoRC};
-  \node[lbl, anchor=east] at (-0.55, 0.62) {DROP};
-  \node[lbl, rotate=90, anchor=south] at (-2.05, 3.10) {Trained on $\downarrow$};
-  \node[cell, fill=green!14!white, diag] at (0.00, 5.58) {$+0.18$};
-  \node[cell, fill=green!45!white] at (1.05, 5.58) {$+0.56$};
-  \node[cell, fill=green!24!white] at (2.10, 5.58) {$+0.30$};
-  \node[cell, fill=red!21!white] at (3.15, 5.58) {$-0.14$};
-  \node[cell, fill=green!8!white] at (4.20, 5.58) {$+0.10$};
-  \node[cell, fill=green!7!white] at (5.25, 5.58) {$+0.09$};
-  \node[cell, fill=green!6!white] at (6.30, 5.58) {$+0.07$};
-  \node[cell, fill=green!19!white] at (7.35, 5.58) {$+0.23$};
-  \node[cell, fill=green!7!white] at (8.40, 5.58) {$+0.09$};
-  \node[cell, fill=red!1!white] at (0.00, 4.96) {$-0.01$};
-  \node[cell, fill=green!20!white, diag] at (1.05, 4.96) {$+0.25$};
-  \node[cell, fill=green!11!white] at (2.10, 4.96) {$+0.14$};
-  \node[cell, fill=green!44!white] at (3.15, 4.96) {$+0.56$};
-  \node[cell, fill=green!2!white] at (4.20, 4.96) {$+0.03$};
-  \node[cell, fill=green!3!white] at (5.25, 4.96) {$+0.03$};
-  \node[cell, fill=green!4!white] at (6.30, 4.96) {$+0.05$};
-  \node[cell, fill=green!9!white] at (7.35, 4.96) {$+0.11$};
-  \node[cell, fill=green!3!white] at (8.40, 4.96) {$+0.04$};
-  \node[cell, fill=red!4!white] at (0.00, 4.34) {$-0.03$};
-  \node[cell, fill=green!3!white] at (1.05, 4.34) {$+0.04$};
-  \node[cell, fill=green!52!white, diag] at (2.10, 4.34) {$+0.64$};
-  \node[cell, fill=green!65!white] at (3.15, 4.34) {$+0.81$};
-  \node[cell, fill=green!14!white] at (4.20, 4.34) {$+0.18$};
-  \node[cell, fill=green!3!white] at (5.25, 4.34) {$+0.04$};
-  \node[cell, fill=green!14!white] at (6.30, 4.34) {$+0.17$};
-  \node[cell, fill=green!24!white] at (7.35, 4.34) {$+0.30$};
-  \node[cell, fill=green!32!white] at (8.40, 4.34) {$+0.41$};
-  \node[cell, fill=red!7!white] at (0.00, 3.72) {$-0.05$};
-  \node[cell, fill=red!1!white] at (1.05, 3.72) {$-0.00$};
-  \node[cell, fill=green!14!white] at (2.10, 3.72) {$+0.18$};
-  \node[cell, fill=green!75!white, diag] at (3.15, 3.72) {$+0.95$};
-  \node[cell, fill=green!4!white] at (4.20, 3.72) {$+0.05$};
-  \node[cell, fill=green!3!white] at (5.25, 3.72) {$+0.03$};
-  \node[cell, fill=green!9!white] at (6.30, 3.72) {$+0.11$};
-  \node[cell, fill=green!5!white] at (7.35, 3.72) {$+0.06$};
-  \node[cell, fill=green!5!white] at (8.40, 3.72) {$+0.07$};
-  \node[cell, fill=green!0!white] at (0.00, 3.10) {$+0.00$};
-  \node[cell, fill=green!6!white] at (1.05, 3.10) {$+0.07$};
-  \node[cell, fill=green!39!white] at (2.10, 3.10) {$+0.49$};
-  \node[cell, fill=green!67!white] at (3.15, 3.10) {$+0.83$};
-  \node[cell, fill=green!19!white, diag] at (4.20, 3.10) {$+0.24$};
-  \node[cell, fill=green!1!white] at (5.25, 3.10) {$+0.02$};
-  \node[cell, fill=green!15!white] at (6.30, 3.10) {$+0.19$};
-  \node[cell, fill=green!23!white] at (7.35, 3.10) {$+0.29$};
-  \node[cell, fill=green!43!white] at (8.40, 3.10) {$+0.53$};
-  \node[cell, fill=red!5!white] at (0.00, 2.48) {$-0.03$};
-  \node[cell, fill=red!2!white] at (1.05, 2.48) {$-0.01$};
-  \node[cell, fill=green!6!white] at (2.10, 2.48) {$+0.07$};
-  \node[cell, fill=green!4!white] at (3.15, 2.48) {$+0.05$};
-  \node[cell, fill=green!3!white] at (4.20, 2.48) {$+0.04$};
-  \node[cell, fill=green!4!white, diag] at (5.25, 2.48) {$+0.05$};
-  \node[cell, fill=green!3!white] at (6.30, 2.48) {$+0.04$};
-  \node[cell, fill=red!15!white] at (7.35, 2.48) {$-0.10$};
-  \node[cell, fill=green!24!white] at (8.40, 2.48) {$+0.30$};
-  \node[cell, fill=red!4!white] at (0.00, 1.86) {$-0.03$};
-  \node[cell, fill=red!4!white] at (1.05, 1.86) {$-0.02$};
-  \node[cell, fill=green!40!white] at (2.10, 1.86) {$+0.50$};
-  \node[cell, fill=green!35!white] at (3.15, 1.86) {$+0.43$};
-  \node[cell, fill=green!11!white] at (4.20, 1.86) {$+0.14$};
-  \node[cell, fill=green!2!white] at (5.25, 1.86) {$+0.02$};
-  \node[cell, fill=green!37!white, diag] at (6.30, 1.86) {$+0.46$};
-  \node[cell, fill=green!14!white] at (7.35, 1.86) {$+0.17$};
-  \node[cell, fill=green!40!white] at (8.40, 1.86) {$+0.50$};
-  \node[cell, fill=red!8!white] at (0.00, 1.24) {$-0.06$};
-  \node[cell, fill=red!3!white] at (1.05, 1.24) {$-0.02$};
-  \node[cell, fill=green!44!white] at (2.10, 1.24) {$+0.55$};
-  \node[cell, fill=green!32!white] at (3.15, 1.24) {$+0.40$};
-  \node[cell, fill=green!10!white] at (4.20, 1.24) {$+0.13$};
-  \node[cell, fill=green!2!white] at (5.25, 1.24) {$+0.03$};
-  \node[cell, fill=green!10!white] at (6.30, 1.24) {$+0.12$};
-  \node[cell, fill=green!30!white, diag] at (7.35, 1.24) {$+0.38$};
-  \node[cell, fill=green!37!white] at (8.40, 1.24) {$+0.47$};
-  \node[cell, fill=green!1!white] at (0.00, 0.62) {$+0.02$};
-  \node[cell, fill=red!8!white] at (1.05, 0.62) {$-0.06$};
-  \node[cell, fill=green!41!white] at (2.10, 0.62) {$+0.51$};
-  \node[cell, fill=green!75!white] at (3.15, 0.62) {$+0.96$};
-  \node[cell, fill=green!13!white] at (4.20, 0.62) {$+0.17$};
-  \node[cell, fill=green!2!white] at (5.25, 0.62) {$+0.03$};
-  \node[cell, fill=green!25!white] at (6.30, 0.62) {$+0.31$};
-  \node[cell, fill=green!27!white] at (7.35, 0.62) {$+0.33$};
-  \node[cell, fill=green!60!white, diag] at (8.40, 0.62) {$+0.75$};
-  % redraw full outline on diagonal cells (adjacent cells overdraw their S/E edges)
-  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48,6.30/1.86,7.35/1.24,8.40/0.62}
+  \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
+  \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
+  \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
+  \node[lbl, rotate=90, anchor=south] at (-1.75, 4.03) {Trained on $\downarrow$};
+  \node[cell, fill=green!11!white, diag] at (0.00, 5.58) {$+0.13$};
+  \node[cell, fill=green!37!white] at (1.05, 5.58) {$+0.46$};
+  \node[cell, fill=green!19!white] at (2.10, 5.58) {$+0.24$};
+  \node[cell, fill=green!17!white] at (3.15, 5.58) {$+0.22$};
+  \node[cell, fill=red!21!white] at (4.20, 5.58) {$-0.14$};
+  \node[cell, fill=green!4!white] at (5.25, 5.58) {$+0.05$};
+  \node[cell, fill=green!12!white] at (6.30, 5.58) {$+0.15$};
+  \node[cell, fill=green!9!white] at (7.35, 5.58) {$+0.12$};
+  \node[cell, fill=green!17!white] at (8.40, 5.58) {$+0.21$};
+  \node[cell, fill=green!4!white] at (9.45, 5.58) {$+0.05$};
+  \node[cell, fill=red!57!white] at (0.00, 4.96) {$-0.38$};
+  \node[cell, fill=green!22!white, diag] at (1.05, 4.96) {$+0.28$};
+  \node[cell, fill=green!10!white] at (2.10, 4.96) {$+0.13$};
+  \node[cell, fill=green!3!white] at (3.15, 4.96) {$+0.04$};
+  \node[cell, fill=green!39!white] at (4.20, 4.96) {$+0.49$};
+  \node[cell, fill=green!0!white] at (5.25, 4.96) {$+0.01$};
+  \node[cell, fill=green!2!white] at (6.30, 4.96) {$+0.02$};
+  \node[cell, fill=green!4!white] at (7.35, 4.96) {$+0.05$};
+  \node[cell, fill=green!6!white] at (8.40, 4.96) {$+0.07$};
+  \node[cell, fill=green!4!white] at (9.45, 4.96) {$+0.05$};
+  \node[cell, fill=red!7!white] at (0.00, 4.34) {$-0.05$};
+  \node[cell, fill=red!29!white] at (1.05, 4.34) {$-0.20$};
+  \node[cell, fill=green!48!white, diag] at (2.10, 4.34) {$+0.61$};
+  \node[cell, fill=green!12!white] at (3.15, 4.34) {$+0.14$};
+  \node[cell, fill=green!67!white] at (4.20, 4.34) {$+0.83$};
+  \node[cell, fill=red!6!white] at (5.25, 4.34) {$-0.04$};
+  \node[cell, fill=red!9!white] at (6.30, 4.34) {$-0.06$};
+  \node[cell, fill=green!9!white] at (7.35, 4.34) {$+0.11$};
+  \node[cell, fill=green!21!white] at (8.40, 4.34) {$+0.26$};
+  \node[cell, fill=green!13!white] at (9.45, 4.34) {$+0.16$};
+  \node[cell, fill=green!0!white] at (0.00, 3.72) {$+0.00$};
+  \node[cell, fill=green!5!white] at (1.05, 3.72) {$+0.06$};
+  \node[cell, fill=green!28!white] at (2.10, 3.72) {$+0.35$};
+  \node[cell, fill=green!17!white, diag] at (3.15, 3.72) {$+0.21$};
+  \node[cell, fill=green!63!white] at (4.20, 3.72) {$+0.79$};
+  \node[cell, fill=green!0!white] at (5.25, 3.72) {$+0.00$};
+  \node[cell, fill=green!3!white] at (6.30, 3.72) {$+0.04$};
+  \node[cell, fill=green!12!white] at (7.35, 3.72) {$+0.15$};
+  \node[cell, fill=green!11!white] at (8.40, 3.72) {$+0.14$};
+  \node[cell, fill=green!11!white] at (9.45, 3.72) {$+0.14$};
+  \node[cell, fill=red!5!white] at (0.00, 3.10) {$-0.03$};
+  \node[cell, fill=red!1!white] at (1.05, 3.10) {$-0.01$};
+  \node[cell, fill=green!15!white] at (2.10, 3.10) {$+0.18$};
+  \node[cell, fill=green!3!white] at (3.15, 3.10) {$+0.03$};
+  \node[cell, fill=green!75!white, diag] at (4.20, 3.10) {$+0.94$};
+  \node[cell, fill=green!0!white] at (5.25, 3.10) {$+0.00$};
+  \node[cell, fill=green!3!white] at (6.30, 3.10) {$+0.04$};
+  \node[cell, fill=green!3!white] at (7.35, 3.10) {$+0.04$};
+  \node[cell, fill=green!4!white] at (8.40, 3.10) {$+0.06$};
+  \node[cell, fill=green!5!white] at (9.45, 3.10) {$+0.06$};
+  \node[cell, fill=red!11!white] at (0.00, 2.48) {$-0.07$};
+  \node[cell, fill=red!19!white] at (1.05, 2.48) {$-0.13$};
+  \node[cell, fill=green!16!white] at (2.10, 2.48) {$+0.20$};
+  \node[cell, fill=green!2!white] at (3.15, 2.48) {$+0.03$};
+  \node[cell, fill=green!51!white] at (4.20, 2.48) {$+0.63$};
+  \node[cell, fill=green!8!white, diag] at (5.25, 2.48) {$+0.10$};
+  \node[cell, fill=red!8!white] at (6.30, 2.48) {$-0.06$};
+  \node[cell, fill=green!2!white] at (7.35, 2.48) {$+0.03$};
+  \node[cell, fill=green!9!white] at (8.40, 2.48) {$+0.11$};
+  \node[cell, fill=green!16!white] at (9.45, 2.48) {$+0.20$};
+  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
-  % --- off-diagonal row-mean column (transfer to OTHER datasets) ---
-  \node[lbl, anchor=south, align=center] at (9.80, 6.20) {Off-diag\\mean};
-  \node[cell, fill=gray!10] at (9.80, 5.58) {$+0.16$};
-  \node[cell, fill=gray!10] at (9.80, 4.96) {$+0.12$};
-  \node[cell, fill=gray!10] at (9.80, 4.34) {$+0.24$};
-  \node[cell, fill=gray!10] at (9.80, 3.72) {$+0.06$};
-  \node[cell, fill=gray!10] at (9.80, 3.10) {$+0.30$};
-  \node[cell, fill=gray!10] at (9.80, 2.48) {$+0.05$};
-  \node[cell, fill=gray!10] at (9.80, 1.86) {$+0.21$};
-  \node[cell, fill=gray!10] at (9.80, 1.24) {$+0.20$};
-  \node[cell, fill=gray!10] at (9.80, 0.62) {$+0.28$};
-  \begin{scope}[yshift=-1.5cm, xshift=2.23cm]
+  \node[lbl, anchor=south, align=center] at (10.85, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (10.85, 5.58) {$+0.15$};
+  \node[cell, fill=gray!10] at (10.85, 4.96) {$+0.05$};
+  \node[cell, fill=gray!10] at (10.85, 4.34) {$+0.13$};
+  \node[cell, fill=gray!10] at (10.85, 3.72) {$+0.19$};
+  \node[cell, fill=gray!10] at (10.85, 3.10) {$+0.04$};
+  \node[cell, fill=gray!10] at (10.85, 2.48) {$+0.10$};
+  \begin{scope}[yshift=-1.0cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
     \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
@@ -201,8 +187,117 @@ discussed in \S\ref{sec:exp_main}.
     \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
   \end{scope}
 \end{tikzpicture}
-  \caption{Cross-dataset transfer matrix for Qwen3-0.6B (single seed,
-           rescaled BERTScore-F1). Same construction as
+  \caption{Cross-dataset transfer matrix for Qwen3-0.6B (mean over seeds
+           $\{0,1\}$, rescaled BERTScore-F1). Same construction as
            Figure~\ref{fig:transfer_matrix}.}
   \label{fig:transfer_matrix_0p6b}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[
+    cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, thick, inner sep=0pt},
+    lbl/.style={font=\scriptsize\bfseries, color=gray!70!black},
+    diag/.style={draw=black, line width=0.8pt},
+  ]
+  \node[lbl, rotate=45, anchor=west] at (0.00, 6.13) {SST-2};
+  \node[lbl, rotate=45, anchor=west] at (1.05, 6.13) {MNLI};
+  \node[lbl, rotate=45, anchor=west] at (2.10, 6.13) {SQuAD};
+  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {TriviaQA};
+  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {GSM8K};
+  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {XSUM};
+  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {RACE};
+  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
+  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
+  \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
+  \node[lbl, anchor=south] at (4.72, 7.13) {Evaluated on $\rightarrow$};
+  \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
+  \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
+  \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
+  \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
+  \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
+  \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
+  \node[lbl, rotate=90, anchor=south] at (-1.75, 4.03) {Trained on $\downarrow$};
+  \node[cell, fill=green!1!white, diag] at (0.00, 5.58) {$+0.01$};
+  \node[cell, fill=red!4!white] at (1.05, 5.58) {$-0.02$};
+  \node[cell, fill=green!16!white] at (2.10, 5.58) {$+0.20$};
+  \node[cell, fill=green!4!white] at (3.15, 5.58) {$+0.05$};
+  \node[cell, fill=green!56!white] at (4.20, 5.58) {$+0.70$};
+  \node[cell, fill=red!0!white] at (5.25, 5.58) {$-0.00$};
+  \node[cell, fill=red!5!white] at (6.30, 5.58) {$-0.04$};
+  \node[cell, fill=green!7!white] at (7.35, 5.58) {$+0.09$};
+  \node[cell, fill=green!6!white] at (8.40, 5.58) {$+0.08$};
+  \node[cell, fill=red!7!white] at (9.45, 5.58) {$-0.05$};
+  \node[cell, fill=green!0!white] at (0.00, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white, diag] at (1.05, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (2.10, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (3.15, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (4.20, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (5.25, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (6.30, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (7.35, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (8.40, 4.96) {$+0.00$};
+  \node[cell, fill=green!0!white] at (9.45, 4.96) {$+0.00$};
+  \node[cell, fill=red!0!white] at (0.00, 4.34) {$-0.00$};
+  \node[cell, fill=red!7!white] at (1.05, 4.34) {$-0.05$};
+  \node[cell, fill=green!49!white, diag] at (2.10, 4.34) {$+0.61$};
+  \node[cell, fill=green!7!white] at (3.15, 4.34) {$+0.09$};
+  \node[cell, fill=green!59!white] at (4.20, 4.34) {$+0.74$};
+  \node[cell, fill=red!1!white] at (5.25, 4.34) {$-0.01$};
+  \node[cell, fill=green!3!white] at (6.30, 4.34) {$+0.04$};
+  \node[cell, fill=green!30!white] at (7.35, 4.34) {$+0.37$};
+  \node[cell, fill=green!44!white] at (8.40, 4.34) {$+0.55$};
+  \node[cell, fill=green!53!white] at (9.45, 4.34) {$+0.66$};
+  \node[cell, fill=green!1!white] at (0.00, 3.72) {$+0.01$};
+  \node[cell, fill=red!4!white] at (1.05, 3.72) {$-0.03$};
+  \node[cell, fill=green!64!white] at (2.10, 3.72) {$+0.80$};
+  \node[cell, fill=green!18!white, diag] at (3.15, 3.72) {$+0.23$};
+  \node[cell, fill=green!10!white] at (4.20, 3.72) {$+0.12$};
+  \node[cell, fill=green!2!white] at (5.25, 3.72) {$+0.03$};
+  \node[cell, fill=red!7!white] at (6.30, 3.72) {$-0.05$};
+  \node[cell, fill=green!20!white] at (7.35, 3.72) {$+0.25$};
+  \node[cell, fill=green!37!white] at (8.40, 3.72) {$+0.46$};
+  \node[cell, fill=green!28!white] at (9.45, 3.72) {$+0.35$};
+  \node[cell, fill=green!0!white] at (0.00, 3.10) {$+0.01$};
+  \node[cell, fill=red!7!white] at (1.05, 3.10) {$-0.05$};
+  \node[cell, fill=green!42!white] at (2.10, 3.10) {$+0.52$};
+  \node[cell, fill=green!9!white] at (3.15, 3.10) {$+0.11$};
+  \node[cell, fill=green!70!white, diag] at (4.20, 3.10) {$+0.88$};
+  \node[cell, fill=green!1!white] at (5.25, 3.10) {$+0.01$};
+  \node[cell, fill=green!0!white] at (6.30, 3.10) {$+0.00$};
+  \node[cell, fill=green!34!white] at (7.35, 3.10) {$+0.42$};
+  \node[cell, fill=green!42!white] at (8.40, 3.10) {$+0.53$};
+  \node[cell, fill=green!35!white] at (9.45, 3.10) {$+0.44$};
+  \node[cell, fill=white] at (0.00, 2.48) {n/a};
+  \node[cell, fill=white] at (1.05, 2.48) {n/a};
+  \node[cell, fill=white] at (2.10, 2.48) {n/a};
+  \node[cell, fill=white] at (3.15, 2.48) {n/a};
+  \node[cell, fill=white] at (4.20, 2.48) {n/a};
+  \node[cell, fill=white, diag] at (5.25, 2.48) {n/a};
+  \node[cell, fill=white] at (6.30, 2.48) {n/a};
+  \node[cell, fill=white] at (7.35, 2.48) {n/a};
+  \node[cell, fill=white] at (8.40, 2.48) {n/a};
+  \node[cell, fill=white] at (9.45, 2.48) {n/a};
+  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
+    \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
+  \node[lbl, anchor=south, align=center] at (10.85, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (10.85, 5.58) {$+0.11$};
+  \node[cell, fill=gray!10] at (10.85, 4.96) {$+0.00$};
+  \node[cell, fill=gray!10] at (10.85, 4.34) {$+0.27$};
+  \node[cell, fill=gray!10] at (10.85, 3.72) {$+0.22$};
+  \node[cell, fill=gray!10] at (10.85, 3.10) {$+0.22$};
+  \node[cell, fill=gray!10] at (10.85, 2.48) {n/a};
+  \begin{scope}[yshift=-1.0cm, xshift=2.23cm]
+    \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
+    \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
+    \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
+    \node[font=\scriptsize, anchor=north] at (-0.1, -0.18) {$-0.50$};
+    \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
+  \end{scope}
+\end{tikzpicture}
+  \caption{Cross-dataset transfer matrix for Qwen3-8B (mean over seeds
+           $\{0,1\}$, rescaled BERTScore-F1). The MNLI row (identically zero) and
+           the XSUM row (\textsf{n/a}) reflect a cross-evaluation logging fault,
+           not real transfer; see \S\ref{sec:exp_main}.}
+  \label{fig:transfer_matrix_8b}
 \end{figure}
