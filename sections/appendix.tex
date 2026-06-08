@@ -69,6 +69,56 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
   \end{tabular}
 \end{table}
 
+\section{Multi-Metric In-Domain Results}
+\label{app:multimetric}
+
+Table~\ref{tab:multimetric_indomain} reports the same-dataset gain
+$\Delta = \text{trained}-\text{baseline}$ for the main sweep under the semantic
+metric (BERTScore-F1) and the two lexical cross-checks (token-F1, exact-match),
+for all three Qwen3 scales. ROUGE-L and BLEU-1 are omitted (Pearson
+$r \approx 1.0$ with token-F1 over all evaluation cells); BLEU-4 is omitted as
+unstable on the short classification/NLI outputs. Qwen3-8B on MNLI and XSUM is
+excluded (logging fault, cf.\ \S\ref{sec:exp_main}). The semantic and lexical
+metrics agree in sign on every cell; they diverge most in \emph{magnitude} on the
+generative tasks (GSM8K, TriviaQA), where semantic credit exceeds exact-answer
+credit, and on SQuAD, where exact-match exceeds BERTScore.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Same-dataset $\Delta$ under BERTScore-F1 (BERT), token-F1 (tok), and
+  exact-match (EM), mean over seeds $\{0,1\}$, main sweep.}
+  \label{tab:multimetric_indomain}
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{ll ccc}
+    \toprule
+    Model & Dataset & $\Delta$BERT & $\Delta$tok & $\Delta$EM \\
+    \midrule
+    \multirow{6}{*}{Qwen3-0.6B}
+      & SST-2    & $+0.13$ & $+0.17$ & $+0.17$ \\
+      & MNLI     & $+0.28$ & $+0.33$ & $+0.33$ \\
+      & SQuAD    & $+0.61$ & $+0.61$ & $+0.84$ \\
+      & TriviaQA & $+0.21$ & $+0.04$ & $+0.04$ \\
+      & GSM8K    & $+0.94$ & $+0.01$ & $+0.01$ \\
+      & XSUM     & $+0.10$ & $+0.06$ & $+0.00$ \\
+    \midrule
+    \multirow{6}{*}{Qwen3-4B}
+      & SST-2    & $+0.02$ & $+0.07$ & $+0.07$ \\
+      & MNLI     & $+0.40$ & $+0.32$ & $+0.32$ \\
+      & SQuAD    & $+0.68$ & $+0.67$ & $+0.93$ \\
+      & TriviaQA & $+0.27$ & $+0.16$ & $+0.20$ \\
+      & GSM8K    & $+0.97$ & $+0.26$ & $+0.27$ \\
+      & XSUM     & $+0.15$ & $+0.11$ & $+0.00$ \\
+    \midrule
+    \multirow{4}{*}{Qwen3-8B}
+      & SST-2    & $+0.01$ & $+0.05$ & $+0.05$ \\
+      & SQuAD    & $+0.61$ & $+0.63$ & $+0.91$ \\
+      & TriviaQA & $+0.23$ & $+0.04$ & $+0.09$ \\
+      & GSM8K    & $+0.88$ & $+0.22$ & $+0.23$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-8B}
 \label{app:transfer_0p6b}
 

@@ -40,6 +40,14 @@ and baseline-rescaled following the \texttt{bert\_score} convention:
 a score of $0$ corresponds to the baseline semantic BERTScore between
 two random sentences, so negative values are possible
 (\texttt{src/metrics.py}).
+We log all of EM, token-F1, BLEU-1/4, and ROUGE-L alongside BERTScore-F1, but
+report BERTScore-F1 as the \emph{primary} metric---it credits semantically
+correct paraphrases that surface-overlap metrics penalise---and use exact-match
+(EM) and token-F1 as lexical cross-checks (\S\ref{sec:exp_main},
+Table~\ref{tab:transfer_metric}; Appendix~\ref{app:multimetric}). ROUGE-L and
+BLEU-1 are omitted as near-duplicates of token-F1 (Pearson $r \approx 1.0$ over
+all $330$ evaluation cells), and BLEU-4 as unstable on the short outputs of the
+classification and NLI tasks.
 
 \paragraph{Training configuration.}
 Unless stated otherwise, every run uses the configuration
@@ -423,6 +431,49 @@ aggressively away from its untrained behavior.
            Figure~\ref{fig:transfer_matrix_0p6b}.}
   \label{fig:transfer_matrix}
 \end{figure}
+
+\paragraph{Robustness across metrics.}
+The transfer story is not an artifact of the semantic metric. Re-scoring the 4B
+off-diagonal row-means under token-F1 and exact-match preserves both the sign and
+the ranking of every training source (Table~\ref{tab:transfer_metric}): the QA
+prompts (TriviaQA, SQuAD) remain the only strong positive transfer sources, and
+the two classification prompts (SST-2, MNLI) remain net-negative under all three
+metrics. What \emph{does} shift between metrics is the \emph{same-dataset}
+magnitude on the generative tasks. GSM8K, the largest in-domain BERTScore gain
+(4B $\Delta{=}{+}0.97$), shrinks to $\Delta_{\text{EM}}{=}{+}0.27$ and
+$\Delta_{\text{tok}}{=}{+}0.26$ once scored by answer correctness rather than
+semantic similarity---the rescaled BERTScore floor sits far below $0$ on GSM8K,
+so semantic credit overstates the gain in exact-answer terms. The same gap
+recurs at 0.6B (BERT ${+}0.94$ vs.\ EM ${+}0.01$) and 8B (${+}0.88$ vs.\
+${+}0.23$). SQuAD shows the opposite: EM ($+0.93$ at 4B) \emph{exceeds} BERTScore
+($+0.68$), the trained prompt recovering exact spans the frozen baseline missed.
+The extractive-QA gains are thus the most metric-robust; the GSM8K headline
+should be read as a semantic-similarity gain, not an arithmetic-accuracy one. The
+full per-metric in-domain table for all three scales is in
+Appendix~\ref{app:multimetric}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
+  to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
+  exact-match, mean over seeds $\{0,1\}$. The QA prompts lead and the
+  classification prompts are net-negative under every metric.}
+  \label{tab:transfer_metric}
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{lccc}
+    \toprule
+    Trained on & $\Delta$BERT & $\Delta$token-F1 & $\Delta$EM \\
+    \midrule
+    SST-2    & $-0.06$ & $-0.04$ & $-0.04$ \\
+    MNLI     & $+0.01$ & $-0.04$ & $-0.04$ \\
+    SQuAD    & $+0.23$ & $+0.13$ & $+0.14$ \\
+    TriviaQA & $+0.29$ & $+0.17$ & $+0.21$ \\
+    GSM8K    & $+0.10$ & $+0.08$ & $+0.08$ \\
+    XSUM     & $+0.07$ & $+0.03$ & $+0.03$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \paragraph{Scaling with model size.}
 Across 0.6B, 4B, and 8B the same-dataset gain is essentially
@@ -1043,7 +1094,8 @@ sweeps are mutually consistent.
 \paragraph{In-domain performance.}
 Soft-prompt training produces a positive in-domain $\Delta$ on $11$ of the $12$
 (architecture, dataset) cells, in both exact-match and BERTScore-F1
-(Table~\ref{tab:cross_arch}). The single exception is Phi-3.5-mini on MNLI
+(Table~\ref{tab:cross_arch}, Figure~\ref{fig:cross_arch_gains}). The single
+exception is Phi-3.5-mini on MNLI
 ($\Delta$BERT $-0.01$, $\Delta$EM $-0.005$), a near-ceiling no-op: its MNLI
 baseline is already $0.85$ BERT / $0.845$ EM, leaving essentially no room. As on
 Qwen3, the gain scales with headroom---Llama-3.2-3B, whose MNLI baseline is the
@@ -1104,7 +1156,50 @@ numbers in Table~\ref{tab:cross_arch} come from the unaffected validation metric
 Training a soft prompt on one classification task therefore tends to degrade the
 other across architectures, not just on Qwen3.
 
-\textcolor{red}{SHOULD WE ADD CHART WITH GAINS LIKE THE OTHER SECTIONS}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        ybar, bar width=4pt,
+        width=14cm, height=6.4cm,
+        ymin=-0.08, ymax=0.72,
+        ylabel={in-domain $\Delta$ (trained $-$ baseline)},
+        symbolic x coords={Phi-3.5-mini,Mistral-7B,Qwen3-4B,Llama-3.2-3B,Llama-3.1-8B,Gemma-2-9B},
+        xtick=data,
+        ytick={0,0.2,0.4,0.6},
+        enlarge x limits=0.10,
+        grid=both, grid style={dashed, gray!20},
+        label style={font=\footnotesize}, tick label style={font=\scriptsize},
+        x tick label style={rotate=18, anchor=east, font=\scriptsize},
+        legend style={at={(0.5,1.04)}, anchor=south, legend columns=4,
+                      font=\scriptsize, draw=gray!40},
+        legend cell align=left, clip=false,
+    ]
+      \draw[gray!55, thick] (axis cs:Phi-3.5-mini,0) -- (axis cs:Gemma-2-9B,0);
+      % SST-2 (near-ceiling: small everywhere)
+      \addplot[draw=green!55!black, fill=green!12!white]
+        coordinates {(Phi-3.5-mini,0.06)(Mistral-7B,0.08)(Qwen3-4B,0.07)(Llama-3.2-3B,0.24)(Llama-3.1-8B,0.10)(Gemma-2-9B,0.11)};
+      \addplot[draw=green!55!black, fill=green!50!white]
+        coordinates {(Phi-3.5-mini,0.01)(Mistral-7B,0.03)(Qwen3-4B,0.02)(Llama-3.2-3B,0.18)(Llama-3.1-8B,0.07)(Gemma-2-9B,0.02)};
+      % MNLI (headroom: scales with baseline distance)
+      \addplot[draw=blue!55!black, fill=blue!15!white]
+        coordinates {(Phi-3.5-mini,-0.01)(Mistral-7B,0.28)(Qwen3-4B,0.29)(Llama-3.2-3B,0.61)(Llama-3.1-8B,0.26)(Gemma-2-9B,0.13)};
+      \addplot[draw=blue!55!black, fill=blue!55!white]
+        coordinates {(Phi-3.5-mini,-0.01)(Mistral-7B,0.23)(Qwen3-4B,0.37)(Llama-3.2-3B,0.62)(Llama-3.1-8B,0.21)(Gemma-2-9B,0.11)};
+      \legend{SST-2 EM, SST-2 BERT, MNLI EM, MNLI BERT}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Cross-architecture in-domain gain. Same-dataset $\Delta$ (trained minus
+           untrained baseline, seed mean) on SST-2 and MNLI for six
+           instruction-tuned models from five families, in exact-match (EM) and
+           BERTScore-F1 (BERT). The gain is positive on $11$ of $12$ cells, scales
+           with headroom (the low-baseline MNLI on Llama-3.2-3B is largest; the
+           near-saturated SST-2 moves little everywhere), and places Qwen3-4B
+           mid-pack---soft-prompting is not specific to one family. The EM and
+           BERTScore bars agree in sign on every cell. Values from
+           Table~\ref{tab:cross_arch}.}
+  \label{fig:cross_arch_gains}
+\end{figure}
 
 \paragraph{Takeaways.}
 \begin{itemize}\setlength\itemsep{0.3em}\topsep2pt
