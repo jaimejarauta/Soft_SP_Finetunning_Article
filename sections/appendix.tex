@@ -69,6 +69,8 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
   \end{tabular}
 \end{table}
 
+\newpage
+
 \section{Multi-Metric In-Domain Results}
 \label{app:multimetric}
 
@@ -119,6 +121,8 @@ credit, and on SQuAD, where exact-match exceeds BERTScore.
   \end{tabular}
 \end{table}
 
+\newpage
+
 \section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-8B}
 \label{app:transfer_0p6b}
 
@@ -126,14 +130,7 @@ Companions to Figure~\ref{fig:transfer_matrix} (Qwen3-4B); all three matrices
 share the construction described in \S\ref{sec:exp_main}: each cell is the mean
 $\Delta$BERTScore-F1 over seeds $\{0,1\}$ between the trained soft prompt and the
 same-run untrained baseline, rows are the six training datasets, and columns the
-ten evaluation datasets. The 0.6B matrix (Figure~\ref{fig:transfer_matrix_0p6b})
-shows the same answer-format block structure as 4B, with slightly weaker
-negative transfer. The 8B matrix (Figure~\ref{fig:transfer_matrix_8b}) follows
-the same pattern on its clean rows; its MNLI and XSUM training rows are affected
-by the cross-evaluation logging fault noted in \S\ref{sec:exp_main} (the MNLI row
-reads identically zero because the trained scores were overwritten with the
-baseline, and the XSUM row was not recorded), so neither row should be read as a
-genuine transfer result.
+ten evaluation datasets.
 
 \begin{figure}[htbp]
   \centering

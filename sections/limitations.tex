@@ -24,7 +24,4 @@ Our results are bounded by the following scope choices:
         evaluated.
   \item \textbf{Snap projection.} Soft prompt alignment is only done using cosine-nearest single-token projection. Other methods like top-$k$ search, learnable codebooks, or PEZ-style iterative
         projection during training may close the snap gap further. Furthermore, soft prompts are not transferable between models; each system prompt must therefore be trained per-LLM.
-  \item \textbf{Diagnostics scope.} Attention profiling uses eager attention
-        with a 16-sample cap per checkpoint, and the semantic auxiliary loss
-        is tested only in its multiplicative form (non differentiable).
 \end{itemize}

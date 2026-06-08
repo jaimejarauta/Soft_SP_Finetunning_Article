@@ -1296,8 +1296,6 @@ SST-2 and MNLI reproduces every Qwen3 phenomenon (\S\ref{sec:exp_cross_arch}).
         this finding is about classification tasks, not all task families.
 \end{itemize}
 
-\textcolor{red}{REWDITE THESE QUESTIONS}
-
 \paragraph{\textbf{Open questions and future work.}}
 Our results leave several questions for future work:
 \begin{enumerate}\setlength\itemsep{0.1em}
@@ -1311,4 +1309,19 @@ Our results leave several questions for future work:
         Qwen3---confirming the sink itself on other backbones remains open.
   \item \textbf{Can negative transfer be designed away?} Does joint training on
         SST-2/MNLI resolve or compound their conflict?
+
+  \item \textbf{Does the soft prompt make answers \emph{correct} or merely
+        \emph{well-formed}?} On the generative tasks the semantic gain far exceeds
+        the exact-match gain (GSM8K: $\Delta$BERT ${+}0.97$ vs.\ $\Delta$EM
+        ${+}0.27$ at 4B; \S\ref{sec:exp_main}). This leaves open whether the
+        prompt teaches the frozen model to produce more right answers or only to
+        format its existing answers in a more reference-like way. Decomposing the gain into a formatting component and a correctness component would allow us to discern this.
+
+  \item \textbf{How does the continuous-only gain compare to other finetunnign  methods like LoRA?}
+        Soft-prompting leaves no usable discrete artifact (the gain vanishes on
+        snapping; \S\ref{sec:exp_snap}), unlike LoRA or full fine-tuning, which
+        produce persistent weight deltas. Benchmarking the three on the same tasks
+        would place soft-prompting's accuracy--reusability trade-off in context.
+
+
 \end{enumerate}
