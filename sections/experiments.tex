@@ -89,7 +89,7 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
   axes that vary.}
   \label{tab:sweep_overview}
   \small
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}llll@{}}
     \toprule
     Sweep & Models & Datasets & Init modes \\
@@ -638,6 +638,7 @@ keeps changing past iteration $150$. Every run uses \texttt{cluster\_answer}
 initialization, $\eta{=}10^{-3}$, $\lambda{=}0$, and the same early-stopping
 rule as the main sweep, and all twelve converge to an effective prompt.
 
+\begin{sloppypar}
 For each query position $q$ outside the soft prompt, we take that token's row
 $\bm{\alpha}_q \in \R^{L+n}$ from the post-softmax attention matrix; this row
 records how that token distributes its attention over the $L$ soft-prompt
@@ -656,6 +657,7 @@ spread \emph{within} the prompt and is deliberately decoupled from $s$, the
 total amount of attention the prompt attracts, which we report separately. A
 layer-by-layer version of the profile is logged in parallel via
 \texttt{compute\_sp\_attention\_profile\_by\_layer}.
+\end{sloppypar}
 
 \paragraph{Soft-prompt attention share.}
 \label{par:sp_share}
