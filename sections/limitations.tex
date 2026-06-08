@@ -8,7 +8,7 @@ Our results are bounded by the following scope choices:
         length sweeps use Qwen3 (0.6B, 4B, 8B) only. The cross-architecture sweep
         (\S\ref{sec:exp_cross_arch}) extends the in-domain, snap-gap, and transfer
         findings to six instruction-tuned models from five families
-        (Phi-3.5, Mistral-7B, Qwen3, Llama-3.2/3.1~\citep{touvron2023llama},
+        (Phi-3.5, Mistral-7B, Qwen3, Llama-3.2/3.1~\citep{grattafiori2024llama3},
         Gemma-2), but only on the two classification tasks (SST-2, MNLI);
         extractive-QA and numeric-reasoning behaviour on non-Qwen3 architectures,
         and encoder--decoder models, remain untested.
@@ -22,6 +22,25 @@ Our results are bounded by the following scope choices:
         numeric reasoning, and abstractive summarization (XSUM); transfer to
         other task families (code, dialogue, multi-step reasoning) is not
         evaluated.
+  \item \textbf{Metric and early-stopping alignment.} BERTScore-F1 serves as
+        both the early-stopping signal and the primary reported metric. The
+        selected checkpoint is therefore the one that maximises held-out
+        BERTScore, which may inflate its reported gains relative to lexical
+        metrics (EM, token-F1). The multi-metric cross-check
+        (Table~\ref{tab:transfer_metric}) confirms that transfer rankings are
+        preserved under EM and token-F1, but same-dataset absolute gains on
+        generative tasks---especially GSM8K---should be read alongside the
+        lexical figures in Appendix~\ref{app:multimetric}.
   \item \textbf{Snap projection.} Soft prompt alignment is only done using cosine-nearest single-token projection. Other methods like top-$k$ search, learnable codebooks, or PEZ-style iterative
-        projection during training may close the snap gap further. Furthermore, soft prompts are not transferable between models; each system prompt must therefore be trained per-LLM.
+        projection during training may close the snap gap further.
+  \item \textbf{Model-specificity and non-reusability.} A soft prompt is trained
+        against one model's embedding space and is not transferable to another:
+        the learned $\mathbf{P} \in \R^{L \times d}$ is undefined for a model with
+        a different hidden dimension $d$ or vocabulary $\mathcal{V}$, so each
+        system prompt must be trained per-LLM. Combined with the snap collapse
+        (\S\ref{sec:exp_snap}), the improvement is therefore both
+        model-specific and non-discretizable---it can neither be carried forward
+        as a natural-language system prompt nor reused across architectures
+        without retraining. This is the practical cost of a gain that lives in
+        continuous, off-manifold directions.
 \end{itemize}

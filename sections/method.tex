@@ -341,7 +341,11 @@ profile is
 \end{equation}
 i.e.\ the mean attention weight that non-prompt query tokens (questions and
 answer) place on soft-prompt key position $i$, averaged over the $H$ heads of
-layer $\ell$.
+layer $\ell$.\footnote{Qwen3 uses Grouped Query Attention, where key/value
+projections are shared across groups of query heads. $H$ here denotes the number
+of \emph{query} heads: the post-softmax attention tensor assigns one weight row
+per query head, so the average in Eq.~\ref{eq:attn_profile} runs uniformly over
+all $H$ query-head rows, exactly as in standard multi-head attention.}
 From this we obtain three summary metrics:
 the \emph{layer-averaged profile}
 $\bar{\alpha}_i = \tfrac{1}{L_\text{layers}} \sum_{\ell} \alpha_i^\ell$

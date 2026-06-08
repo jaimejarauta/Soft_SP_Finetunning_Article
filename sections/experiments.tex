@@ -28,7 +28,7 @@ Ten datasets span six task families: binary classification
 BioASQ~\citep{tsatsaronis2015bioasq}, DuoRC~\citep{saha2018duorc},
 DROP~\citep{dua2019drop}), open-domain factual QA
 (TriviaQA~\citep{joshi2017triviaqa}), numeric reasoning
-(GSM8K~\citep{cobbe2021training}), and abstractive summarization (XSUM).
+(GSM8K~\citep{cobbe2021training}), and abstractive summarization (XSUM~\citep{narayan2018xsum}).
 The main cross-dataset sweep trains soft prompts on six of these---SST-2,
 MNLI, SQuAD, TriviaQA, GSM8K, and XSUM---and evaluates every trained
 prompt on all ten; RACE, BioASQ, DuoRC, and DROP therefore appear only as
@@ -173,9 +173,12 @@ ceiling. On SST-2 the score moves $0.84\!\to\!0.97$ at 0.6B ($+0.13$) but only
 $0.97\!\to\!0.99$ at 4B ($+0.02$) and $0.99\!\to\!0.99$ at 8B ($+0.01$); MNLI
 behaves the same way once the baseline climbs, the lone negative diagonal cell
 being 8B on MNLI ($-0.03$ from a baseline of $0.85$). Across the $17$ usable
-cells the in-domain gain correlates $-0.73$ with the frozen baseline: the size
+cells the in-domain gain correlates $-0.73$ with the frozen baseline
+(Pearson, $95\%$ CI $[-0.90, -0.38]$, $n{=}17$, Fisher $z$-transform): the size
 of $\Delta_{\text{in}}$ tracks the distance of the frozen-model output from the
-BERTScore rescaling baseline, not the syntactic difficulty of the task.
+BERTScore rescaling baseline, not the syntactic difficulty of the task. The
+interval is wholly negative but its near-zero upper bound reflects the small
+sample.
 
 \begin{table}[!htbp]
   \centering
@@ -272,7 +275,7 @@ hurting---the classification collapse is a property of the larger models.
 
 \vspace{0.2cm}
 
-\textbf{\emph{(ii)~Transfer follows answer format.}} The extractive-QA
+\textbf{\emph{(ii)~Transfer organizes by answer format (observationally).}} The extractive-QA
 evaluation targets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a block where
 transfer from the QA prompts is positive and the strongest cells cluster
 ($\Delta>0.3$). TriviaQA, the lone open-domain QA training set, feeds this block
@@ -284,7 +287,10 @@ GSM8K is asymmetric: nearly every prompt improves performance \emph{on} it
 (column mean $+0.59$ at 0.6B, $+0.29$ at 4B), but a GSM8K-trained prompt improves
 almost nothing else---it absorbs transfer but does not produce it. XSUM is the
 mirror image of inertness: as both a source ($+0.07$ off-diagonal) and a target
-(column mean $+0.04$) it barely participates.
+(column mean $+0.04$) it barely participates. We note that this block structure
+is an observed pattern in the transfer matrix; the underlying mechanism---whether
+shared answer format, output-length distribution, or another property---is not
+established here and remains a direction for future work.
 
 \vspace{0.2cm}
 
@@ -448,9 +454,18 @@ recurs at 0.6B (BERT ${+}0.94$ vs.\ EM ${+}0.01$) and 8B (${+}0.88$ vs.\
 ${+}0.23$). SQuAD shows the opposite: EM ($+0.93$ at 4B) \emph{exceeds} BERTScore
 ($+0.68$), the trained prompt recovering exact spans the frozen baseline missed.
 The extractive-QA gains are thus the most metric-robust; the GSM8K headline
-should be read as a semantic-similarity gain, not an arithmetic-accuracy one. The
-full per-metric in-domain table for all three scales is in
-Appendix~\ref{app:multimetric}.
+should be read as a semantic-similarity gain, not an arithmetic-accuracy one.
+The discrepancy is most pronounced at 0.6B, where $\Delta$BERT ${+}0.94$
+collapses to $\Delta$EM ${+}0.01$: at that scale the soft prompt changes output
+form without materially improving arithmetic correctness. Practitioners relying
+on BERTScore alone would substantially overestimate the arithmetic benefit on
+GSM8K. XSUM, the only summarization task, shows the same metric split in milder
+form: its in-domain $\Delta$EM is $0.00$ at both 0.6B and 4B (a summary is never
+reproduced verbatim) while $\Delta_{\text{tok}}$ is $+0.06$/$+0.11$ and
+$\Delta$BERT is $+0.10$/$+0.15$, so its small same-dataset gain is a partial
+lexical-overlap improvement rather than an exact-match one, consistent with the
+abstractive nature of the task. The full per-metric in-domain table for all
+three scales is in Appendix~\ref{app:multimetric}.
 
 \begin{table}[htbp]
   \centering
@@ -492,7 +507,13 @@ QA and numeric prompts, whose off-diagonal row means climb with size
 (SQuAD $0.13\!\to\!0.23\!\to\!0.27$, GSM8K $0.04\!\to\!0.10\!\to\!0.22$). In
 short, the prompt adds a roughly fixed surplus on tasks with headroom---
 independent of scale---and transfers that surplus to other datasets
-increasingly well as the model grows.
+increasingly well as the model grows. We note that the 8B off-diagonal mean
+($+0.20$) is computed over only four clean training rows; the two excluded rows
+(MNLI and XSUM) were near-zero transfer sources at 4B ($+0.01$ and $+0.07$
+respectively), so had they logged cleanly at 8B they would most likely have
+lowered this average rather than raised it. The strengthening-with-scale trend
+should therefore be read as a directional observation on the clean rows, not a
+full-coverage estimate.
 
 
 \paragraph{Takeaways.}
@@ -568,7 +589,12 @@ not beat it. \emph{(iii)}~The noise baseline \texttt{random\_vocab} is fully
 competitive ($0.893$/$0.814$), and the default \texttt{cluster\_answer}
 actually lands \emph{below} it on both tasks ($-0.007$ on SQuAD, $-0.020$ on
 GSM8K). On final-quality grounds, then, \texttt{cluster\_answer} is not
-defensible as the default.
+defensible as the default. Because the full spread across modes is at most
+$0.020$ BERTScore-F1 (comparable to the seed standard deviation), the main
+sweep results, which use \texttt{cluster\_answer} throughout, may underperform
+the best initialization by up to this margin; the qualitative conclusions about
+transfer structure, snap gap, and attention are unaffected by a difference of
+this size.
 
 \paragraph{Convergence behavior.}
 On SQuAD the informed \texttt{cluster\_answer} reaches the early-stopping
@@ -582,6 +608,23 @@ $25$, so the choice of initialization affects how quickly the prompt front-loads
 gain, not the endpoint it converges to.
 
 
+
+\subsection{Soft-Prompt Length}
+\label{sec:exp_length}
+
+The length ablation ($L \in \{1, 8, 16, 32, 64\}$, 20 runs total) fixes
+Qwen3-4B on SST-2 and SQuAD with two seeds and \texttt{cluster\_answer}
+initialization, all other settings as in \S\ref{sec:exp_setup}.
+
+On SQuAD, which retains headroom, a single-token prompt ($L{=}1$) reaches a
+validation BERTScore-F1 of $0.77$---most but not all of the $0.87$ plateau
+achieved for $L \geq 8$; seed variance at $L{=}1$ is markedly higher than at
+longer lengths. On the near-saturated SST-2 task, $L{=}1$ matches longer
+prompts exactly and additional positions confer no benefit. The majority of the
+gain is therefore already channelled through the first position, consistent with
+the position-$0$ sink identified in \S\ref{sec:exp_attention}, while the
+remaining positions provide a modest but non-negligible stabilising buffer on
+tasks where headroom exists.
 
 \subsection{Attention Profiling}
 \label{sec:exp_attention}
@@ -606,7 +649,11 @@ $\bar{\alpha}_i$, the same broken down by soft-prompt position
 (\texttt{compute\_sp\_attention\_profile}); and (iii)~its Shannon entropy
 $\mathcal{H}(\bar{\bm{\alpha}}) = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$, with
 $\tilde{\alpha}_i = \bar{\alpha}_i / s$, which measures how evenly that
-attention spreads across the $L$ positions (\texttt{compute\_sp\_entropy}). A
+attention spreads across the $L$ positions (\texttt{compute\_sp\_entropy}).
+Because $\tilde{\alpha}_i$ is normalised by the SP share $s$, this entropy is
+\emph{conditional} on attention reaching the soft prompt: it characterises the
+spread \emph{within} the prompt and is deliberately decoupled from $s$, the
+total amount of attention the prompt attracts, which we report separately. A
 layer-by-layer version of the profile is logged in parallel via
 \texttt{compute\_sp\_attention\_profile\_by\_layer}.
 
@@ -626,8 +673,8 @@ also flat over training: from the first validation step after initialization
 (iteration $25$) onward, $s$ shifts by less than $0.02$ in ten of the twelve
 runs (and under $0.04$ in all); the only
 visible motion is a small settling between iterations $0$ and $25$ (e.g.\ 0.6B
-on SST-2, $0.72{\to}0.63$). The over-attendance is thus something the frozen
-Qwen3 backbone imposes on \emph{any} prefix of clustered embeddings, not
+on SST-2, $0.72{\to}0.63$). The over-attendance is thus a property the frozen
+Qwen3 backbone exhibits for \emph{any} prefix of clustered embeddings, not
 something the optimizer has to learn.
 
 
@@ -665,6 +712,13 @@ every position gets an equal share and drops toward $0$ as the mass piles onto
 one slot. With $L{=}16$ a perfectly even spread would give
 $\mathcal{H} = \log 16 \approx 2.77$ nats; the SQuAD runs instead sit at
 $\mathcal{H} \in [0.41, 0.50]$, far more concentrated than an even spread.
+SST-2 is the exception: its $p_0$ is $0.70$/$0.35$/$0.90$ at 0.6B/4B/8B and the
+two seeds disagree at the smaller scales. We read this as a consequence of the
+near-ceiling baseline rather than a different mechanism: the SST-2 same-dataset
+gain is small ($\Delta$BERT $0.13$/$0.02$/$0.01$), so the optimizer has little
+pressure to settle on any one attention configuration, and which position the
+mass lands on becomes seed-sensitive without affecting downstream score. On
+SQuAD, where headroom is large, both seeds collapse onto position~$0$ regardless.
 
 
 \begin{figure}[htbp]
@@ -921,15 +975,11 @@ $0.97$--$0.98$ late.
 \end{itemize}
 These findings are consistent with the sink behavior
 \citet{xiao2024streaming} describe for raw causal LLMs, and suggest that
-soft-prompt optimization on Qwen3 leans heavily on a single ``sink slot'' that
-the upper layers exploit. It does not, however, reduce \emph{entirely} to that
-one slot: our length ablation ($L \in \{1, 8, 16, 32, 64\}$,
-Table~\ref{tab:sweep_overview}) shows that a single-token prompt recovers most
-but not all of the multi-token gain on a task with headroom (SQuAD: $0.77$ at
-$L{=}1$ versus a $0.87$ plateau for $L \geq 8$, and with markedly higher seed
-variance), while on the near-saturated SST-2 it matches longer prompts exactly.
-The non-sink positions are therefore not fully redundant; they add a small,
-stabilising margin where the task leaves room for it.
+soft-prompt optimization on Qwen3 is associated with a single ``sink slot'' that
+the upper layers appear to use preferentially. It does not, however, reduce
+\emph{entirely} to that one slot: the length ablation (\S\ref{sec:exp_length})
+shows that $L{=}1$ recovers most but not all of the multi-token gain on SQuAD,
+and the non-sink positions add a small, stabilising margin where headroom exists.
 
 \subsection{Continuous-to-Discrete Gap (Alignment Analysis)}
 \label{sec:exp_snap}
@@ -979,9 +1029,6 @@ prompt had earned.
     \bottomrule
   \end{tabular}
 \end{table}
-
-\textcolor{red}{\textbf{REVIEW: KEEP OR DROP THIS CHART? THE SNAPPED BARS ARE
-$\approx 0$ AND BARELY VISIBLE, SO THE FIGURE MOSTLY RESTATES TABLE~\ref{tab:snap_gap}.}}
 
 \begin{figure}[htbp]
   \centering
@@ -1036,13 +1083,15 @@ The token strings we recover by snapping (\texttt{snap/prompt\_text} in
 \texttt{summary.csv}) are not human-readable, but they are not random either:
 the nearest tokens are mostly fragments of the training task's \emph{answer
 space}---exactly what the \texttt{cluster\_answer} initialization seeds them
-with. The GSM8K prompt snaps to a string of bare digits
-(\texttt{``8025164379,30004''}); the MNLI prompt snaps to its own label words
-strung together \\(\texttt{``contradiction\dots entail\dots neutral''}); the
-SQuAD prompt mixes proper nouns, a month, and numbers---the span types its
-answers take (\texttt{``Illinois\dots the\dots February\dots 50\dots 31\dots
-92''}). XSUM is the telling contrast: its summarization prompt snaps not to an
-answer format but to generic high-frequency English function words
+with. The pattern is consistent across all six training sets. The two
+classification prompts snap to their own label words strung together: SST-2 to
+\texttt{``positive negative positive negative\dots''} and MNLI to
+\texttt{``contradiction\dots entail\dots neutral''}. The numeric GSM8K prompt
+snaps to a string of bare digits (\texttt{``8025164379,30004''}). The
+extractive-QA SQuAD prompt mixes proper nouns, a month, and numbers---the span
+types its answers take (\texttt{``Illinois\dots the\dots February\dots 50\dots
+31\dots 92''}). XSUM is the telling contrast: its summarization prompt snaps not
+to an answer format but to generic high-frequency English function words
 (\texttt{``for the a three in with\dots will's to of Britain''}), matching its
 small same-dataset gain and small snap gap. These strings are not valid
 language, so the discrete version cannot reproduce what the continuous prompt
@@ -1317,7 +1366,7 @@ Our results leave several questions for future work:
         prompt teaches the frozen model to produce more right answers or only to
         format its existing answers in a more reference-like way. Decomposing the gain into a formatting component and a correctness component would allow us to discern this.
 
-  \item \textbf{How does the continuous-only gain compare to other finetunnign  methods like LoRA?}
+  \item \textbf{How does the continuous-only gain compare to other finetuning methods like LoRA?}
         Soft-prompting leaves no usable discrete artifact (the gain vanishes on
         snapping; \S\ref{sec:exp_snap}), unlike LoRA or full fine-tuning, which
         produce persistent weight deltas. Benchmarking the three on the same tasks

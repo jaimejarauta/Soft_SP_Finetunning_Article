@@ -40,3 +40,16 @@ its baseline rescaling makes the scores comparable across tasks. We therefore
 adopt BERTScore F1 as the primary signal, with ROUGE-L~\citep{lin2004rouge}
 and BLEU-4 as secondary measures. For SQuAD and TriviaQA, each generation is
 scored against the best-matching gold reference.
+
+\paragraph{Positioning of this work.}
+Each ingredient above has a precedent in isolation: semantic metrics in place of
+exact match~\citep{zhang2020bertscore}, attention sinks in autoregressive
+LLMs~\citep{xiao2024streaming}, and the off-manifold character of soft
+prompts~\citep{khashabi2022waywardness,patel2025interpretable}. What we add is
+their \emph{joint measurement} on one controlled grid of models, datasets, and
+seeds. Snap validation tracks the same drift that prompt waywardness predicts;
+attention profiling shows that the frozen backbone already concentrates
+attention on the prefix before optimization begins; and the cross-dataset matrix
+locates where the resulting off-manifold gain transfers and where it does not.
+The three diagnostics constrain one another in a way none does alone, which is
+the contribution we claim over the individual precedents.
