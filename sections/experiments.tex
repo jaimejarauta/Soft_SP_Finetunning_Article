@@ -60,7 +60,7 @@ All experiments ran on a single NVIDIA A40 GPU (48\,GB GDDR6, 300\,W power
 cap), provided by the MetaCentrum academic computing infrastructure, with
 PyTorch and HuggingFace Transformers. Because only the soft-prompt matrix
 $\mathbf{P} \in \R^{L \times d}$ is updated while the backbone stays frozen,
-a single device suffices even for the largest model: peak GPU memory over all
+a single device is enough even for the largest model: peak GPU memory over all
 runs is $42.8$\,GB, reached by the Qwen3-8B cross-dataset runs, comfortably
 within the $48$\,GB budget; the smaller models use far less. The five sweeps
 reported here total $108$ runs---cross-dataset $36$, initialization $16$,
@@ -74,7 +74,7 @@ gradient updates themselves.
 We run five sweeps, each set to the configuration above
 except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Overview of the five sweeps. All sweeps share the
   reference configuration of \S\ref{sec:exp_setup}; columns list only the
@@ -120,9 +120,6 @@ except along the explicitly varied axes (Table~\ref{tab:sweep_overview}).
     \bottomrule
   \end{tabular}
 \end{table}
-
-
-
 
 
 \subsection{Main Results: Cross-Dataset Transfer}
@@ -172,7 +169,7 @@ cells the in-domain gain correlates $-0.73$ with the frozen baseline: the size
 of $\Delta_{\text{in}}$ tracks the distance of the frozen-model output from the
 BERTScore rescaling baseline, not the syntactic difficulty of the task.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
   (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.
@@ -197,7 +194,8 @@ BERTScore rescaling baseline, not the syntactic difficulty of the task.
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
+\vspace{1cm}    
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -250,6 +248,8 @@ the corresponding figures are $43/54$ ($80\%$), $+0.11$, and $11$ cells; on
 higher off-diagonal mean of $+0.20$.
 Three structural observations follow.
 
+\vspace{0.2cm}
+
 \textbf{\emph{(i)~Which prompts transfer, which collapse.}} On the 4B model,
 prompts trained on QA transfer the most. Averaging each row's off-diagonal cells
 (i.e.\ performance on the \emph{other} nine datasets), the QA prompts lead:
@@ -261,6 +261,8 @@ hurt. The QA lead repeats at 8B (SQuAD $+0.27$, GSM8K $+0.22$, TriviaQA $+0.22$)
 At 0.6B the ranking is similar (TriviaQA $+0.19$ highest), with one difference:
 the SST-2 prompt transfers mildly \emph{positively} ($+0.15$) rather than
 hurting---the classification collapse is a property of the larger models.
+
+\vspace{0.2cm}
 
 \textbf{\emph{(ii)~Transfer follows answer format.}} The extractive-QA
 evaluation targets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a block where
@@ -276,6 +278,8 @@ almost nothing else---it absorbs transfer but does not produce it. XSUM is the
 mirror image of inertness: as both a source ($+0.07$ off-diagonal) and a target
 (column mean $+0.04$) it barely participates.
 
+\vspace{0.2cm}
+
 \textbf{\emph{(iii)~Easy vs.\ hard evaluation targets.}} Column means show which
 datasets benefit from transfer regardless of source. On 4B, SQuAD ($+0.32$),
 GSM8K ($+0.29$), DROP ($+0.27$), MNLI ($+0.21$), and DuoRC ($+0.17$) gain from
@@ -283,6 +287,8 @@ almost any training source, whereas SST-2 ($-0.07$), RACE ($-0.03$), and
 XSUM ($+0.04$) sit near their ceiling and barely move. The pattern repeats on
 0.6B, where GSM8K is the dominant absorber (column mean $+0.59$), followed by
 SQuAD ($+0.29$) and DuoRC ($+0.14$).
+
+\vspace{0.2cm}
 
 \textbf{\emph{(iv)~Where transfer backfires.}} The strongest negative transfer
 is between the two classification tasks on 4B: MNLI$\rightarrow$SST-2 $-0.39$ and
@@ -323,7 +329,7 @@ aggressively away from its untrained behavior.
   \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
   \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
   \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
-  \node[lbl, rotate=90, anchor=south] at (-1.75, 4.03) {Trained on $\downarrow$};
+  \node[lbl, rotate=90, anchor=south] at (-2.25, 4.03) {Trained on $\downarrow$};
   \node[cell, fill=green!1!white, diag] at (0.00, 5.58) {$+0.02$};
   \node[cell, fill=red!36!white] at (1.05, 5.58) {$-0.24$};
   \node[cell, fill=green!4!white] at (2.10, 5.58) {$+0.05$};
@@ -388,20 +394,21 @@ aggressively away from its untrained behavior.
   \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
   % --- off-diagonal row-mean column (transfer to the other nine datasets) ---
-  \node[lbl, anchor=south, align=center] at (10.85, 6.20) {Off-diag\\mean};
-  \node[cell, fill=gray!10] at (10.85, 5.58) {$-0.06$};
-  \node[cell, fill=gray!10] at (10.85, 4.96) {$+0.01$};
-  \node[cell, fill=gray!10] at (10.85, 4.34) {$+0.23$};
-  \node[cell, fill=gray!10] at (10.85, 3.72) {$+0.29$};
-  \node[cell, fill=gray!10] at (10.85, 3.10) {$+0.10$};
-  \node[cell, fill=gray!10] at (10.85, 2.48) {$+0.07$};
-  \begin{scope}[yshift=-0.5cm, xshift=2.23cm]
+  \node[lbl, anchor=south, align=center] at (11.05, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (11.05, 5.58) {$-0.06$};
+  \node[cell, fill=gray!10] at (11.05, 4.96) {$+0.01$};
+  \node[cell, fill=gray!10] at (11.05, 4.34) {$+0.23$};
+  \node[cell, fill=gray!10] at (11.05, 3.72) {$+0.29$};
+  \node[cell, fill=gray!10] at (11.05, 3.10) {$+0.10$};
+  \node[cell, fill=gray!10] at (11.05, 2.48) {$+0.07$};
+  \begin{scope}[yshift=1.5cm, xshift=3.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
     \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
     \node[font=\scriptsize, anchor=north] at (-0.1, -0.18) {$-0.50$};
     \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
   \end{scope}
+
 \end{tikzpicture}
   \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
            $\{0,1\}$, baseline-rescaled BERTScore-F1, as defined in the

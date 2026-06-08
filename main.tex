@@ -40,6 +40,16 @@
 
 \graphicspath{{figures/}}
 
+% Relax float placement so floats share pages with text instead of
+% being banished to half-empty float-only pages.
+\renewcommand{\topfraction}{0.9}      % floats may fill up to 90% of top
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.07}    % require only 7% text on a page
+\renewcommand{\floatpagefraction}{0.85}  % a float page must be ≥85% full
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+
 \hypersetup{
   colorlinks = true,
   linkcolor  = blue!60!black,
