@@ -102,14 +102,14 @@ genuine transfer result.
   \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
   \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
   \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.72, 7.13) {Evaluated on $\rightarrow$};
+  \node[lbl, anchor=south] at (4.72, 7.3) {Evaluated on $\rightarrow$};
   \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
   \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
   \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
   \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
   \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
   \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
-  \node[lbl, rotate=90, anchor=south] at (-1.75, 4.03) {Trained on $\downarrow$};
+  \node[lbl, rotate=90, anchor=south] at (-2.25, 4.03) {Trained on $\downarrow$};
   \node[cell, fill=green!11!white, diag] at (0.00, 5.58) {$+0.13$};
   \node[cell, fill=green!37!white] at (1.05, 5.58) {$+0.46$};
   \node[cell, fill=green!19!white] at (2.10, 5.58) {$+0.24$};
@@ -172,14 +172,14 @@ genuine transfer result.
   \node[cell, fill=green!16!white] at (9.45, 2.48) {$+0.20$};
   \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
-  \node[lbl, anchor=south, align=center] at (10.85, 6.20) {Off-diag\\mean};
-  \node[cell, fill=gray!10] at (10.85, 5.58) {$+0.15$};
-  \node[cell, fill=gray!10] at (10.85, 4.96) {$+0.05$};
-  \node[cell, fill=gray!10] at (10.85, 4.34) {$+0.13$};
-  \node[cell, fill=gray!10] at (10.85, 3.72) {$+0.19$};
-  \node[cell, fill=gray!10] at (10.85, 3.10) {$+0.04$};
-  \node[cell, fill=gray!10] at (10.85, 2.48) {$+0.10$};
-  \begin{scope}[yshift=-1.0cm, xshift=2.23cm]
+  \node[lbl, anchor=south, align=center] at (11.05, 6.20) {Off-diag\\mean};
+  \node[cell, fill=gray!10] at (11.05, 5.58) {$+0.15$};
+  \node[cell, fill=gray!10] at (11.05, 4.96) {$+0.05$};
+  \node[cell, fill=gray!10] at (11.05, 4.34) {$+0.13$};
+  \node[cell, fill=gray!10] at (11.05, 3.72) {$+0.19$};
+  \node[cell, fill=gray!10] at (11.05, 3.10) {$+0.04$};
+  \node[cell, fill=gray!10] at (11.05, 2.48) {$+0.10$};
+  \begin{scope}[yshift=1.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
     \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
