@@ -1,34 +1,30 @@
-\documentclass[11pt]{article}
-
-% ---- Packages ----
-\usepackage[a4paper, margin=2.5cm]{geometry}
-\usepackage{lmodern}
-\usepackage[T1]{fontenc}
-\usepackage{amsmath, amssymb}
-\usepackage{booktabs}
+\documentclass[runningheads]{llncs}
+\usepackage[review,year=2026,ID=*****]{eccv}
+\usepackage{eccvabbrv}
 \usepackage{graphicx}
-\usepackage{hyperref}
-\usepackage{microtype}
-\usepackage[numbers,sort&compress]{natbib}
-\usepackage{xcolor}
+\usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{decorations.pathreplacing,arrows.meta}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
-\usepackage{subcaption}
 \usepackage{bm}
 \usepackage{makecell}
-\usepackage{float}
 \usepackage{multirow}
 \usepackage{comment}
+\usepackage[accsupp]{axessibility}
+\usepackage[pagebackref,breaklinks,colorlinks,citecolor=eccvblue]{hyperref}
 
+% Match ECCV abbreviated cross-reference names for figures and equations
+% (eccv.sty defines only section/table and loads cleveref at \begin{document}).
+\AtBeginDocument{%
+  \crefname{figure}{Fig.}{Figs.}%
+  \Crefname{figure}{Figure}{Figures}%
+  \crefname{equation}{Eq.}{Eqs.}%
+  \Crefname{equation}{Equation}{Equations}%
+}
 
-% This fixes standard TikZ nodes
 \tikzset{every node/.style={font=\rmfamily\upshape}}
-
-% This fixes pgfplots axes, labels, ticks, and legends
 \pgfplotsset{
-    compat=1.18, % Keep your existing compatibility setting
     every axis/.append style={
         font=\rmfamily\upshape,
         tick label style={font=\rmfamily\upshape},
@@ -37,68 +33,37 @@
     }
 }
 
-
 \graphicspath{{figures/}}
 
-% Relax float placement so floats share pages with text instead of
-% being banished to half-empty float-only pages.
-\renewcommand{\topfraction}{0.9}      % floats may fill up to 90% of top
-\renewcommand{\bottomfraction}{0.9}
-\renewcommand{\textfraction}{0.07}    % require only 7% text on a page
-\renewcommand{\floatpagefraction}{0.85}  % a float page must be ≥85% full
-\setcounter{topnumber}{3}
-\setcounter{totalnumber}{4}
-
-
-\hypersetup{
-  colorlinks = true,
-  linkcolor  = blue!60!black,
-  citecolor  = blue!60!black,
-  urlcolor   = blue!60!black,
-}
-
-% ---- Macros ----
-% TODO: consider a dedicated macro for the soft prompt \mathbf{P} (the central
-%       object) for consistency, e.g. \newcommand{\sP}{\mathbf{P}}.
 \newcommand{\X}{\mathbf{X}}
 \newcommand{\W}{\mathbf{W}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
 
-% ============================================================
-\title{%
-  Soft System Prompt Optimization and Analysis for Instruction-Tuned Language Models:\\
-  \vspace{1em}\large Cross-Dataset Transfer, Attention Sink Analysis,\\
-  and Snap Validation
-}
-\author{%
-  Václav Diviš, Jaime Jarauta, Marek Hrúz\\
-  \small Arrk Engineering GmbH
-  % TODO: add author emails and ORCID iDs per venue requirements.
-}
-\date{2026}
-% ============================================================
+\title{Soft System Prompt Optimization and Analysis for
+  Instruction-Tuned Language Models}
+\titlerunning{Soft System Prompt Optimization and Analysis}
+\author{Anonymous}
+\authorrunning{Anonymous}
+\institute{Anonymous}
 
 \begin{document}
-
 \maketitle
 
 \input{sections/abstract}
 \input{sections/intro}
 \input{sections/related}
-\input{sections/notation}
+%\input{sections/notation} % moved to supplementary (symbols defined inline in Method)
 \input{sections/method}
 \input{sections/experiments}
 \input{sections/limitations}
 \input{sections/conclusion}
 %\input{sections/reproducibility}
 
-% ============================================================
-\bibliographystyle{plainnat}
+\bibliographystyle{splncs04}
 \bibliography{references}
 
-% ---- Appendix ----
-\appendix
-\input{sections/appendix}
+%\appendix
+%\input{sections/appendix}
 
 \end{document}

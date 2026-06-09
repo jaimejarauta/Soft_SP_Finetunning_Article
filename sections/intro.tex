@@ -1,32 +1,36 @@
 \section{Introduction} \label{sec:intro}
-    The system prompt is one of the primary mechanisms for steering and improving an instruction-tuned LLM. Automated system prompt optimization techniques~\citep{ramnath2025systematic,sahoo2024systematic} are split into \emph{discrete search} of the token vocabulary~\citep{deng2022rlprompt,pryzant2023automatic} and \emph{continuous optimization} in the embedding space~\citep{lester2021power,li2021prefix}. \citet{divis2026gradient} formalized the continuous path for a modern decoder-only LLM, tracking the gradient flow from the output cross-entropy loss back to the system-prompt embedding layer. We extend that framework along three methodological axes: i) the choice of validation metric, ii) the quantification of the soft-to-discrete gap during training, and iii) the role of soft-prompt positions in attention. We complement these with two empirical contributions: an ablation of soft-prompt initializations and a cross-dataset transfer study across three model scales.
-    
-    \paragraph{Validation metric.}
-        Previous work typically monitors Exact Match (EM) as the validation and early-stopping signal~\citep{lester2021power,li2021prefix}. EM is a strict criterion that penalizes any deviation from the reference string, including paraphrases and partial overlaps that are semantically correct. On multi-answer QA (SQuAD~\citep{rajpurkar2016squad}, TriviaQA~\citep{joshi2017triviaqa}) tasks, EM and semantic quality can diverge sharply. We adopt BERTScore~F1~\citep{zhang2020bertscore,liu2019roberta} as the early-stopping signal, decoupling the differentiable training loss from the generation-quality monitor.
-    
-    \paragraph{Snap validation.}
-        Soft embeddings are continuous and lack a direct correspondence to any token sequence from the LLM's vocabulary. The gap between the optimized continuous prompt and its nearest-token approximation~\citep{wen2023hard,divis2025revisiting} is rarely tracked. At every checkpoint, we project each soft embedding to its nearest vocabulary token and evaluate the resulting discrete prompt alongside the continuous one. The BERTScore~F1 difference, \texttt{snap/bert\_gap}, is logged throughout training.
-    
+The system prompt is one of the primary mechanisms for steering an
+instruction-tuned LLM. Automated optimization techniques~\cite{ramnath2025systematic,sahoo2024systematic}
+split into \emph{discrete search} of the token
+vocabulary~\cite{deng2022rlprompt,pryzant2023automatic} and \emph{continuous
+optimization} in the embedding space~\cite{lester2021power,li2021prefix}. A
+concurrent gradient-based framework~\cite{divis2026gradient} formalized the
+continuous path for a modern decoder-only LLM, tracking gradient flow from the
+output cross-entropy loss back to the system-prompt embedding layer, but
+demonstrated it in a single narrow setting: a 16-example SQuAD slice with
+Qwen3-0.6B only. We extend it along three methodological axes (the validation
+metric, the soft-to-discrete gap, and the role of soft-prompt positions in
+attention) and complement these with initialization and cross-dataset transfer
+studies. Our work is primarily \emph{diagnostic}---characterizing what soft-prompt
+optimization does and when it generalizes, not chasing state-of-the-art scores
+against discrete or hybrid systems.
 
-    
-    This work is primarily a diagnostic study: the goal is to characterize what
-    soft-prompt optimization does and under what conditions it generalizes, not
-    to establish state-of-the-art scores against discrete or hybrid
-    prompt-optimization systems.
+\paragraph{Contributions.}
+None of the following appears in the prior single-model, single-slice study; this
+paper adds (1)~\textbf{BERTScore-F1 early-stopping} in place of exact match;
+(2)~per-checkpoint \textbf{snap validation} measuring the continuous-to-discrete
+gap during training~\cite{wen2023hard,divis2025revisiting}; (3)~a per-position
+\textbf{attention-sink analysis} identifying position~$0$ as a scale-invariant
+sink across layers and scales; (4)~a \textbf{scale study} over Qwen3-0.6B/4B/8B;
+(5)~a $\mathbf{6{\times}10}$ \textbf{cross-dataset transfer matrix} over six
+training and ten evaluation datasets; and (6)~a six-model
+\textbf{cross-architecture replication} across five families. The difference from
+prior work is thus one of method and scope, not merely of scale.
 
-    \paragraph{Contributions of our paper are as follows:}
-        \begin{enumerate}
-          \item Implementation of early stopping on \textbf{BERTScore~F1} instead of exact match.
-          \item \textbf{Vocabulary-aligned validation} as a per-checkpoint continuous-to-discrete diagnostic.
-          \item An \textbf{attention-profile analysis} identifying position~0 as a scale-invariant sink.
-          \item Ablation of \textbf{four of the six system prompt initialization techniques}.
-          \item \textbf{Cross-validation}, a $6{\times}10$ cross-dataset transfer matrix across three Qwen3 models for
-             soft-prompt tuning.
-        \end{enumerate}
-        
-    \paragraph{Our work is organized around the following research questions.}
-        \begin{enumerate}
-          \item[\textbf{RQ1}] Does soft-prompt fine-tuning improve same-dataset performance, and what determines the size of the gain-task family or the headroom left by the baseline?
-          \item[\textbf{RQ2}] How does a trained soft prompt transfer to other datasets, and what governs whether transfer is positive or negative?
-          \item[\textbf{RQ3}] What does the learned prompt do mechanistically, and how interpretable is it? How is attention distributed across its positions, and can the continuous prompt be recovered as a discrete token sequence?
-        \end{enumerate}
+\paragraph{Research questions.}
+\textbf{RQ1:} does soft-prompt tuning improve same-dataset performance, and is the
+gain set by task family or by baseline headroom? \textbf{RQ2:} how does a trained
+prompt transfer to other datasets, and what governs positive vs.\ negative
+transfer? \textbf{RQ3:} what does the learned prompt do mechanistically---how is
+attention distributed across its positions, and can the continuous prompt be
+recovered as a discrete token sequence?

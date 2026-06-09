@@ -23,71 +23,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 % Shows: [E ; X_q ; X_a] concatenation, teacher forcing, frozen LLM, gradient
 %        only to E. Replaces the ASCII diagram in the README.
 
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[
-      box/.style={draw, rounded corners=3pt, minimum height=0.85cm,
-                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
-      msg/.style={draw, rounded corners=6pt, inner sep=7pt,
-                  font=\small, thick, fill=#1, align=left},
-      arrow/.style={-{Stealth[length=5pt]}, thick},
-  ]
-
-  % Inputs (left column)
-  \node[box=red!25,    minimum width=4cm] (E)  at (-5.5, 3.5)
-      {$\mathbf{P}$ \scriptsize(system prompt trainable)};
-  \node[box=blue!10,   minimum width=4cm] (Xq) at (-5.5, 2.3)
-      {$\mathbf{X}_q$ \scriptsize(question frozen)};
-  \node[box=blue!10,   minimum width=4cm] (Xa) at (-5.5, 1.1)
-      {$\mathbf{X}_a$ \scriptsize(answer frozen)};
-
-  % Concat brace
-\draw[decorate, decoration={brace, amplitude=5pt}, thick, darkgray!70]
-    (-3.1, 4.0) -- (-3.1, 0.65)
-    node[midway, right=6pt, font=\scriptsize]
-         {$\mathbf{H}_0 = [\mathbf{P}\,;\mathbf{X}_q\,;\mathbf{X}_a]$};
-
-
-  % Frozen LLM (shifted right, reduced height)
-  \node[box=gray!20, minimum width=2cm, minimum height=2.2cm,
-        text width=2.7cm, align=center]
-        (M) at (1.5, 2.3)
-        {Frozen LLM\\\scriptsize(no weight updates)};
-
-  \draw[arrow] (-0.35, 2.3) -- (M.west);
-
-  % Output logits
-  \node[box=green!15, minimum width=2.6cm] (Z) at (5, 2.3)
-      {logits $\mathbf{Z}$};
-  \draw[arrow] (M.east) -- (Z.west);
-
-  % Loss (moved up)
-  \node[box=orange!15, minimum width=3.0cm, text width=3.0cm]
-        (L) at (5, 1.0)
-        {$\mathcal{L}_{\mathrm{CE}}$ on answer only};
-  \draw[arrow] (Z.south) -- (L.north);
-
-  % Gradient back to E — straight rectangular routing:
-  % right → up → left → down into E.north
-\def\topy{4.8}
-\def\rightx{7.2}
-\draw[arrow, red!70!black, line width=1.0pt, dashed]
-    (L.east) -- (\rightx, 1.0)
-             -- (\rightx, \topy)
-             -- node[midway, above, font=\scriptsize,
-                     color=red!70!black]
-                    {$\nabla_{\mathbf{P}}\mathcal{L}$}
-                (-5.5, \topy)
-             -- (E.north);
-
-  \end{tikzpicture}
-  \caption{Training forward pass. The soft prompt $\mathbf{P}$ is concatenated with
-           the question and teacher-forced answer embeddings and fed through the
-           frozen LLM in a single forward pass. Cross-entropy is computed only on
-           the answer positions. Gradients flow exclusively
-           back to $\mathbf{P}$; all other tensors are detached from the autograd graph.}
-  \label{fig:training_forward}
-\end{figure}
+% [fig:training_forward moved to supplementary material -- see sections/appendix.tex]
 
 \subsection{Training Objective}
 \label{sec:method_train}
@@ -100,10 +36,10 @@ Training minimizes the teacher-forced cross-entropy on the answer tokens
   \label{eq:celoss}
 \end{equation}
 where $T_a$ denotes the answer length including the appended EOS.
-Adam~\citep{kingma2015adam} with $\eta = 10^{-3}$ updates $\mathbf{P}$ only; the underlying
+Adam~\cite{kingma2015adam} with $\eta = 10^{-3}$ updates $\mathbf{P}$ only; the underlying
 network weights remain frozen.
 Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is
-BERTScore~F1~\citep{zhang2020bertscore,liu2019roberta} with patience~3 and
+BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta} with patience~3 and
 minimum improvement $10^{-3}$.
 For the two multi-reference benchmarks (SQuAD, TriviaQA), the
 token-level metrics (EM, F1, BLEU-1, ROUGE-L) are taken as the maximum over all
@@ -111,99 +47,19 @@ gold references. BERTScore is instead computed against the primary reference
 only, to avoid an order-of-magnitude increase in the number of RoBERTa forward
 passes.
 
-\paragraph{Semantic auxiliary loss (negative result).}
-We tested an auxiliary penalty
-$\cL_{\mathrm{total}} = \cL_{\mathrm{CE}}\!\cdot\!(1 + \lambda \cdot 3(1-s)^3)$,
-where $s$ is the Sentence-Transformer~\citep{reimers2019sentence} cosine
-similarity between a greedy prediction and the gold answer.
-The cubic shape (Figure~\ref{fig:multiplier_graph}) stays flat near perfect
-similarity and accelerates sharply when the prediction is far from the
-reference, concentrating amplification on worst-case examples.
-To amortise the extra generation pass, we recompute the penalty only every
-$N{=}5$ examples and cache the value in between. Even so, preliminary sweeps
-showed no meaningful BERTScore~F1 gain over $\lambda{=}0$, while adding
-$\sim$40--50\% wall-clock overhead. We fix $\lambda = 0$ in all reported runs.
-
-
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-        title={\textbf{Effective CE-loss multiplier}\,:\;
-               $1 + \lambda \cdot 3(1-s)^3$},
-        title style={font=\small, yshift=2pt},
-        xlabel={Cosine similarity $\mathrm{sim}$ (prediction vs.\ reference)},
-        ylabel={Loss multiplier},
-        xmin=0, xmax=1.05,
-        ymin=0, ymax=10,
-        axis lines=left,
-        axis line style={-{Stealth[length=5pt]}},
-        grid=both,
-        grid style={dashed, gray!25},
-        samples=200,
-        domain=0:1,
-        width=14cm,
-        height=6cm,
-        xtick={0, 0.25, 0.5, 0.75, 1.0},
-        ytick={1, 2, 4, 6, 8, 10},
-        label style={font=\footnotesize},
-        tick label style={font=\scriptsize},
-        xlabel style={at={(axis description cs:0.5,-0.10)}},
-        ylabel style={at={(axis description cs:-0.06,0.5)}},
-        legend style={at={(0.97,0.97)}, anchor=north east,
-                      font=\scriptsize, draw=gray!40,
-                      row sep=1pt, fill=white, fill opacity=0.9, text opacity=1},
-        legend cell align=left,
-        clip=false,
-    ]
-
-    % "No-amplification" reference (sw=0). All sw values reduce to this at sim=1.
-    \addplot [color=gray, thick, dashed] {1};
-    \addlegendentry{$\mathit{sw}=0$\;(reported)}
-
-    % Swept positive weights — ordered low → high for legend readability
-    \addplot [color=blue!70!black,   ultra thick] {1 + 0.5 * 3 * (1 - x)^3};
-    \addlegendentry{$\mathit{sw}=0.5$}
-
-    \addplot [color=red!70!black,    ultra thick] {1 + 1.0 * 3 * (1 - x)^3};
-    \addlegendentry{$\mathit{sw}=1$}
-
-    \addplot [color=orange!90!black, ultra thick] {1 + 2.0 * 3 * (1 - x)^3};
-    \addlegendentry{$\mathit{sw}=2$}
-
-    % Fixed point: all curves collapse to multiplier=1 at perfect similarity
-    \node[circle, fill=black, inner sep=1.5pt] at (axis cs:1,1) {};
-
-    % "No amplification" annotation placed over the graph, below the legend
-    \node[font=\scriptsize, anchor=north east, color=gray!70!black,
-          align=right, fill=white, fill opacity=0.85, text opacity=1, inner sep=2pt]
-        at (axis cs:1.05, 3.5)
-        {No amplification when \\ prediction matches reference};
-
-    % Regime annotation: where the multiplier exceeds the CE baseline
-    \node[font=\scriptsize, anchor=north west, color=gray!70!black,
-          align=left]
-        at (axis cs:0.02, 9.6)
-        {$\mathrm{sim}\!\downarrow$
-         $\Rightarrow$ CE gradient scaled up};
-
-    \end{axis}
-  \end{tikzpicture}
-  \caption{Effective multiplier the semantic auxiliary term applies to the
-           cross-entropy loss as a function of the predicted/reference
-           similarity. All curves collapse to $1\times$ when the prediction
-           matches the reference ($\mathrm{sim}{=}1$) and accelerate as the
-           prediction drifts away.}
-  \label{fig:multiplier_graph}
-\end{figure}
+We also tested a semantic auxiliary loss that scales the cross-entropy up when a
+greedy prediction is dissimilar to the gold answer (Sentence-Transformer~\cite{reimers2019sentence}
+similarity); it produced no meaningful BERTScore-F1 gain over the plain objective
+at $40$--$50\%$ added wall-clock cost, so we disable it ($\lambda{=}0$) in all
+reported runs.
 
 \subsection{Prompt Initialization}
 \label{sec:method_init}
 
 Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$
-(Figure~\ref{fig:init_modes}). Each targets a different prior over the soft-prompt space:
+(illustrated in the supplementary material). Each targets a different prior over the soft-prompt space:
 
-\begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
+\begin{itemize}
   \item \textbf{\texttt{cluster\_answer}} (default) — embeddings start near where dataset answers live.
   \item \textbf{\texttt{cluster\_question}} — same as before but for questions.
   \item \textbf{\texttt{topk}} — embed the $L$ most frequent (non-special)
@@ -212,7 +68,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
   \item \textbf{\texttt{random\_vocab}} — noise baseline; any informed init must beat this.
   \item \textbf{\texttt{text}} — tokenise the fixed instruction
         \texttt{"You are a helpful assistant."} and tile its embeddings
-        cyclically to length $L$~\citep{lester2021power}.
+        cyclically to length $L$~\cite{lester2021power}.
   \item \textbf{\texttt{task\_text}} — short task-specific keyword string, no actual examples.
 \end{itemize}
 
@@ -224,54 +80,7 @@ Only the starting point differs; gradient descent operates identically thereafte
 % Placement: Method § (prompt initialisation sub-section)
 % Shows: the 6 init modes and what each samples / how it produces P^(0).
 
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[
-      box/.style={draw, rounded corners=3pt, minimum height=0.7cm,
-                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
-      msg/.style={draw, rounded corners=5pt, inner sep=5pt, text width=5.4cm,
-                  font=\scriptsize, thick, fill=#1, align=left},
-      arrow/.style={-{Stealth[length=4pt]}, thick},
-  ]
-
-  % Cluster modes (default family)
-  \node[box=green!20, minimum width=4.4cm] (ca) at (-3.4, 5.4) {\texttt{cluster\_answer} (default)};
-  \node[msg=green!5]                       (cad) at (3.0, 5.4)
-      {Mini-Batch $K$-Means ($K{=}L$) on up to 50k answer-token embeddings.};
-  \draw[arrow, green!60!black] (ca) -- (cad);
-
-  \node[box=green!10, minimum width=4.4cm] (cq) at (-3.4, 4.4) {\texttt{cluster\_question}};
-  \node[msg=green!5]                       (cqd) at (3.0, 4.4)
-      {Same procedure, computed over question-token embeddings instead.};
-  \draw[arrow, green!60!black] (cq) -- (cqd);
-
-  % Frequency-based
-  \node[box=blue!15, minimum width=4.4cm] (tk) at (-3.4, 3.4) {\texttt{topk}};
-  \node[msg=blue!5]                        (tkd) at (3.0, 3.4)
-      {Embeddings of the most frequent tokens in the training corpus.};
-  \draw[arrow, blue!60] (tk) -- (tkd);
-
-  % Random
-  \node[box=red!15, minimum width=4.4cm] (rv) at (-3.4, 2.4) {\texttt{random\_vocab}};
-  \node[msg=red!5]                        (rvd) at (3.0, 2.4)
-      {Uniform sample of $L$ token IDs from $\mathcal{V}$};
-  \draw[arrow, red!60] (rv) -- (rvd);
-
-  % Text modes
-  \node[box=orange!15, minimum width=4.4cm] (tx) at (-3.4, 1.4) {\texttt{text}};
-  \node[msg=orange!5]                        (txd) at (3.0, 1.4)
-      {Tokenise \texttt{"You are a helpful assistant."} and tile cyclically to length.};
-  \draw[arrow, orange!60] (tx) -- (txd);
-
-  \node[box=orange!25, minimum width=4.4cm] (tt) at (-3.4, 0.4) {\texttt{task\_text}};
-  \node[msg=orange!5]                        (ttd) at (3.0, 0.4)
-      {Task-specific string per dataset (e.g.\ ``sentiment positive negative classify\ldots'').};
-  \draw[arrow, orange!60] (tt) -- (ttd);
-
-  \end{tikzpicture}
-  \caption{The six prompt-initialization strategies.}
-  \label{fig:init_modes}
-\end{figure}
+% [fig:init_modes moved to supplementary material -- see sections/appendix.tex]
 
 
 \subsection{Snap Validation and Attention Profiling}
@@ -292,40 +101,10 @@ Both BERTScore values are logged, along with the gap
 $\Delta_\text{snap} = \texttt{val/bert\_score\_f1} -
 \texttt{snap/bert\_score\_f1}$, which tracks how far the continuous prompt has
 drifted from the token manifold.
-The pipeline is illustrated in Figure~\ref{fig:val_pipeline}.
+The pipeline is illustrated in the supplementary material.
 
 
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[
-      box/.style={draw, rounded corners=3pt, minimum height=0.9cm, minimum width=3.6cm,
-                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
-      msg/.style={draw, rounded corners=5pt, inner sep=6pt, minimum height=1.1cm,
-                  font=\footnotesize, thick, fill=#1, align=left},
-      arrow/.style={-{Stealth[length=5pt]}, thick},
-  ]
-  \node[box=gray!15] (val) at (0, 0)
-      {Validation step};
-
-  \node[box=green!15,  minimum width=3.8cm] (eval_std)  at (5.0,  0.6) {Continuous prompt eval};
-  \node[box=orange!15, minimum width=3.8cm] (eval_snap) at (5.0, -0.6) {Snapped prompt eval};
-
-  \draw[arrow] (val.east) -- ++(0.5,0) |- (eval_std.west);
-  \draw[arrow] (val.east) -- ++(0.5,0) |- (eval_snap.west);
-
-  \node[msg=green!5,  text width=5.0cm] (m_std)  at (10.3,  0.6)
-      {\textbf{\texttt{val/}:} \texttt{bert\_score\_f1} (primary), EM, F1, BLEU, ROUGE-L};
-  \node[msg=orange!5, text width=5.0cm] (m_snap) at (10.3, -0.6)
-      {\textbf{\texttt{snap/}:} \texttt{bert\_score\_f1}, EM, \texttt{bert\_gap} = val $-$ snap};
-
-  \draw[arrow] (eval_std.east)  -- (m_std.west);
-  \draw[arrow] (eval_snap.east) -- (m_snap.west);
-  \end{tikzpicture}
-  \caption{Validation pipeline. Each checkpoint evaluates the continuous prompt
-           and its nearest-token projection in parallel; \texttt{snap/bert\_gap}
-           quantifies the continuous-to-discrete embeddings gap.}
-  \label{fig:val_pipeline}
-\end{figure}
+% [fig:val_pipeline moved to supplementary material -- see sections/appendix.tex]
 
 
 
@@ -339,12 +118,12 @@ profile is
     \sum_{t=L}^{L+T_q+T_a-1} A_{h,t,i}^\ell,
   \label{eq:attn_profile}
 \end{equation}
-i.e.\ the mean attention weight that non-prompt query tokens (questions and
+\ie the mean attention weight that non-prompt query tokens (questions and
 answer) place on soft-prompt key position $i$, averaged over the $H$ heads of
 layer $\ell$.\footnote{Qwen3 uses Grouped Query Attention, where key/value
 projections are shared across groups of query heads. $H$ here denotes the number
 of \emph{query} heads: the post-softmax attention tensor assigns one weight row
-per query head, so the average in Eq.~\ref{eq:attn_profile} runs uniformly over
+per query head, so the average in \cref{eq:attn_profile} runs uniformly over
 all $H$ query-head rows, exactly as in standard multi-head attention.}
 From this we obtain three summary metrics:
 the \emph{layer-averaged profile}

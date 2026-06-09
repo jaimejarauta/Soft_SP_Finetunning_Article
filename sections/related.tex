@@ -1,55 +1,63 @@
 \section{Related Work}
 
 \paragraph{Continuous prompt optimization.}
-\citet{lester2021power} introduce soft prompt tuning, in which a small set of trainable embedding vectors is prepended to the input while all model weights remain frozen. Tested on T5 encoder-decoders, the method only matches the performance of full fine-tuning once the model reaches roughly $11$\,B parameters; at smaller sizes, a clear accuracy gap remains. Prefix-Tuning~\citep{li2021prefix} adds trainable vectors at every layer instead of only at the input. In the following research, \citet{liu2022ptuningv2} show that this deeper variant matches full fine-tuning even at $330$\,M parameters, removing
-the scale dependence reported by \citet{lester2021power}. These methods target encoder-decoders or operate at all layers; modern decoder-only chat models are accessed through a structured system/user/assistant template where the natural control point is the system prompt. Our paper builds directly on the gradient-based soft system-prompt framework of \citet{divis2026gradient}, who first identified the continuous-discrete gap on a 16-example SQuAD slice with Qwen3-0.6B. The complementary discrete-side analysis of \citet{divis2025revisiting} formalizes the ``Voronoi-region stall'' that arises when projecting back to the token vocabulary. We extend that work along scale, training data, projection schedules, and attention-level diagnostics.
+Lester~\etal~\cite{lester2021power} introduce soft prompt tuning---trainable
+embeddings prepended to a frozen model---which matches full fine-tuning only near
+$11$\,B parameters on T5. Prefix-Tuning~\cite{li2021prefix} instead adds vectors at
+every layer, and Liu~\etal~\cite{liu2022ptuningv2} show this deeper variant matches
+full fine-tuning even at $330$\,M, removing the scale dependence. These methods
+target encoder--decoders or all layers; modern decoder-only chat models are
+controlled through the system prompt. We build on the gradient-based soft
+system-prompt framework of~\cite{divis2026gradient}, which identified the
+continuous--discrete gap on a 16-example SQuAD slice with Qwen3-0.6B, and on the
+discrete-side ``Voronoi-region stall'' of Diviš~\etal~\cite{divis2025revisiting},
+extending both along scale, training data, and attention-level diagnostics.
 
 \paragraph{Manifold-constrained and transfer initializations.}
-Two lines of work address the geometric cause of the snapping failure. SuperPos-Prompt~\citep{javaheri2024superpos} parametrizes each soft vector as a weighted sum of vocabulary embeddings, constraining the trainable prompt to the linear span of real token embeddings, the structural direction that our diagnostics motivate. SPoT~\citep{vu2022spot} shows that initializing a soft prompt from one pretrained on a related source task substantially improves target-task performance and closes the gap to full fine-tuning at smaller model scales; our task-text and top-$k$ initializations apply the same idea
-at the system-prompt level. \citet{petrov2024prompting} prove that input-only methods cannot change the model's relative attention over content tokens, which sets a hard ceiling on what their methods, ours included, can achieve compared with full fine-tuning.
+SuperPos-Prompt~\cite{javaheri2024superpos} constrains each soft vector to the span
+of real token embeddings, the direction our diagnostics motivate, and
+SPoT~\cite{vu2022spot} shows that initializing from a related source task closes
+the gap to full fine-tuning at smaller scales---the idea our task-text and top-$k$
+initializations apply at the system-prompt level. Petrov~\etal~\cite{petrov2024prompting}
+prove input-only methods cannot change the model's relative attention over content
+tokens, a hard ceiling on what our method can achieve.
 
 \paragraph{Discrete and hybrid optimization.}
-Further methods mostly use a hybrid approach and more complex algorithms. RLPrompt~\citep{deng2022rlprompt} searches the discrete vocabulary with reinforcement learning, while ProTeGi~\citep{pryzant2023automatic} uses an LLM to produce natural-language ``gradients'' that suggest prompt edits, then iteratively refines the prompt by keeping the best-scoring edits at each step. PEZ~\citep{wen2023hard} alternates continuous gradient steps with nearest-token projection at every iteration, keeping the trajectory close to the discrete token manifold. At the system-prompt level, SPRIG~\citep{zhang2026sprig} starts from a corpus of prompt components seeded with human-authored instructions from prior work and expanded with an LLM, and
-evolves them by repeatedly recombining and mutating the best-scoring candidates. The result is a single system prompt that rivals per-task optimizers across $47$ tasks, a complementary discrete approach to the gradient-based one we adopt here.
+RLPrompt~\cite{deng2022rlprompt} searches the vocabulary with reinforcement
+learning, ProTeGi~\cite{pryzant2023automatic} refines prompts with LLM-generated
+natural-language ``gradients'', and PEZ~\cite{wen2023hard} alternates gradient
+steps with nearest-token projection. At the system-prompt level,
+SPRIG~\cite{zhang2026sprig} evolves a single prompt that rivals per-task optimizers
+across $47$ tasks---a complementary discrete approach to the gradient-based one we
+adopt.
 
 \paragraph{Interpretability of soft prompts.}
-\citet{khashabi2022waywardness} show that high-performing soft prompts can be arbitrarily distant from any semantically related discrete prompt, the ``prompt waywardness'' phenomenon that our snap validation measures continuously throughout training. \citet{patel2025interpretable} introduce faithfulness and scrutability as desiderata for interpretable soft prompts and identify a trade-off between interpretability and task performance: making a soft prompt more faithfully representable by discrete tokens tends to hurt downstream accuracy. Our near-total exact-match drop after snapping is a sharper instance of the same effect. Our snap validation applies PEZ-style projection only at checkpoints, so optimization stays in the continuous space and the continuous-to-discrete gap can be measured directly.
+Khashabi~\etal~\cite{khashabi2022waywardness} show high-performing soft prompts can
+be arbitrarily distant from any related discrete prompt (``prompt waywardness''),
+and Patel~\etal~\cite{patel2025interpretable} identify a faithfulness--performance
+trade-off: making a prompt discretely representable hurts accuracy. Our near-total
+snap drop is a sharper instance; unlike PEZ, our snap validation projects only at
+checkpoints, so optimization stays continuous and the gap is measured directly.
 
 \paragraph{Attention sinks.}
-\citet{xiao2024streaming} show that auto-regressive transformers send a
-disproportionate share of attention to the first few tokens regardless of
-their content, and that as few as four sink tokens are enough to keep
-long-context inference stable; adding a dedicated learnable sink token during
-pretraining concentrates all of this attention mass onto a single position.
-An encoder-side precedent appears in \citet{clark2019what}, who find that
-BERT heads routinely dump attention onto the \texttt{[SEP]} token when they
-have nothing useful to attend to. We show that this known sink phenomenon also
-governs \emph{learned} soft prefixes: the first soft-prompt position acquires
-the same sink role during training, with a consistent profile across layers and
-across Qwen3 scales. This is compatible with the ceiling of
-\citet{petrov2024prompting}: the prompt attracts attention \emph{onto itself}
-rather than redistributing attention \emph{among} the content tokens, which is
-the quantity their result shows input-only methods cannot change.
+Xiao~\etal~\cite{xiao2024streaming} show autoregressive transformers send
+disproportionate attention to the first few tokens regardless of content, and that
+a dedicated learnable sink token concentrates this mass on one position; an
+encoder-side precedent is the BERT \texttt{[SEP]} sink of
+Clark~\etal~\cite{clark2019what}. We show the same phenomenon governs \emph{learned}
+soft prefixes---position~$0$ acquires the sink role across layers and Qwen3
+scales---compatible with Petrov~\etal~\cite{petrov2024prompting}: the prompt
+attracts attention \emph{onto itself} rather than redistributing it among content
+tokens.
 
-\paragraph{Evaluation metrics.}
-Standard soft-prompt evaluation uses exact match, token F1, and
-BLEU-4~\citep{papineni2002bleu,chen2014systematic}, all of which penalize valid
-paraphrases. BERTScore~\citep{zhang2020bertscore} instead computes token-level
-cosine similarities with a RoBERTa-large encoder~\citep{liu2019roberta}, and
-its baseline rescaling makes the scores comparable across tasks. We therefore
-adopt BERTScore F1 as the primary signal, with ROUGE-L~\citep{lin2004rouge}
-and BLEU-4 as secondary measures. For SQuAD and TriviaQA, each generation is
-scored against the best-matching gold reference.
-
-\paragraph{Positioning of this work.}
-Each ingredient above has a precedent in isolation: semantic metrics in place of
-exact match~\citep{zhang2020bertscore}, attention sinks in autoregressive
-LLMs~\citep{xiao2024streaming}, and the off-manifold character of soft
-prompts~\citep{khashabi2022waywardness,patel2025interpretable}. What we add is
-their \emph{joint measurement} on one controlled grid of models, datasets, and
-seeds. Snap validation tracks the same drift that prompt waywardness predicts;
-attention profiling shows that the frozen backbone already concentrates
-attention on the prefix before optimization begins; and the cross-dataset matrix
-locates where the resulting off-manifold gain transfers and where it does not.
-The three diagnostics constrain one another in a way none does alone, which is
-the contribution we claim over the individual precedents.
+\paragraph{Evaluation metrics and positioning.}
+Standard soft-prompt evaluation uses exact match, token-F1, and
+BLEU-4~\cite{papineni2002bleu,chen2014systematic}, all of which penalize valid
+paraphrases. BERTScore~\cite{zhang2020bertscore} instead uses RoBERTa-large cosine
+similarities~\cite{liu2019roberta} with baseline rescaling for cross-task
+comparability, which we adopt as the primary signal (with
+ROUGE-L~\cite{lin2004rouge} and BLEU-4 secondary), scoring each generation against
+the best-matching gold reference. Each ingredient above has a precedent in
+isolation; what we add is their \emph{joint measurement} on one controlled grid of
+models, datasets, and seeds, where snap validation, attention profiling, and the
+cross-dataset matrix constrain one another in a way none does alone.

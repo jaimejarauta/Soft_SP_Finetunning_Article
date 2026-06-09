@@ -34,3 +34,17 @@ main.pdf
 
 # Local review notes (not part of the paper)
 review/
+
+# Biber control file (build artifact)
+*.bcf
+
+# Reference template — not part of the submission (has its own main.tex)
+paper-template-Latest/
+
+# Cited-paper source PDFs — not needed to compile the paper
+sources/
+
+# Internal working docs / scratch helper scripts
+ECCV_COMPLIANCE_PROMPT.md
+_*.py
+_*.txt
