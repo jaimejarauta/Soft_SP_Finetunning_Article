@@ -66,7 +66,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
         tokens in the training set, computed over concatenated
         question--answer text.
   \item \textbf{\texttt{random\_vocab}} — noise baseline; any informed init must beat this.
-  \item \textbf{\texttt{text}} — tokenise the fixed instruction
+  \item \textbf{\texttt{text}} — tokenize the fixed instruction
         \texttt{"You are a helpful assistant."} and tile its embeddings
         cyclically to length $L$~\cite{lester2021power}.
   \item \textbf{\texttt{task\_text}} — short task-specific keyword string, no actual examples.

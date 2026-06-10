@@ -1,8 +1,8 @@
 \section{Related Work}
 
 \paragraph{Continuous prompt optimization.}
-Lester~\etal~\cite{lester2021power} introduce soft prompt tuning---trainable
-embeddings prepended to a frozen model---which matches full fine-tuning only near
+Lester~\etal~\cite{lester2021power} introduce soft prompt tuning (trainable
+embeddings prepended to a frozen model), which matches full fine-tuning only near
 $11$\,B parameters on T5. Prefix-Tuning~\cite{li2021prefix} instead adds vectors at
 every layer, and Liu~\etal~\cite{liu2022ptuningv2} show this deeper variant matches
 full fine-tuning even at $330$\,M, removing the scale dependence. These methods
@@ -45,8 +45,8 @@ disproportionate attention to the first few tokens regardless of content, and th
 a dedicated learnable sink token concentrates this mass on one position; an
 encoder-side precedent is the BERT \texttt{[SEP]} sink of
 Clark~\etal~\cite{clark2019what}. We show the same phenomenon governs \emph{learned}
-soft prefixes---position~$0$ acquires the sink role across layers and Qwen3
-scales---compatible with Petrov~\etal~\cite{petrov2024prompting}: the prompt
+soft prefixes, with position~$0$ acquiring the sink role across layers and Qwen3
+scales. This is compatible with Petrov~\etal~\cite{petrov2024prompting}: the prompt
 attracts attention \emph{onto itself} rather than redistributing it among content
 tokens.
 

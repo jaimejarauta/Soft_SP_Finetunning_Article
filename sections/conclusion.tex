@@ -1,15 +1,15 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-We optimise soft system prompts on frozen models with a BERTScore-F1
+We optimize soft system prompts on frozen models with a BERTScore-F1
 early-stopping signal and analyse them through cross-dataset evaluation, attention
 profiling, and snap validation. Three results stand out: soft-prompting reliably
 helps ($16$ of $17$ cells), with gains set by baseline headroom rather than task
-family; transfer is organised by answer format, with QA prompts transferring
+family; transfer is organized by answer format, with QA prompts transferring
 broadly and the classification pair mutually harmful; and the gain is
-\emph{intrinsically continuous}---snapping to discrete tokens reverts it to the
-no-SP baseline on $15$ of $17$ cells, so it lives in off-manifold directions no
-discrete prompt can reproduce. A cross-architecture sweep replicates all three
+\emph{largely off-manifold}---snapping to nearest discrete tokens reverts it to the
+no-SP baseline on $15$ of $17$ cells, so cosine-nearest single-token snapping
+recovers almost none of it. A cross-architecture sweep replicates all three
 signatures across six models from five families, so they are not Qwen3-specific.
 Two directions follow: confirming the attention-sink mechanism directly on other
 architectures, and manifold-constrained training that trades performance for an

@@ -9,8 +9,8 @@ We train soft prompts primarily on the Qwen3 family~\cite{qwen3} at three scales
 (0.6B/4B/8B), used by the cross-dataset (\cref{sec:exp_main}) and attention
 (\cref{sec:exp_attention}) sweeps, with the init and length ablations fixed at
 4B. A cross-architecture sweep adds five further instruction-tuned
-families---Phi-3.5-mini, Mistral-7B, Llama-3.2-3B, Llama-3.1-8B, and
-Gemma-2-9B---plus Qwen3-4B as a bridge. All weights stay frozen; only
+families (Phi-3.5-mini, Mistral-7B, Llama-3.2-3B, Llama-3.1-8B, and
+Gemma-2-9B) plus Qwen3-4B as a bridge. All weights stay frozen; only
 $\mathbf{P}\in\R^{L\times d}$ is updated.
 
 \paragraph{Benchmarks.}
@@ -22,10 +22,10 @@ numeric reasoning (GSM8K~\cite{cobbe2021training}), and summarization
 (XSUM~\cite{narayan2018xsum}). The main sweep trains on six (SST-2, MNLI, SQuAD,
 TriviaQA, GSM8K, XSUM) and evaluates every prompt on all ten, so RACE, BioASQ,
 DuoRC, and DROP are held-out transfer targets. We report \emph{baseline-rescaled
-BERTScore-F1} as the primary metric---it credits paraphrases that surface-overlap
-metrics penalise, and a score of $0$ marks the similarity of two random sentences
-(negative values possible)---with EM and token-F1 as lexical cross-checks
-(\cref{tab:transfer_metric}). Multi-reference datasets are scored against all
+BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks
+(\cref{tab:transfer_metric}). BERTScore credits paraphrases that surface-overlap
+metrics penalize, and a score of $0$ marks the similarity of two random sentences
+(negative values possible). Multi-reference datasets are scored against all
 gold references for the lexical metrics; ROUGE-L/BLEU-1 are omitted as
 near-duplicates of token-F1 ($r\approx1.0$ over $330$ cells) and BLEU-4 as
 unstable on short outputs.
@@ -76,7 +76,7 @@ ceiling (SST-2 $+0.13$/$+0.02$/$+0.01$), the lone negative being 8B on MNLI
 $-0.73$ with the frozen baseline (Pearson, $95\%$ CI $[-0.90,-0.38]$): gain size
 tracks distance from the BERTScore floor, not task difficulty.
 
-\begin{table}[!htbp]
+\begin{table}[tb]
   \centering
   \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
   (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.
@@ -116,20 +116,20 @@ the corresponding figures are $43/54$ ($80\%$), $+0.11$, and $11$ cells; on
 higher off-diagonal mean of $+0.20$.
 Three structural patterns follow; all cell values are in
 \cref{fig:transfer_matrix}.
-\textbf{\emph{(i)~QA prompts transfer, the rest specialise.}} By off-diagonal
+\textbf{\emph{(i)~QA prompts transfer, the rest specialize.}} By off-diagonal
 row-mean, the QA prompts lead at 4B (TriviaQA $+0.29$, SQuAD $+0.23$), while the
 classification (SST-2 $-0.06$, MNLI $+0.01$), numeric (GSM8K $+0.10$, despite a
 $+0.97$ same-dataset gain), and summarization (XSUM $+0.07$) prompts help mainly
 their own task. The QA lead repeats at 8B (SQuAD $+0.27$, GSM8K/TriviaQA $+0.22$)
 and 0.6B (TriviaQA $+0.19$), where only the SST-2 prompt transfers mildly
-positively ($+0.15$)---classification collapse is a property of the larger models.
-\textbf{\emph{(ii)~Transfer organises by answer format.}} The extractive-QA
+positively ($+0.15$); classification collapse is a property of the larger models.
+\textbf{\emph{(ii)~Transfer organizes by answer format.}} The extractive-QA
 targets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a positive block fed hardest by
 TriviaQA ($\rightarrow$SQuAD $+0.65$, $\rightarrow$DROP $+0.70$) and SQuAD
 ($\rightarrow$DROP $+0.66$); the classification tasks form a separate cluster that
-exchanges large negative cells. GSM8K is asymmetric---nearly every prompt improves
+exchanges large negative cells. GSM8K is asymmetric: nearly every prompt improves
 it (column mean $+0.59$/$+0.29$ at 0.6B/4B) but a GSM8K prompt improves little
-else---and XSUM barely participates either way. The mechanism behind this block
+else. XSUM barely participates either way. The mechanism behind this block
 structure (shared answer format vs.\ output length) is left to future work.
 \textbf{\emph{(iii)~Easy vs.\ hard targets.}} By column mean at 4B, SQuAD
 ($+0.32$), GSM8K ($+0.29$), DROP ($+0.27$), MNLI ($+0.21$), and DuoRC ($+0.17$)
@@ -273,7 +273,7 @@ off-diagonal row-means under token-F1 and exact-match preserves the sign and
 ranking of every source (\cref{tab:transfer_metric}). What shifts between
 metrics is the \emph{same-dataset} magnitude on generative tasks. GSM8K's large
 BERTScore gain (4B ${+}0.97$) shrinks to $\Delta_{\text{EM}}{=}{+}0.27$ once
-scored by answer correctness---its rescaled floor sits far below $0$, so semantic
+scored by answer correctness: its rescaled floor sits far below $0$, so semantic
 credit overstates the arithmetic gain (the gap recurs at 0.6B, BERT ${+}0.94$
 vs.\ EM ${+}0.01$). SQuAD shows the opposite (EM $+0.93$ \emph{exceeds} BERT
 $+0.68$ at 4B), so the extractive-QA gains are the most metric-robust while the
@@ -282,7 +282,7 @@ gain. XSUM shows the same split in milder form (in-domain $\Delta$EM $0.00$ vs.\
 $\Delta$BERT $+0.10$/$+0.15$), consistent with its abstractive nature. The full
 per-metric in-domain table is in the supplementary material.
 
-\begin{table}[htbp]
+\begin{table}[tb]
   \centering
   \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
   to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
@@ -361,7 +361,7 @@ longer lengths. On the near-saturated SST-2 task, $L{=}1$ matches longer
 prompts exactly and additional positions confer no benefit. The majority of the
 gain is therefore already channelled through the first position, consistent with
 the position-$0$ sink identified in \cref{sec:exp_attention}, while the
-remaining positions provide a modest but non-negligible stabilising buffer on
+remaining positions provide a modest but non-negligible stabilizing buffer on
 tasks where headroom exists.
 
 \subsection{Attention Profiling}
@@ -376,7 +376,7 @@ report three quantities: the \emph{SP share} $s = \sum_{i<L}\bar{\alpha}_{i}$
 (total attention sent to the soft prompt); the \emph{per-position profile}
 $\bar{\alpha}_i$; and its Shannon entropy
 $\mathcal{H} = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$ with
-$\tilde{\alpha}_i = \bar{\alpha}_i / s$, which---being normalised by $s$---measures
+$\tilde{\alpha}_i = \bar{\alpha}_i / s$, which, being normalized by $s$, measures
 the spread \emph{within} the prompt independently of how much attention it
 attracts.
 
@@ -393,7 +393,7 @@ frozen backbone exhibits for \emph{any} prefix of clustered embeddings, not
 something the optimizer has to learn.
 
 
-\begin{table}[htbp]
+\begin{table}[tb]
   \centering
   \caption{Converged SP attention statistics at $L{=}16$ (mean over seeds
   $\{0,1\}$). $s$: total SP attention share; $p_0$: fraction of $s$ landing on
@@ -554,7 +554,7 @@ position~$0$.
   \end{tikzpicture}
   \caption{Per-position attention profile $\bar{\bm{\alpha}}$ for the three
            model scales on SQuAD (top three rows) and SST-2 (bottom three),
-           at $L{=}16$, layer-averaged, normalised to the SP share, and
+           at $L{=}16$, layer-averaged, normalized to the SP share, and
            log-coloured; SST-2 rows are seed-averaged (see text). On SQuAD,
            position~$0$ (outlined) is the only bright cell at every scale---it
            alone holds $91$--$94\%$ of the soft prompt's attention. On SST-2 the
@@ -570,13 +570,13 @@ Split by layer, the sink lives in the \emph{upper third} of the network at every
 scale and on both datasets: the SP share rises monotonically from the early band
 ($0.32$--$0.51$) through the middle ($0.45$--$0.64$) to the late band
 ($0.72$--$0.83$), peaking near the top of the stack ($0.76$--$0.89$ at L24--L29).
-The position-$0$ collapse is likewise a late-layer effect---in the late third of
+The position-$0$ collapse is likewise a late-layer effect: in the late third of
 the SQuAD runs $0.97$--$0.98$ of the prompt's attention lands on position~$0$
 (vs.\ $0.77$--$0.87$ early). Meanwhile the \emph{manifold cosine similarity}
 $\bar{c}$ (mean cosine between each $\mathbf{e}_i$ and its nearest token; column
 $\bar{c}$ of \cref{tab:sp_share}) splits by dataset: on SQuAD it falls from
-$0.85$--$0.90$ at initialization to $0.60$--$0.68$ at convergence---the embeddings
-migrate off-manifold even though the sink pattern stays fixed---while on SST-2 it
+$0.85$--$0.90$ at initialization to $0.60$--$0.68$ at convergence (the embeddings
+migrate off-manifold even though the sink pattern stays fixed), while on SST-2 it
 starts near $1.0$ and ends at $0.88$--$0.90$. This split foreshadows the
 continuous-to-discrete gap (\cref{sec:exp_snap}): the SQuAD prompt occupies
 regions with no nearby real token and cannot be snapped faithfully, whereas the
@@ -588,14 +588,14 @@ soft-prompt optimization on Qwen3 is associated with a single ``sink slot'' that
 the upper layers appear to use preferentially. It does not, however, reduce
 \emph{entirely} to that one slot: the length ablation (\cref{sec:exp_length})
 shows that $L{=}1$ recovers most but not all of the multi-token gain on SQuAD,
-and the non-sink positions add a small, stabilising margin where headroom exists.
+and the non-sink positions add a small, stabilizing margin where headroom exists.
 
-\subsection{Continuous-to-Discrete Gap (Alignment Analysis)}
+\subsection{Continuous-to-Discrete Gap}
 \label{sec:exp_snap}
 
 At convergence we re-evaluate each trained prompt after \emph{snapping}
-it---replacing every soft embedding with its nearest real vocabulary token
-(\cref{eq:snap})---and report the same-dataset gap $\Delta_\text{snap}$, the
+it (replacing every soft embedding with its nearest real vocabulary token,
+\cref{eq:snap}) and report the same-dataset gap $\Delta_\text{snap}$, the
 drop in BERTScore-F1 from the continuous prompt to its snapped version. Once
 snapped, the prompt falls almost exactly back to the untrained baseline: across
 the $17$ usable cells the snapped score differs from the same-run baseline by a
@@ -604,13 +604,13 @@ exceptions are TriviaQA at 8B, $+0.12$, and 4B, $-0.05$). Snapping to discrete
 tokens thus recovers almost none of the gain.
 
 
-\begin{table}[htbp]
+\begin{table}[tb]
   \centering
   \caption{Same-dataset snap gap $\Delta_\text{snap}$
   (trained minus same-run snapped BERTScore-F1) at convergence,
   mean (std) over seeds $\{0,1\}$. Larger values mean more of the trained gain
   lives off the token manifold. Qwen3-8B on XSUM is omitted (logging fault,
-  cf.\ \cref{sec:exp_main}).}
+  \cf~\cref{sec:exp_main}).}
   \label{tab:snap_gap}
   \small
   \resizebox{\linewidth}{!}{%
@@ -653,9 +653,9 @@ off-manifold behaviour (\cref{sec:exp_attention}): on high-headroom tasks the
 prompt moves into word-free regions of embedding space (SQuAD nearest-token
 similarity $0.60$--$0.68$), and snapping forces it back onto real tokens, throwing
 the advantage away, whereas SST-2's prompt never leaves the manifold and snaps
-back losslessly. Soft-prompt tuning thus yields a gain that is \emph{intrinsically
-continuous}---it cannot be cast back into a fixed natural-language prompt without
-losing nearly all of the improvement.
+back losslessly. Soft-prompt tuning thus yields a gain that lives off the token
+manifold---cosine-nearest single-token snapping recovers almost none of it, though
+we do not test whether a richer projection could.
 
 
 \subsection{Cross-Architecture Generalizability}
@@ -676,11 +676,11 @@ Soft-prompt training gives a positive in-domain $\Delta$ on $11$ of $12$
 (architecture, dataset) cells in both EM and BERTScore-F1
 (\cref{tab:cross_arch}). The exception is Phi-3.5-mini on MNLI, a
 near-ceiling no-op ($0.85$ baseline). As on Qwen3, the gain scales with
-headroom---Llama-3.2-3B (lowest MNLI baseline, $0.17$) gains the most
-($\Delta$BERT $+0.62$) while near-saturated SST-2 moves little---and Qwen3-4B sits
+headroom: Llama-3.2-3B (lowest MNLI baseline, $0.17$) gains the most
+($\Delta$BERT $+0.62$) while near-saturated SST-2 moves little, and Qwen3-4B sits
 mid-pack, so the method is not specific to it.
 
-\begin{table}[htbp]
+\begin{table}[tb]
   \centering
   \caption{Cross-architecture in-domain gain on SST-2 and MNLI:
   $\Delta = $ trained $-$ untrained baseline, mean (std) over seeds $\{0,1\}$,

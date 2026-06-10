@@ -7,15 +7,15 @@ axes. First, we replace exact match with BERTScore~F1 as the early-stopping
 signal, decoupling it from the lexical training loss. Second, we introduce
 \emph{snap validation}, which projects the continuous prompt to its nearest
 vocabulary tokens at each checkpoint to quantify the continuous-to-discrete gap.
-Third, per-position attention analysis reveals a scale-invariant
+Third, per-position attention analysis reveals a largely scale-invariant
 \emph{attention-sink} effect: the leading soft-prompt position absorbs
-disproportionate attention, strengthening through the upper transformer layers and
-holding across Qwen3 models from 0.6\,B to 8\,B parameters. Across six training
-datasets and ten benchmarks, soft prompts improve same-dataset BERTScore-F1 by
-$+0.33$ to $+0.41$, transfer is organized by answer format rather than topic, and
-snapping the trained prompt to discrete tokens reverts almost the entire
-gain---the improvement is intrinsically continuous and cannot be recovered as a
-discrete prompt. A cross-architecture sweep confirms these effects across six
+disproportionate attention---most cleanly on extractive QA---strengthening through
+the upper transformer layers across Qwen3 models from 0.6\,B to 8\,B parameters. Across six training
+datasets and ten benchmarks, soft prompts improve same-dataset BERTScore-F1 by a
+per-scale mean of $+0.33$ to $+0.41$, transfer is organized by answer format
+rather than topic, and snapping the trained prompt to its nearest discrete tokens
+erases almost the entire gain---the improvement lives in off-manifold directions
+that nearest-token snapping cannot recover. A cross-architecture sweep confirms these effects across six
 models from five families on classification tasks.
 \keywords{soft prompt tuning \and system prompts \and attention sink \and BERTScore \and cross-architecture generalization}
 \end{abstract}
