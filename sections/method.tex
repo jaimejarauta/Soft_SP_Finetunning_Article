@@ -18,6 +18,73 @@ teacher-forced answer embeddings:
 where $\X_q = \W_e[\mathbf{q}]$ and $\X_a = \W_e[\mathbf{a}]$ are the embedded
 question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified.
 
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=3pt, minimum height=0.85cm,
+                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
+      msg/.style={draw, rounded corners=6pt, inner sep=7pt,
+                  font=\small, thick, fill=#1, align=left},
+      arrow/.style={-{Stealth[length=5pt]}, thick},
+  ]
+
+  % Inputs (left column)
+  \node[box=red!25,    minimum width=4cm] (E)  at (-5.5, 3.5)
+      {$\mathbf{P}$ \scriptsize(system prompt trainable)};
+  \node[box=blue!10,   minimum width=4cm] (Xq) at (-5.5, 2.3)
+      {$\mathbf{X}_q$ \scriptsize(question frozen)};
+  \node[box=blue!10,   minimum width=4cm] (Xa) at (-5.5, 1.1)
+      {$\mathbf{X}_a$ \scriptsize(answer frozen)};
+
+  % Concat brace
+\draw[decorate, decoration={brace, amplitude=5pt}, thick, darkgray!70]
+    (-3.1, 4.0) -- (-3.1, 0.65)
+    node[midway, right=6pt, font=\scriptsize]
+         {$\mathbf{H}_0 = [\mathbf{P}\,;\mathbf{X}_q\,;\mathbf{X}_a]$};
+
+
+  % Frozen LLM (shifted right, reduced height)
+  \node[box=gray!20, minimum width=2cm, minimum height=2.2cm,
+        text width=2.7cm, align=center]
+        (M) at (1.5, 2.3)
+        {Frozen LLM\\\scriptsize(no weight updates)};
+
+  \draw[arrow] (-0.35, 2.3) -- (M.west);
+
+  % Output logits
+  \node[box=green!15, minimum width=2.6cm] (Z) at (5, 2.3)
+      {logits $\mathbf{Z}$};
+  \draw[arrow] (M.east) -- (Z.west);
+
+  % Loss (moved up)
+  \node[box=orange!15, minimum width=3.0cm, text width=3.0cm]
+        (L) at (5, 1.0)
+        {$\mathcal{L}_{\mathrm{CE}}$ on answer only};
+  \draw[arrow] (Z.south) -- (L.north);
+
+  % Gradient back to E — straight rectangular routing:
+  % right → up → left → down into E.north
+\def\topy{4.8}
+\def\rightx{7.2}
+\draw[arrow, red!70!black, line width=1.0pt, dashed]
+    (L.east) -- (\rightx, 1.0)
+             -- (\rightx, \topy)
+             -- node[midway, above, font=\scriptsize,
+                     color=red!70!black]
+                    {$\nabla_{\mathbf{P}}\mathcal{L}$}
+                (-5.5, \topy)
+             -- (E.north);
+
+  \end{tikzpicture}
+  \caption{Training forward pass. The soft prompt $\mathbf{P}$ is concatenated with
+           the question and teacher-forced answer embeddings and fed through the
+           frozen LLM in a single forward pass. Cross-entropy is computed only on
+           the answer positions. Gradients flow exclusively
+           back to $\mathbf{P}$; all other tensors are detached from the autograd graph.}
+  \label{fig:training_forward}
+\end{figure}
+
+
 % ── 11. TRAINING FORWARD PASS & GRADIENT FLOW ────────────────────────────────
 % Placement: Method § (training objective sub-section, near Eq. for L_CE)
 % Shows: [E ; X_q ; X_a] concatenation, teacher forcing, frozen LLM, gradient
