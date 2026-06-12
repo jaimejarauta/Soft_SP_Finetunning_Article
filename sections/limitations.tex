@@ -18,8 +18,4 @@ inflate relative to lexical metrics, though transfer rankings hold under EM and
 token-F1 (\cref{tab:transfer_metric}).
 \textbf{Snap projection:} only cosine-nearest single-token projection is used;
 top-$k$, codebooks, or PEZ-style iterative projection might close the gap further.
-\textbf{Non-reusability:} a trained $\mathbf{P}\in\R^{L\times d}$ is undefined for a
-model with a different $d$ or vocabulary, so each prompt is per-LLM; with the snap
-collapse (\cref{sec:exp_snap}), the gain is both model-specific and
-non-discretizable---the practical cost of a gain in continuous, off-manifold
-directions.
+
