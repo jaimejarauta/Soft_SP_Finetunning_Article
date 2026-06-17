@@ -13,7 +13,16 @@ metric, the soft-to-discrete gap, and the role of soft-prompt positions in
 attention) and complement these with initialization and cross-dataset transfer
 studies. Our work is primarily \emph{diagnostic}---characterizing what soft-prompt
 optimization does and when it generalizes, not chasing state-of-the-art scores
-against discrete or hybrid systems.
+against discrete or hybrid systems. The goal is to understand \emph{when and why}
+input-space optimization of a frozen transformer works: soft prompts are the
+cheapest and most reusable adaptation knob, yet it is unclear what they actually
+buy, whether the learned prompt is a portable, discretely representable artifact,
+and what it does to the model mechanistically. These questions are not specific to
+language: soft prompts, attention sinks, and the continuous--discrete gap are
+transformer-level phenomena shared with the vision transformers and
+vision--language models that the computer-vision community adapts the same
+way~\cite{jia2022vpt,zhou2022coop}, so the diagnostics we build target a mechanism
+that reaches well beyond text.
 
 \paragraph{Contributions.}
 None of the following appears in the prior single-model, single-slice study; this
@@ -29,8 +38,11 @@ prior work is thus one of method and scope, not just scale.
 
 \paragraph{Research questions.}
 \textbf{RQ1:} does soft-prompt tuning improve same-dataset performance, and is the
-gain set by task family or by baseline headroom? \textbf{RQ2:} how does a trained
+gain set by task family or by baseline headroom?---this sets what the method can be
+expected to deliver and where. \textbf{RQ2:} how does a trained
 prompt transfer to other datasets, and what governs positive vs.\ negative
-transfer? \textbf{RQ3:} what does the learned prompt do mechanistically---how is
-attention distributed across its positions, and can the continuous prompt be
-recovered as a discrete token sequence?
+transfer?---because a prompt that transfers is one that can be reused rather than
+re-trained per task. \textbf{RQ3:} what does the learned prompt do
+mechanistically---how is attention distributed across its positions, and can the
+continuous prompt be recovered as a discrete token sequence?---since a
+non-recoverable prompt is one whose gain cannot be ported or audited.

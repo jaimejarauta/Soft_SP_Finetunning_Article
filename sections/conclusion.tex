@@ -11,6 +11,11 @@ broadly and the classification pair mutually harmful; and the gain is
 no-SP baseline on $15$ of $17$ cells, so cosine-nearest single-token snapping
 recovers almost none of it. A cross-architecture sweep replicates all three
 signatures across six models from five families, so they are not Qwen3-specific.
+Returning to the question we set out with---\emph{when and why} input-space
+optimization of a frozen model works---the off-manifold result is the answer to the
+``why it resists discretization'': the gain lives in directions with no nearby
+token, so it pays off only while the prompt stays continuous and cannot be handed
+off as a reusable discrete artifact.
 Two directions follow: confirming the attention-sink mechanism directly on other
 architectures, and manifold-constrained training that trades performance for an
 interpretable, transferable discrete prompt.

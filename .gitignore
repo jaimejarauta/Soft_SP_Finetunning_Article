@@ -32,8 +32,9 @@ Thumbs.db
 # Output PDF (Overleaf builds its own)
 main.pdf
 
-# Local review notes (not part of the paper)
-review/
+# Local notes / reviews / audits (not part of the paper)
+notes/
+REVISION_PLAN.md
 
 # Biber control file (build artifact)
 *.bcf
@@ -45,6 +46,8 @@ paper-template-Latest/
 sources/
 
 # Internal working docs / scratch helper scripts
-ECCV_COMPLIANCE_PROMPT.md
 _*.py
 _*.txt
+
+# Raw W&B sweep export (data, not part of the paper)
+Final Text Sweep Logs/

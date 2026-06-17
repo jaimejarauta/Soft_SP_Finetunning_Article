@@ -678,24 +678,3 @@ The following floats are referenced from the main text and reproduced here in th
   \label{fig:cross_arch_gains}
 \end{figure}
 
-\begin{table}[tb]
-  \centering
-  \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
-  mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold values.}
-  \label{tab:init_ablation}
-  \small
-  \begin{tabular}{lcc}
-    \toprule
-    Init mode & SQuAD & GSM8K \\
-    \midrule
-    \textbf{\texttt{cluster\_answer} (default)}
-      & $0.886 \pm 0.008$ & $0.795 \pm 0.005$ \\
-    \texttt{text}
-      & $\mathbf{0.902 \pm 0.005}$ & $\mathbf{0.815 \pm 0.009}$ \\
-    \texttt{random\_vocab}
-      & $0.893 \pm 0.010$ & $0.814 \pm 0.005$ \\
-    \texttt{task\_text}
-      & $0.889 \pm 0.009$ & $0.808 \pm 0.007$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}

@@ -13,6 +13,18 @@ continuous--discrete gap on a 16-example SQuAD slice with Qwen3-0.6B, and on the
 discrete-side ``Voronoi-region stall'' of Diviš~\etal~\cite{divis2025revisiting},
 extending both along scale, training data, and attention-level diagnostics.
 
+\paragraph{Prompt tuning in vision and vision--language models.}
+The same mechanism is central to computer vision. Visual Prompt
+Tuning~\cite{jia2022vpt} prepends learnable tokens to a frozen vision transformer
+and tunes only those tokens, the direct visual analogue of the soft system prompt
+we study; CoOp~\cite{zhou2022coop} and CoCoOp~\cite{zhou2022cocoop} optimize soft
+prompts inside CLIP, with CoCoOp reporting the same cross-class and cross-dataset
+transfer question we pose here. Because these methods optimize continuous prompts
+on a frozen transformer exactly as we do, the diagnostics we develop---snap
+validation, attention profiling, and the cross-dataset transfer matrix---apply
+directly to the vision and multimodal setting, even though our experiments here are
+text-only.
+
 \paragraph{Manifold-constrained and transfer initializations.}
 SuperPos-Prompt~\cite{javaheri2024superpos} constrains each soft vector to the span
 of real token embeddings, the direction our diagnostics motivate, and
@@ -44,7 +56,11 @@ Xiao~\etal~\cite{xiao2024streaming} show autoregressive transformers send
 disproportionate attention to the first few tokens regardless of content, and that
 a dedicated learnable sink token concentrates this mass on one position; an
 encoder-side precedent is the BERT \texttt{[SEP]} sink of
-Clark~\etal~\cite{clark2019what}. We show the same phenomenon governs \emph{learned}
+Clark~\etal~\cite{clark2019what}. The effect also surfaces in vision:
+Darcet~\etal~\cite{darcet2024registers} find that vision transformers spawn
+high-norm tokens absorbing a disproportionate share of attention, and add dedicated
+learnable \emph{register} tokens to soak it up---the vision-side counterpart of that
+dedicated sink token. We show the same phenomenon governs \emph{learned}
 soft prefixes, with position~$0$ acquiring the sink role across layers and Qwen3
 scales. This is compatible with Petrov~\etal~\cite{petrov2024prompting}: the prompt
 attracts attention \emph{onto itself} rather than redistributing it among content
