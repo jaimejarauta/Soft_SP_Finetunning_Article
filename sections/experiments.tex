@@ -141,8 +141,7 @@ models.
 the TriviaQA and SQuAD prompts, while the two classification tasks form a separate
 cluster that exchanges large negative cells. GSM8K is asymmetric---almost any
 prompt improves it, yet a GSM8K prompt improves little else---and XSUM barely
-participates either way. Whether this block structure reflects shared answer
-format or output length is left to future work.
+participates either way. 
 \item \textbf{\emph{Some targets are easy, others immovable.}} By column mean at
 4B, SQuAD ($+0.32$), GSM8K ($+0.29$), DROP ($+0.27$), MNLI ($+0.21$), and DuoRC
 ($+0.17$) improve under almost any source prompt, while the near-ceiling SST-2,
@@ -288,9 +287,7 @@ credit overstates the arithmetic gain (the gap recurs at 0.6B, BERT ${+}0.94$
 vs.\ EM ${+}0.01$). SQuAD shows the opposite (EM $+0.93$ \emph{exceeds} BERT
 $+0.68$ at 4B), so the extractive-QA gains are the most metric-robust while the
 GSM8K headline should be read as a semantic-similarity, not arithmetic-accuracy,
-gain. XSUM shows the same split in milder form (in-domain $\Delta$EM $0.00$ vs.\
-$\Delta$BERT $+0.10$/$+0.15$), consistent with its abstractive nature. The full
-per-metric in-domain table is in the supplementary material.
+gain.
 
 \begin{table}[H]
   \centering
@@ -429,7 +426,7 @@ $\tilde{\alpha}_i = \bar{\alpha}_i / s$, which, being normalized by $s$, measure
 the spread \emph{within} the prompt independently of how much attention it
 attracts.
 
-\paragraph{Soft-prompt attention share.}
+\paragraph{\textbf{Soft-prompt attention share.}}
 \label{par:sp_share}
 The SP share is large: across all $12$ runs the question/answer tokens send
 $52$--$64\%$ of their attention to the soft prompt (\cref{tab:sp_share}),
@@ -723,7 +720,7 @@ it---hence the large $\Delta_\text{snap}$ on the high-headroom tasks.
   \caption{Nearest-token snap of the converged soft prompt (Qwen3-4B, seed~$0$,
   $L{=}16$). Strings are verbatim; non-Latin glyphs are shown as
   \texttt{<?>}, and the SST-2/MNLI strings (which repeat their label words) are
-  truncated. The snapped tokens echo each task's answer format.}
+  truncated.}
   \label{tab:snap_strings}
   \footnotesize
   \setlength{\tabcolsep}{6pt}
@@ -740,7 +737,7 @@ it---hence the large $\Delta_\text{snap}$ on the high-headroom tasks.
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[htpb]
   \centering
   \includegraphics[width=7cm]{sections/discrete_to_continuous.pdf}
   \caption{\textbf{Cosine-nearest snapping can discard the gains of soft-prompt
@@ -755,7 +752,7 @@ offset is lost.}
 \label{fig:sp-snap}
 \end{figure}
 
-\paragraph{Discussion.}
+\paragraph{\textbf{Discussion.}}
 The snap gap tracks the same-dataset gain (0.6B/4B/8B): GSM8K
 ($0.91$/$0.96$/$0.88$) and SQuAD ($0.60$/$0.65$/$0.58$) lose the most, saturated
 SST-2 ($0.14$/$0.02$/$0.01$) the least. This is the same-dataset signature of the
@@ -844,7 +841,7 @@ from co-occurrence.
 \item \textbf{Must the gain be off-manifold?}---regularizing toward the token
 manifold would expose the interpretability--performance trade-off.
 \item \textbf{Is the sink Qwen3-specific?}---its off-manifold signature replicates
-across architectures (\cref{sec:exp_cross_arch}), but direct attention profiling
+across architectures (\cref{sec:exp_cross_arch}), but attention profiling
 on other backbones is untested.
 \item \textbf{Can negative transfer be designed away} by joint training on
 SST-2/MNLI?
@@ -852,7 +849,7 @@ SST-2/MNLI?
 exact-match gain (GSM8K: $\Delta$BERT ${+}0.97$ vs.\ $\Delta$EM ${+}0.27$ at 4B),
 inviting a formatting/correctness decomposition.
 \item \textbf{Versus LoRA?}---soft-prompting leaves no usable discrete artifact
-(\cref{sec:exp_snap}), so benchmarking against LoRA would frame its
+(\cref{sec:exp_snap}), so comparing against LoRA would frame its
 accuracy--reusability trade-off.
 \item \textbf{Vision and multimodal backbones?}---the soft prompt, the attention
 sink, and the snap gap are transformer-level phenomena; porting snap validation
