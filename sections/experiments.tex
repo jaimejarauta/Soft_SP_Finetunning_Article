@@ -91,7 +91,7 @@ generative tasks whose untrained baseline sits at or below floor (GSM8K, SQuAD),
 the smallest on tasks already near ceiling (SST-2), and the lone regression is 8B
 on MNLI ($-0.03$ from a $0.85$ baseline). Across the $17$ cells this is
 explicit---the gain correlates $-0.73$ with the frozen baseline (Pearson, $95\%$
-CI $[-0.90,-0.38]$).
+CI $[-0.90,-0.38]$; \cref{fig:headroom}).
 
 \begin{table}[H]
   \centering
@@ -120,7 +120,46 @@ CI $[-0.90,-0.38]$).
 }
 \end{table}
 
-% [fig:headroom moved to supplementary material -- see sections/appendix.tex]
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=\linewidth, height=6cm,
+        xlabel={Baseline BERTScore-F1 (rescaled)},
+        ylabel={same-dataset $\Delta$BERTScore-F1},
+        xmin=-0.4, xmax=1.05, ymin=-0.1, ymax=1.15,
+        grid=both, grid style={dashed, gray!20},
+        label style={font=\footnotesize}, tick label style={font=\scriptsize},
+        legend style={at={(0.97,0.97)}, anchor=north east,
+                      font=\scriptsize, draw=gray!40},
+        legend cell align=left,
+        clip=false,
+    ]
+      % linear guide: least-squares fit over the 17 usable points (corr -0.73)
+      \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.58 - 0.63*x};
+      \addplot[only marks, mark=*, mark size=2pt, green!55!black]
+        coordinates {(0.84,0.13)(0.46,0.23)(0.28,0.59)(0.01,0.21)(-0.24,0.93)(0.26,0.10)};
+      \addplot[only marks, mark=square*, mark size=2pt, blue!55!black]
+        coordinates {(0.97,0.02)(0.44,0.39)(0.22,0.66)(0.00,0.27)(-0.16,0.97)(0.30,0.15)};
+      \addplot[only marks, mark=triangle*, mark size=2.4pt, orange!80!black]
+        coordinates {(0.99,0.01)(0.85,-0.03)(0.30,0.60)(0.06,0.22)(-0.05,0.88)};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.23,1.00) {GSM8K};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.32,0.64) {SQuAD};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.07,0.30) {TriviaQA};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.47,0.43) {MNLI};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.32,0.10) {XSUM};
+      \node[font=\scriptsize, color=gray!60!black, anchor=east] at (axis cs:0.93,0.16) {SST-2};
+      \legend{Qwen3-0.6B, Qwen3-4B, Qwen3-8B}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Same-dataset gain tracks baseline headroom, not task family. The lower
+           the frozen baseline sits, the more the prompt adds; near-ceiling tasks
+           (SST-2, and MNLI at 8B) barely move or dip slightly. Points are the six
+           training datasets for each of the three model sizes (Qwen3-8B/XSUM
+           omitted as a logging fault); the dashed line is the least-squares fit
+           over all $17$ usable points.}
+  \label{fig:headroom}
+\end{figure}
 
 \paragraph{\textbf{Cross-dataset transfer.}}
 Beyond their own task, the prompts transfer broadly: at every scale most
@@ -578,17 +617,17 @@ position~$0$.
   \draw[gray!35, very thin] (0,-2.20) grid[xstep=0.30, ystep=0.55] (4.80,1.10);
   \draw[black, line width=0.8pt] (0,-2.20) rectangle (0.30,1.10);
   \draw[black, line width=0.6pt] (0,-0.55) -- (4.80,-0.55);
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,0.83) {Qwen3-0.6B / SQuAD};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,0.28) {Qwen3-4B / SQuAD};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.28) {Qwen3-8B / SQuAD};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-0.83) {Qwen3-0.6B / SST-2};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-1.38) {Qwen3-4B / SST-2};
-  \node[font=\scriptsize\bfseries, color=gray!70!black, anchor=east] at (-0.15,-1.92) {Qwen3-8B / SST-2};
-  \node[font=\scriptsize, color=gray!70!black, anchor=north] at (0.15,-2.25) {0};
-  \node[font=\scriptsize, color=gray!70!black, anchor=north] at (1.35,-2.25) {4};
-  \node[font=\scriptsize, color=gray!70!black, anchor=north] at (2.55,-2.25) {8};
-  \node[font=\scriptsize, color=gray!70!black, anchor=north] at (3.75,-2.25) {12};
-  \node[font=\scriptsize, color=gray!70!black, anchor=north] at (4.65,-2.25) {15};
+  \node[font=\scriptsize\bfseries, color=black, anchor=east] at (-0.15,0.83) {Qwen3-0.6B / SQuAD};
+  \node[font=\scriptsize\bfseries, color=black, anchor=east] at (-0.15,0.28) {Qwen3-4B / SQuAD};
+  \node[font=\scriptsize\bfseries, color=black, anchor=east] at (-0.15,-0.28) {Qwen3-8B / SQuAD};
+  \node[font=\scriptsize\bfseries, color=black, anchor=east] at (-0.15,-0.83) {Qwen3-0.6B / SST-2};
+  \node[font=\scriptsize\bfseries, color=black, anchor=east] at (-0.15,-1.38) {Qwen3-4B / SST-2};
+  \node[font=\scriptsize\bfseries, color=black, anchor=east] at (-0.15,-1.92) {Qwen3-8B / SST-2};
+  \node[font=\scriptsize, color=black, anchor=north] at (0.15,-2.25) {0};
+  \node[font=\scriptsize, color=black, anchor=north] at (1.35,-2.25) {4};
+  \node[font=\scriptsize, color=black, anchor=north] at (2.55,-2.25) {8};
+  \node[font=\scriptsize, color=black, anchor=north] at (3.75,-2.25) {12};
+  \node[font=\scriptsize, color=black, anchor=north] at (4.65,-2.25) {15};
   \node[font=\scriptsize, anchor=north] at (2.40,-2.57) {Soft-prompt position $i$};
   \shade[bottom color=teal!0!white, top color=teal!100!white] (5.25,-2.20) rectangle (5.60,1.10);
   \draw[gray!50] (5.25,-2.20) rectangle (5.60,1.10);

@@ -8,10 +8,10 @@ every layer, and Liu~\etal~\cite{liu2022ptuningv2} show this deeper variant matc
 full fine-tuning even at $330$\,M, removing the scale dependence. These methods
 target encoder--decoders or all layers; modern decoder-only chat models are
 controlled through the system prompt. We build on the gradient-based soft
-system-prompt framework of~\cite{divis2026gradient}, which identified the
-continuous--discrete gap on a 16-example SQuAD slice with Qwen3-0.6B, and on the
-discrete-side ``Voronoi-region stall'' of Diviš~\etal~\cite{divis2025revisiting},
-extending both along scale, training data, and attention-level diagnostics.
+system-prompt framework of Diviš~\etal~\cite{divis2025revisiting}, which
+identified the continuous--discrete gap on a 16-example SQuAD slice with
+Qwen3-0.6B together with the discrete-side ``Voronoi-region stall'', extending it
+along scale, training data, and attention-level diagnostics.
 
 \paragraph{\textbf{Prompt tuning in vision and vision--language models.}}
 The same mechanism is central to computer vision. Visual Prompt
