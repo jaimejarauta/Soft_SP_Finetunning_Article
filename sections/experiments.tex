@@ -4,7 +4,7 @@
 \subsection{Experimental Setup}
 \label{sec:exp_setup}
 
-\paragraph{Models.}
+\paragraph{\textbf{Models.}}
 We train soft prompts primarily on the Qwen3 family~\cite{qwen3} at three scales
 (0.6B/4B/8B), used by the cross-dataset (\cref{sec:exp_main}) and attention
 (\cref{sec:exp_attention}) sweeps, with the init and length ablations fixed at
@@ -13,7 +13,7 @@ families (Phi-3.5-mini, Mistral-7B, Llama-3.2-3B, Llama-3.1-8B, and
 Gemma-2-9B) plus Qwen3-4B as a bridge. All weights stay frozen; only
 $\mathbf{P}\in\R^{L\times d}$ is updated.
 
-\paragraph{Benchmarks.}
+\paragraph{\textbf{Benchmarks.}}
 Ten datasets span six task families: classification (SST-2~\cite{socher2013recursive}),
 NLI (MNLI~\cite{williams2018broad}), extractive QA (SQuAD~\cite{rajpurkar2016squad},
 RACE~\cite{lai2017race}, BioASQ~\cite{tsatsaronis2015bioasq}, DuoRC~\cite{saha2018duorc},
@@ -30,8 +30,8 @@ gold references for the lexical metrics; ROUGE-L/BLEU-1 are omitted as
 near-duplicates of token-F1 ($r\approx1.0$ over $330$ cells) and BLEU-4 as
 unstable on short outputs.
 
-\paragraph{Training configuration.}
-Unless noted, every run follows \texttt{final\_sweep\_main.yaml}: $L{=}16$,
+\paragraph{\textbf{Training configuration.}}
+Unless noted, every run follows these configuration parameters: $L{=}16$,
 $\eta{=}10^{-3}$, \texttt{cluster\_answer} initialization, $\lambda{=}0$, at most
 $150$ iterations of $50$ training batches, validation every $25$ iterations on
 $100$ samples, and BERTScore-F1 early stopping (patience~$3$, min.\ improvement
@@ -40,7 +40,7 @@ seed mean and standard deviation. The attention sweep extends to $250$ iteration
 and patience~$4$. All runs fit a single NVIDIA A40 (48\,GB; peak $42.8$\,GB at
 8B); the five sweeps total $108$ runs ($\approx\!206$ GPU-hours).
 
-\paragraph{Sweep overview.}
+\paragraph{\textbf{Sweep overview.}}
 The five sweeps all use the configuration above and vary one axis each
 (\cref{tab:sweep_overview}), for $108$ runs in total.
 
@@ -81,7 +81,7 @@ the in-domain validation score was affected as well). These two cells are
 excluded from the 8B transfer aggregates and from \cref{tab:main_indomain};
 the headline 4B results are unaffected.}
 
-\paragraph{Same-dataset performance.}
+\paragraph{\textbf{Same-dataset performance.}}
 The in-domain gain (\cref{tab:main_indomain}) is positive on $16$ of the $17$
 usable diagonal cells, with mean same-dataset $\Delta$ of $+0.37$/$+0.41$/$+0.33$
 at 0.6B/4B/8B. The largest gains land where the no-SP baseline sits at or below
@@ -122,7 +122,7 @@ tracks distance from the BERTScore floor, not task difficulty.
 
 % [fig:headroom moved to supplementary material -- see sections/appendix.tex]
 
-\paragraph{Cross-dataset transfer.}
+\paragraph{\textbf{Cross-dataset transfer.}}
 \Cref{fig:transfer_matrix} is the full $6{\times}10$ transfer
 matrix for Qwen3-4B; the corresponding 0.6B and 8B matrices are in the supplementary material.
 All three models show broadly positive transfer. On 4B, $40$ of the $54$
@@ -282,7 +282,7 @@ classification rows.
   \label{fig:transfer_matrix}
 \end{figure}
 
-\paragraph{Robustness across metrics.}
+\paragraph{\textbf{Robustness across metrics.}}
 The transfer story is not an artifact of the semantic metric: re-scoring the 4B
 off-diagonal row-means under token-F1 and exact-match preserves the sign and
 ranking of every source (\cref{tab:transfer_metric}). What shifts between
@@ -320,7 +320,7 @@ per-metric in-domain table is in the supplementary material.
   \end{tabular}
 \end{table}
 
-\paragraph{Scaling with model size.}
+\paragraph{\textbf{Scaling with model size.}}
 The same-dataset gain is scale-invariant wherever headroom exists (SQuAD
 $+0.59$/$+0.66$/$+0.60$, GSM8K $+0.93$/$+0.97$/$+0.88$, TriviaQA
 $+0.21$/$+0.27$/$+0.22$ across 0.6B/4B/8B); only the classification gain shrinks
@@ -712,7 +712,7 @@ tokens thus recovers almost none of the gain.
 
 % [fig:snap_collapse moved to supplementary material -- see sections/appendix.tex]
 
-\paragraph{Qualitative snap prompts.}
+\paragraph{\textbf{Qualitative snap prompts.}}
 The recovered token strings are not human-readable but are not random: they are
 mostly fragments of the training task's \emph{answer space} (what
 \texttt{cluster\_answer} seeds), consistent across all six sets
@@ -740,10 +740,25 @@ it---hence the large $\Delta_\text{snap}$ on the high-headroom tasks.
     MNLI   & \ttfamily contradictionmentailneutralentad\dots \\
     SQuAD  & \ttfamily ~IllinoistheC.50 31<?>February<?> ofa92 \\
     GSM8K  & \ttfamily 8025164379,30004 \\
-    XSUM   & \ttfamily ~for the a three in with.<?> will's to of BritainA0 \\
+    XSUM   & \ttfamily ~for the a three in with.<?> will's BritainA0 \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=7cm]{sections/discrete_to_continuous.pdf}
+  \caption{\textbf{Cosine-nearest snapping can discard the gains of soft-prompt
+optimization.} For an optimized soft prompt (Qwen3-0.6B, SQuAD), positions~6
+(indigo) and~15 (teal) with their three nearest vocabulary tokens,
+PCA-projected (connectors labeled with the exact high-dimensional cosine;
+stems/shadows show depth): each soft embedding settles at a point that is no
+real token yet snaps to
+that single token, so distinct optimized vectors that never leave their
+nearest-token cell collapse onto the same discrete token and the learned
+offset is lost.}
+\label{fig:sp-snap}
+\end{figure}
 
 \paragraph{Discussion.}
 The snap gap tracks the same-dataset gain (0.6B/4B/8B): GSM8K
@@ -771,7 +786,7 @@ classification. Qwen3-4B bridges to \cref{sec:exp_main}, reproducing the main
 sweep (SST-2 $\Delta$BERT $+0.019$; MNLI $+0.374$ vs.\ $+0.394$, within its large
 seed variance).
 
-\paragraph{In-domain performance.}
+\paragraph{\textbf{In-domain performance.}}
 Soft-prompt training gives a positive in-domain $\Delta$ on $11$ of $12$
 (architecture, dataset) cells in both EM and BERTScore-F1
 (\cref{tab:cross_arch}). The exception is Phi-3.5-mini on MNLI, a
@@ -804,7 +819,7 @@ mid-pack, so the method is not specific to it.
   \end{tabular}
 \end{table}
 
-\paragraph{Snap gap.}
+\paragraph{\textbf{Snap gap.}}
 The snap gap replicates everywhere: snapping each converged prompt drops
 BERTScore-F1 to within $0.009$ of the untrained baseline on all six models and
 both datasets, so $\Delta_\text{snap}$ again tracks the in-domain gain (on MNLI
@@ -814,7 +829,7 @@ Attention was not logged in this sweep, so the near-total snap gap is the sink's
 \emph{off-manifold signature} (\cref{sec:exp_attention}) rather than a direct
 profile.
 
-\paragraph{Cross-task transfer.}
+\paragraph{\textbf{Cross-task transfer.}}
 The classification-hurts-classification pattern also replicates: of the $11$
 usable cross-task transfers, $9$ are negative, and MNLI$\rightarrow$SST-2 is
 negative on all five available models ($-0.05$ to $-0.36$).\footnote{Phi-3.5-mini/MNLI

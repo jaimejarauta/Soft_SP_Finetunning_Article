@@ -1,6 +1,6 @@
 \section{Related Work}
 
-\paragraph{Continuous prompt optimization.}
+\paragraph{\textbf{Continuous prompt optimization.}}
 Lester~\etal~\cite{lester2021power} introduce soft prompt tuning (trainable
 embeddings prepended to a frozen model), which matches full fine-tuning only near
 $11$\,B parameters on T5. Prefix-Tuning~\cite{li2021prefix} instead adds vectors at
@@ -13,19 +13,19 @@ continuous--discrete gap on a 16-example SQuAD slice with Qwen3-0.6B, and on the
 discrete-side ``Voronoi-region stall'' of Diviš~\etal~\cite{divis2025revisiting},
 extending both along scale, training data, and attention-level diagnostics.
 
-\paragraph{Prompt tuning in vision and vision--language models.}
+\paragraph{\textbf{Prompt tuning in vision and vision--language models.}}
 The same mechanism is central to computer vision. Visual Prompt
 Tuning~\cite{jia2022vpt} prepends learnable tokens to a frozen vision transformer
 and tunes only those tokens, the direct visual analogue of the soft system prompt
 we study; CoOp~\cite{zhou2022coop} and CoCoOp~\cite{zhou2022cocoop} optimize soft
-prompts inside CLIP, with CoCoOp reporting the same cross-class and cross-dataset
+prompts inside CLIP, with the second reporting the same cross-class and cross-dataset
 transfer question we pose here. Because these methods optimize continuous prompts
 on a frozen transformer exactly as we do, the diagnostics we develop---snap
 validation, attention profiling, and the cross-dataset transfer matrix---apply
 directly to the vision and multimodal setting, even though our experiments here are
 text-only.
 
-\paragraph{Manifold-constrained and transfer initializations.}
+\paragraph{\textbf{Manifold-constrained and transfer initializations.}}
 SuperPos-Prompt~\cite{javaheri2024superpos} constrains each soft vector to the span
 of real token embeddings, the direction our diagnostics motivate, and
 SPoT~\cite{vu2022spot} shows that initializing from a related source task closes
@@ -34,7 +34,7 @@ initializations apply at the system-prompt level. Petrov~\etal~\cite{petrov2024p
 prove input-only methods cannot change the model's relative attention over content
 tokens, a hard ceiling on what our method can achieve.
 
-\paragraph{Discrete and hybrid optimization.}
+\paragraph{\textbf{Discrete and hybrid optimization.}}
 RLPrompt~\cite{deng2022rlprompt} searches the vocabulary with reinforcement
 learning, ProTeGi~\cite{pryzant2023automatic} refines prompts with LLM-generated
 natural-language ``gradients'', and PEZ~\cite{wen2023hard} alternates gradient
@@ -43,7 +43,7 @@ SPRIG~\cite{zhang2026sprig} evolves a single prompt that rivals per-task optimiz
 across $47$ tasks---a complementary discrete approach to the gradient-based one we
 adopt.
 
-\paragraph{Interpretability of soft prompts.}
+\paragraph{\textbf{Interpretability of soft prompts.}}
 Khashabi~\etal~\cite{khashabi2022waywardness} show high-performing soft prompts can
 be arbitrarily distant from any related discrete prompt (``prompt waywardness''),
 and Patel~\etal~\cite{patel2025interpretable} identify a faithfulness--performance
@@ -51,7 +51,7 @@ trade-off: making a prompt discretely representable hurts accuracy. Our near-tot
 snap drop is a sharper instance; unlike PEZ, our snap validation projects only at
 checkpoints, so optimization stays continuous and the gap is measured directly.
 
-\paragraph{Attention sinks.}
+\paragraph{\textbf{Attention sinks.}}
 Xiao~\etal~\cite{xiao2024streaming} show autoregressive transformers send
 disproportionate attention to the first few tokens regardless of content, and that
 a dedicated learnable sink token concentrates this mass on one position; an
@@ -66,7 +66,7 @@ scales. This is compatible with Petrov~\etal~\cite{petrov2024prompting}: the pro
 attracts attention \emph{onto itself} rather than redistributing it among content
 tokens.
 
-\paragraph{Evaluation metrics and positioning.}
+\paragraph{\textbf{Evaluation metrics and positioning.}}
 Standard soft-prompt evaluation uses exact match, token-F1, and
 BLEU-4~\cite{papineni2002bleu,chen2014systematic}, all of which penalize valid
 paraphrases. BERTScore~\cite{zhang2020bertscore} instead uses RoBERTa-large cosine

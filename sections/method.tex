@@ -125,7 +125,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
 (illustrated in the supplementary material). Each targets a different prior over the soft-prompt space:
 
 \begin{itemize}
-  \item \textbf{\texttt{cluster\_answer}} (default) — embeddings start near where dataset answers live.
+  \item \textbf{\texttt{cluster\_answer}} — embeddings start near where dataset answers live.
   \item \textbf{\texttt{cluster\_question}} — same as before but for questions.
   \item \textbf{\texttt{topk}} — embed the $L$ most frequent (non-special)
         tokens in the training set, computed over concatenated
@@ -137,7 +137,7 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
   \item \textbf{\texttt{task\_text}} — short task-specific keyword string, no actual examples.
 \end{itemize}
 
-Only the starting point differs; gradient descent operates identically thereafter.
+Only the starting point differs; gradient descent works identically thereafter.
 
 
 
