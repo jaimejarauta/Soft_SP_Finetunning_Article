@@ -18,7 +18,7 @@ teacher-forced answer embeddings:
 where $\X_q = \W_e[\mathbf{q}]$ and $\X_a = \W_e[\mathbf{a}]$ are the embedded
 question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -60,7 +60,7 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
         {$\mathcal{L}_{\mathrm{CE}}$ (answer only)};
   \draw[arrow] (Z.south) -- (L.north);
 
-  % Gradient back to E — right → up → left → down into E.north
+  % Gradient back to E â€” right â†’ up â†’ left â†’ down into E.north
   \def\topy{3.6}
   \def\rightx{7.2}
   \draw[arrow, red!70!black, line width=1.0pt, dashed]
@@ -83,8 +83,8 @@ question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified
 \end{figure}
 
 
-% ── 11. TRAINING FORWARD PASS & GRADIENT FLOW ────────────────────────────────
-% Placement: Method § (training objective sub-section, near Eq. for L_CE)
+% â”€â”€ 11. TRAINING FORWARD PASS & GRADIENT FLOW â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+% Placement: Method Â§ (training objective sub-section, near Eq. for L_CE)
 % Shows: [E ; X_q ; X_a] concatenation, teacher forcing, frozen LLM, gradient
 %        only to E. Replaces the ASCII diagram in the README.
 
@@ -125,24 +125,24 @@ Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \tim
 (illustrated in the supplementary material). Each targets a different prior over the soft-prompt space:
 
 \begin{itemize}
-  \item \textbf{\texttt{cluster\_answer}} — embeddings start near where dataset answers live.
-  \item \textbf{\texttt{cluster\_question}} — same as before but for questions.
-  \item \textbf{\texttt{topk}} — embed the $L$ most frequent (non-special)
+  \item \textbf{\texttt{cluster\_answer}} â€” embeddings start near where dataset answers live.
+  \item \textbf{\texttt{cluster\_question}} â€” same as before but for questions.
+  \item \textbf{\texttt{topk}} â€” embed the $L$ most frequent (non-special)
         tokens in the training set, computed over concatenated
         question--answer text.
-  \item \textbf{\texttt{random\_vocab}} — noise baseline; any informed init must beat this.
-  \item \textbf{\texttt{text}} — tokenize the fixed instruction
+  \item \textbf{\texttt{random\_vocab}} â€” noise baseline; any informed init must beat this.
+  \item \textbf{\texttt{text}} â€” tokenize the fixed instruction
         \texttt{"You are a helpful assistant."} and tile its embeddings
         cyclically to length $L$~\cite{lester2021power}.
-  \item \textbf{\texttt{task\_text}} — short task-specific keyword string, no actual examples.
+  \item \textbf{\texttt{task\_text}} â€” short task-specific keyword string, no actual examples.
 \end{itemize}
 
 Only the starting point differs; gradient descent works identically thereafter.
 
 
 
-% ── 12. PROMPT INITIALISATION STRATEGIES ─────────────────────────────────────
-% Placement: Method § (prompt initialisation sub-section)
+% â”€â”€ 12. PROMPT INITIALISATION STRATEGIES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+% Placement: Method Â§ (prompt initialisation sub-section)
 % Shows: the 6 init modes and what each samples / how it produces P^(0).
 
 % [fig:init_modes moved to supplementary material -- see sections/appendix.tex]
