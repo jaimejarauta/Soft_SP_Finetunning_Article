@@ -74,30 +74,30 @@ configuration, every value the seed mean. Each trained prompt is scored on all
 $10$ benchmarks (the six training sets plus held-out RACE, BioASQ, DuoRC, DROP),
 yielding a $6{\times}10$ transfer matrix per model; $\Delta$ denotes the
 trained-minus-baseline rescaled BERTScore-F1 within the same
-run.\footnote{Two of the thirty-six runs,
-Qwen3-8B on MNLI and on XSUM, logged a corrupted cross-evaluation block
-(the trained-prompt eval was overwritten with baseline values; for XSUM
-the in-domain validation score was affected as well). These two cells are
-excluded from the 8B transfer aggregates and from \cref{tab:main_indomain};
-the headline 4B results are unaffected.}
+run.\footnote{On the near-ceiling Qwen3-8B/MNLI cell ($0.85$ baseline) the soft
+prompt does not improve validation over its initialization, so early stopping
+with restore-best returns the initial prompt; its trained prompt then coincides
+with the baseline and its transfer row carries no signal, so we omit that single
+row from the 8B transfer aggregates. Its in-domain validation $\Delta$ ($-0.03$)
+is retained in Tab.~\ref{tab:main_indomain}.}
 
 \paragraph{\textbf{Same-dataset performance.}}
 Soft-prompt training helps in-domain almost everywhere: the same-dataset
-$\Delta$ is positive on $16$ of the $17$ usable diagonal cells
-(\cref{tab:main_indomain}), averaging $+0.37$/$+0.41$/$+0.33$ at 0.6B/4B/8B. What
+$\Delta$ is positive on $17$ of the $18$ usable diagonal cells
+(\cref{tab:main_indomain}), averaging $+0.37$/$+0.41$/$+0.30$ at 0.6B/4B/8B. What
 governs the size of the gain is how far the frozen baseline starts from the
 BERTScore floor, not task difficulty: the largest improvements come on the
 generative tasks whose untrained baseline sits at or below floor (GSM8K, SQuAD),
-the smallest on tasks already near ceiling (SST-2), and the lone regression is 8B
-on MNLI ($-0.03$ from a $0.85$ baseline). Across the $17$ cells this is
-explicit---the gain correlates $-0.73$ with the frozen baseline (Pearson, $95\%$
-CI $[-0.90,-0.38]$; \cref{fig:headroom}).
+the smallest on tasks already near ceiling (SST-2), and the lone non-positive
+cell is 8B on MNLI ($-0.03$), a near-ceiling case where the prompt reverts to its
+initialization (footnote). Across the $18$ cells this is
+explicit---the gain correlates $-0.72$ with the frozen baseline (Pearson, $95\%$
+CI $[-0.89,-0.38]$; \cref{fig:headroom}).
 
 \begin{table}[H]
   \centering
   \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
-  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.
-  Qwen3-8B on XSUM is omitted (logging fault, see footnote).}
+  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.}
   \label{tab:main_indomain}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -114,7 +114,7 @@ CI $[-0.90,-0.38]$; \cref{fig:headroom}).
       & $+0.27\,(0.00)$ & $+0.97\,(0.01)$ & $+0.15\,(0.00)$ \\
     Qwen3-8B
       & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.60\,(0.03)$
-      & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & --- \\
+      & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & $+0.13\,(0.04)$ \\
     \bottomrule
   \end{tabular}%
 }
@@ -135,14 +135,14 @@ CI $[-0.90,-0.38]$; \cref{fig:headroom}).
         legend cell align=left,
         clip=false,
     ]
-      % linear guide: least-squares fit over the 17 usable points (corr -0.73)
+      % linear guide: least-squares fit over the 18 usable points (corr -0.72)
       \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.58 - 0.63*x};
       \addplot[only marks, mark=*, mark size=2pt, green!55!black]
         coordinates {(0.84,0.13)(0.46,0.23)(0.28,0.59)(0.01,0.21)(-0.24,0.93)(0.26,0.10)};
       \addplot[only marks, mark=square*, mark size=2pt, blue!55!black]
         coordinates {(0.97,0.02)(0.44,0.39)(0.22,0.66)(0.00,0.27)(-0.16,0.97)(0.30,0.15)};
       \addplot[only marks, mark=triangle*, mark size=2.4pt, orange!80!black]
-        coordinates {(0.99,0.01)(0.85,-0.03)(0.30,0.60)(0.06,0.22)(-0.05,0.88)};
+        coordinates {(0.99,0.01)(0.85,-0.03)(0.30,0.60)(0.06,0.22)(-0.05,0.88)(0.32,0.13)};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.23,1.00) {GSM8K};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.32,0.64) {SQuAD};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.07,0.30) {TriviaQA};
@@ -155,16 +155,15 @@ CI $[-0.90,-0.38]$; \cref{fig:headroom}).
   \caption{Same-dataset gain tracks baseline headroom, not task family. The lower
            the frozen baseline sits, the more the prompt adds; near-ceiling tasks
            (SST-2, and MNLI at 8B) barely move or dip slightly. Points are the six
-           training datasets for each of the three model sizes (Qwen3-8B/XSUM
-           omitted as a logging fault); the dashed line is the least-squares fit
-           over all $17$ usable points.}
+           training datasets for each of the three model sizes; the dashed line
+           is the least-squares fit over all $18$ usable points.}
   \label{fig:headroom}
 \end{figure}
 
 \paragraph{\textbf{Cross-dataset transfer.}}
 Beyond their own task, the prompts transfer broadly: at every scale most
-off-diagonal cells are positive ($72$--$80\%$) and the mean off-diagonal $\Delta$
-is $+0.11$ at 0.6B/4B, rising to $+0.20$ at 8B (\cref{fig:transfer_matrix} gives
+off-diagonal cells are positive ($67$--$80\%$) and the mean off-diagonal $\Delta$
+is $+0.11$ at 0.6B/4B, rising to $+0.15$ at 8B (\cref{fig:transfer_matrix} gives
 the full $6{\times}10$ matrix for 4B; the 0.6B and 8B matrices are in the
 supplementary material). Four structural patterns organize this transfer:
 \begin{itemize}
@@ -180,7 +179,8 @@ models.
 the TriviaQA and SQuAD prompts, while the two classification tasks form a separate
 cluster that exchanges large negative cells. GSM8K is asymmetric---almost any
 prompt improves it, yet a GSM8K prompt improves little else---and XSUM barely
-participates either way. 
+participates at 0.6B/4B and turns mildly negative at 8B (off-diagonal mean
+$-0.05$).
 \item \textbf{\emph{Some targets are easy, others immovable.}} By column mean at
 4B, SQuAD ($+0.32$), GSM8K ($+0.29$), DROP ($+0.27$), MNLI ($+0.21$), and DuoRC
 ($+0.17$) improve under almost any source prompt, while the near-ceiling SST-2,
@@ -358,10 +358,10 @@ $+0.21$/$+0.27$/$+0.22$ across 0.6B/4B/8B); only the classification gain shrinks
 as its baseline saturates (SST-2 $0.13\!\to\!0.02\!\to\!0.01$), which drags the
 mean $\Delta$ down at 8B as a baseline artifact, not a loss of efficacy.
 Cross-dataset transfer instead \emph{strengthens} with scale (off-diagonal mean
-$+0.11\!\to\!+0.11\!\to\!+0.20$), driven by the QA and numeric prompts (SQuAD
-$0.13\!\to\!0.23\!\to\!0.27$). The 8B mean is over only four clean rows, and the
-two excluded rows were near-zero sources at 4B, so this is a directional trend on
-the clean rows rather than a full-coverage estimate.
+$+0.11\!\to\!+0.11\!\to\!+0.15$), driven by the QA and numeric prompts (SQuAD
+$0.13\!\to\!0.23\!\to\!0.27$). The 8B mean is over five usable rows; only MNLI is
+omitted, because its prompt reverts to the initialization and its transfer row is
+identically baseline.
 
 
 \subsection{Initialization Ablation}
@@ -709,8 +709,8 @@ it (replacing every soft embedding with its nearest real vocabulary token,
 \cref{eq:snap}) and report the same-dataset gap $\Delta_\text{snap}$, the
 drop in BERTScore-F1 from the continuous prompt to its snapped version. Once
 snapped, the prompt falls almost exactly back to the untrained baseline: across
-the $17$ usable cells the snapped score differs from the same-run baseline by a
-mean of just $+0.007$ and lands within $0.05$ of it in $15$ of $17$ (the
+the $18$ usable cells the snapped score differs from the same-run baseline by a
+mean of just $+0.006$ and lands within $0.05$ of it in $16$ of $18$ (the
 exceptions are TriviaQA at 8B, $+0.12$, and 4B, $-0.05$). Snapping to discrete
 tokens thus recovers almost none of the gain.
 
@@ -720,8 +720,7 @@ tokens thus recovers almost none of the gain.
   \caption{Same-dataset snap gap $\Delta_\text{snap}$
   (trained minus same-run snapped BERTScore-F1) at convergence,
   mean (std) over seeds $\{0,1\}$. Larger values mean more of the trained gain
-  lives off the token manifold. Qwen3-8B on XSUM is omitted (logging fault,
-  \cf~\cref{sec:exp_main}).}
+  lives off the token manifold.}
   \label{tab:snap_gap}
   \small
   \resizebox{\linewidth}{!}{%
@@ -737,7 +736,7 @@ tokens thus recovers almost none of the gain.
       & $+0.32\,(0.01)$ & $+0.96\,(0.02)$ & $+0.16\,(0.00)$ \\
     Qwen3-8B
       & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.58\,(0.02)$
-      & $+0.09\,(0.03)$ & $+0.88\,(0.01)$ & --- \\
+      & $+0.09\,(0.03)$ & $+0.88\,(0.01)$ & $+0.14\,(0.04)$ \\
     \bottomrule
   \end{tabular}%
 }

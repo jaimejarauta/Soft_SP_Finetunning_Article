@@ -12,8 +12,8 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
 \begin{table}[htbp]
   \centering
   \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
-  BERTScore-F1 per seed. Qwen3-8B/XSUM logged a validation score equal to its
-  untrained baseline (no recorded training effect; cf.\ \S\ref{sec:exp_main}).}
+  BERTScore-F1 per seed. The Qwen3-8B/XSUM cell is from a re-run using gradient
+  checkpointing (needed to fit XSUM's long inputs in memory).}
   \label{tab:main_per_seed}
   \small
   \begin{tabular}{llccc}
@@ -42,7 +42,7 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
       & SQuAD     & $0.885$ & $0.912$ & $0.898\,(0.0189)$ \\
       & TriviaQA  & $0.309$ & $0.256$ & $0.283\,(0.0374)$ \\
       & GSM8K     & $0.821$ & $0.832$ & $0.826\,(0.0081)$ \\
-      & XSUM      & $0.318$ & $0.326$ & $0.322\,(0.0051)$ \\
+      & XSUM      & $0.480$ & $0.433$ & $0.457\,(0.033)$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -79,8 +79,10 @@ $\Delta = \text{trained}-\text{baseline}$ for the main sweep under the semantic
 metric (BERTScore-F1) and the two lexical cross-checks (token-F1, exact-match),
 for all three Qwen3 scales. ROUGE-L and BLEU-1 are omitted (Pearson
 $r \approx 1.0$ with token-F1 over all evaluation cells); BLEU-4 is omitted as
-unstable on the short classification/NLI outputs. Qwen3-8B on MNLI and XSUM is
-excluded (logging fault, cf.\ \S\ref{sec:exp_main}). The semantic and lexical
+unstable on the short classification/NLI outputs. Qwen3-8B on MNLI is omitted: on
+this near-ceiling cell the prompt reverts to its initialization (restore-best), so
+its trained $\Delta$ is identically baseline (cf.\ \S\ref{sec:exp_main}). The
+semantic and lexical
 metrics agree in sign on every cell; they diverge most in \emph{magnitude} on the
 generative tasks (GSM8K, TriviaQA), where semantic credit exceeds exact-answer
 credit, and on SQuAD, where exact-match exceeds BERTScore.
@@ -112,11 +114,12 @@ credit, and on SQuAD, where exact-match exceeds BERTScore.
       & GSM8K    & $+0.97$ & $+0.26$ & $+0.27$ \\
       & XSUM     & $+0.15$ & $+0.11$ & $+0.00$ \\
     \midrule
-    \multirow{4}{*}{Qwen3-8B}
+    \multirow{5}{*}{Qwen3-8B}
       & SST-2    & $+0.01$ & $+0.05$ & $+0.05$ \\
       & SQuAD    & $+0.61$ & $+0.63$ & $+0.91$ \\
       & TriviaQA & $+0.23$ & $+0.04$ & $+0.09$ \\
       & GSM8K    & $+0.88$ & $+0.22$ & $+0.23$ \\
+      & XSUM     & $+0.13$ & $+0.11$ & $+0.00$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -315,16 +318,16 @@ ten evaluation datasets.
   \node[cell, fill=green!34!white] at (7.35, 3.10) {$+0.42$};
   \node[cell, fill=green!42!white] at (8.40, 3.10) {$+0.53$};
   \node[cell, fill=green!35!white] at (9.45, 3.10) {$+0.44$};
-  \node[cell, fill=white] at (0.00, 2.48) {n/a};
-  \node[cell, fill=white] at (1.05, 2.48) {n/a};
-  \node[cell, fill=white] at (2.10, 2.48) {n/a};
-  \node[cell, fill=white] at (3.15, 2.48) {n/a};
-  \node[cell, fill=white] at (4.20, 2.48) {n/a};
-  \node[cell, fill=white, diag] at (5.25, 2.48) {n/a};
-  \node[cell, fill=white] at (6.30, 2.48) {n/a};
-  \node[cell, fill=white] at (7.35, 2.48) {n/a};
-  \node[cell, fill=white] at (8.40, 2.48) {n/a};
-  \node[cell, fill=white] at (9.45, 2.48) {n/a};
+  \node[cell, fill=red!0!white] at (0.00, 2.48) {$-0.00$};
+  \node[cell, fill=red!20!white] at (1.05, 2.48) {$-0.13$};
+  \node[cell, fill=red!8!white] at (2.10, 2.48) {$-0.05$};
+  \node[cell, fill=green!1!white] at (3.15, 2.48) {$+0.01$};
+  \node[cell, fill=red!54!white] at (4.20, 2.48) {$-0.36$};
+  \node[cell, fill=green!10!white, diag] at (5.25, 2.48) {$+0.13$};
+  \node[cell, fill=green!1!white] at (6.30, 2.48) {$+0.01$};
+  \node[cell, fill=green!2!white] at (7.35, 2.48) {$+0.03$};
+  \node[cell, fill=red!11!white] at (8.40, 2.48) {$-0.07$};
+  \node[cell, fill=green!6!white] at (9.45, 2.48) {$+0.08$};
   \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
   \node[lbl, anchor=south, align=center] at (11.05, 6.20) {Off-diag\\mean};
@@ -333,7 +336,7 @@ ten evaluation datasets.
   \node[cell, fill=gray!10] at (11.05, 4.34) {$+0.27$};
   \node[cell, fill=gray!10] at (11.05, 3.72) {$+0.22$};
   \node[cell, fill=gray!10] at (11.05, 3.10) {$+0.22$};
-  \node[cell, fill=gray!10] at (11.05, 2.48) {n/a};
+  \node[cell, fill=gray!10] at (11.05, 2.48) {$-0.05$};
   \begin{scope}[yshift=1.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
@@ -343,9 +346,13 @@ ten evaluation datasets.
   \end{scope}
 \end{tikzpicture}
   \caption{Cross-dataset transfer matrix for Qwen3-8B (mean over seeds
-           $\{0,1\}$, rescaled BERTScore-F1). The MNLI row (identically zero) and
-           the XSUM row (\textsf{n/a}) reflect a cross-evaluation logging fault,
-           not real transfer; see \S\ref{sec:exp_main}.}
+           $\{0,1\}$, rescaled BERTScore-F1). The MNLI row is identically zero
+           because on this near-ceiling cell the prompt reverts to its
+           initialization (restore-best), so it carries no transfer signal and is
+           omitted from the 8B aggregates (see \S\ref{sec:exp_main}). The XSUM row
+           is from a re-run using gradient checkpointing (needed to fit XSUM's long
+           inputs); in-domain metrics are checkpointing-invariant, transfer may
+           carry minor variance.}
   \label{fig:transfer_matrix_8b}
 \end{figure}
 
@@ -574,20 +581,20 @@ The following floats are referenced from the main text and reproduced here in th
       \addplot[draw=blue!55!black, fill=blue!12!white]
         coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.011)(TriviaQA,-0.051)(GSM8K,0.015)(XSUM,-0.003)};
       \addplot[draw=orange!75!black, fill=orange!40!white]
-        coordinates {(SST-2,0.010)(MNLI,-0.033)(SQuAD,0.598)(TriviaQA,0.218)(GSM8K,0.879)};
+        coordinates {(SST-2,0.010)(MNLI,-0.033)(SQuAD,0.598)(TriviaQA,0.218)(GSM8K,0.879)(XSUM,0.135)};
       \addplot[draw=orange!75!black, fill=orange!12!white]
-        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.015)(TriviaQA,0.125)(GSM8K,-0.000)};
+        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.015)(TriviaQA,0.125)(GSM8K,-0.000)(XSUM,-0.005)};
       \legend{0.6B trained, 0.6B snapped, 4B trained, 4B snapped, 8B trained, 8B snapped}
     \end{axis}
   \end{tikzpicture}
   \caption{Snapping reverts the gain. Bars show the change in BERTScore-F1
            relative to the untrained baseline ($0$) for the continuous
            (\emph{trained}) prompt and its nearest-token projection
-           (\emph{snapped}), per same-dataset dataset and model (three scales;
-           8B/XSUM omitted). The trained prompt's gain is large where the
+           (\emph{snapped}), per same-dataset dataset and model (three scales).
+           The trained prompt's gain is large where the
            baseline has headroom (SQuAD, GSM8K), but the snapped prompt collapses
            back onto the baseline in nearly every cell ($|\Delta|\le0.05$ in
-           $15$ of $17$; the visible exception is 8B on TriviaQA, $+0.12$).
+           $16$ of $18$; the visible exception is 8B on TriviaQA, $+0.12$).
            Values from Tables~\ref{tab:main_indomain} and~\ref{tab:snap_gap}.}
   \label{fig:snap_collapse}
 \end{figure}
