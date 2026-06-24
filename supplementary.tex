@@ -1,0 +1,77 @@
+% Supplementary material, compiled as a standalone PDF.
+% NOTE: the preamble below mirrors main.tex -- keep the two in sync.
+% Build order: compile main.tex first (so main.aux exists), then this file;
+% xr-hyper imports the main paper's labels so \ref{...} to main-text floats
+% resolve to the numbers they have in the main paper.
+\documentclass[runningheads]{llncs}
+\usepackage[review,year=2026,ID=*****]{eccv}
+\usepackage{eccvabbrv}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing,arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{bm}
+\usepackage{makecell}
+\usepackage{multirow}
+\usepackage{comment}
+\usepackage[accsupp]{axessibility}
+\usepackage[pagebackref,breaklinks,colorlinks,citecolor=eccvblue]{hyperref}
+\usepackage{xr-hyper}        % import labels from the main paper
+\externaldocument{main}      % requires main.aux from a prior main.tex build
+
+% Match ECCV abbreviated cross-reference names for figures and equations
+\AtBeginDocument{%
+  \crefname{figure}{Fig.}{Figs.}%
+  \Crefname{figure}{Figure}{Figures}%
+  \crefname{equation}{Eq.}{Eqs.}%
+  \Crefname{equation}{Equation}{Equations}%
+}
+
+\tikzset{every node/.style={font=\rmfamily\upshape}}
+\pgfplotsset{
+    every axis/.append style={
+        font=\rmfamily\upshape,
+        tick label style={font=\rmfamily\upshape},
+        label style={font=\rmfamily\upshape},
+        legend style={font=\rmfamily\upshape}
+    }
+}
+
+\graphicspath{{figures/}}
+\raggedbottom
+
+\newcommand{\X}{\mathbf{X}}
+\newcommand{\W}{\mathbf{W}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cL}{\mathcal{L}}
+
+% Number supplementary sections/floats/equations with an "S" prefix so they are
+% unambiguous when cited from the main paper ("Supp. Tab. S2", "Supp. Fig. S1").
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\title{Supplementary Material:\\Soft System Prompt Optimization and Analysis for
+  Instruction-Tuned Language Models}
+\titlerunning{Soft System Prompt Optimization --- Supplementary}
+\author{Anonymous}
+\authorrunning{Anonymous}
+\institute{Anonymous}
+
+\begin{document}
+\maketitle
+
+\input{sections/appendix}
+
+\newpage
+\section{Notation}
+\label{app:notation}
+\input{sections/notation}
+
+\input{sections/reproducibility}
+
+\end{document}

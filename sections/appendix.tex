@@ -1,5 +1,3 @@
-\newpage
-
 \section{Full Per-Seed Results}
 \label{app:per_seed}
 
@@ -71,8 +69,93 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
 
 \newpage
 
+\section{Initialization and Length Ablations}
+\label{app:ablations}
+
+Aggregated companions to \S\ref{sec:exp_init} and \S\ref{sec:exp_length}.
+Table~\ref{tab:init_ablation} reports the init-mode ablation; the spread across the
+four modes ($\le0.020$) is within seed noise, and the informed
+\texttt{cluster\_answer} converges faster but not higher.
+Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
+across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
+seed spread at $L{=}1$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
+  mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold. The full spread
+  across modes ($\le0.020$) is within seed noise.}
+  \label{tab:init_ablation}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Init mode & SQuAD & GSM8K \\
+    \midrule
+    \texttt{cluster\_answer} (default)
+      & $0.886 \pm 0.008$ & $0.795 \pm 0.005$ \\
+    \texttt{text}
+      & $\mathbf{0.902 \pm 0.005}$ & $\mathbf{0.815 \pm 0.009}$ \\
+    \texttt{random\_vocab}
+      & $0.893 \pm 0.010$ & $0.814 \pm 0.005$ \\
+    \texttt{task\_text}
+      & $0.889 \pm 0.009$ & $0.808 \pm 0.007$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Soft-prompt length ablation on Qwen3-4B: final validation
+  BERTScore-F1, mean over seeds $\{0,1\}$. SST-2 is flat across $L$; SQuAD gains
+  most of its headroom by $L{=}8$ and the $L{=}1$ seed spread is largest
+  ($0.71$/$0.82$).}
+  \label{tab:length}
+  \small
+  \setlength{\tabcolsep}{8pt}
+  \begin{tabular}{lccccc}
+    \toprule
+    $L$ & $1$ & $8$ & $16$ & $32$ & $64$ \\
+    \midrule
+    SST-2 & $0.991$ & $0.991$ & $0.991$ & $0.987$ & $0.987$ \\
+    SQuAD & $0.769$ & $0.864$ & $0.866$ & $0.888$ & $0.869$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\newpage
+
 \section{Multi-Metric In-Domain Results}
 \label{app:multimetric}
+
+Table~\ref{tab:main_indomain} gives the same-dataset $\Delta$BERTScore-F1 with
+per-seed standard deviations (the headline numbers plotted in
+\cref{fig:headroom} of the main text).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
+  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.}
+  \label{tab:main_indomain}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+    \toprule
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
+    \midrule
+    Qwen3-0.6B
+      & $+0.13\,(0.03)$ & $+0.23\,(0.02)$ & $+0.59\,(0.01)$
+      & $+0.21\,(0.01)$ & $+0.93\,(0.01)$ & $+0.10\,(0.01)$ \\
+    Qwen3-4B
+      & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.66\,(0.01)$
+      & $+0.27\,(0.00)$ & $+0.97\,(0.01)$ & $+0.15\,(0.00)$ \\
+    Qwen3-8B
+      & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.60\,(0.03)$
+      & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & $+0.13\,(0.04)$ \\
+    \bottomrule
+  \end{tabular}%
+}
+\end{table}
 
 Table~\ref{tab:multimetric_indomain} reports the same-dataset gain
 $\Delta = \text{trained}-\text{baseline}$ for the main sweep under the semantic
@@ -133,7 +216,31 @@ Companions to Figure~\ref{fig:transfer_matrix} (Qwen3-4B); all three matrices
 share the construction described in \S\ref{sec:exp_main}: each cell is the mean
 $\Delta$BERTScore-F1 over seeds $\{0,1\}$ between the trained soft prompt and the
 same-run untrained baseline, rows are the six training datasets, and columns the
-ten evaluation datasets.
+ten evaluation datasets. Table~\ref{tab:transfer_metric} first confirms the 4B
+transfer ranking is metric-invariant.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
+  to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
+  exact-match, mean over seeds $\{0,1\}$. The QA prompts lead and the
+  classification prompts are net-negative under every metric.}
+  \label{tab:transfer_metric}
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{lccc}
+    \toprule
+    Trained on & $\Delta$BERT & $\Delta$token-F1 & $\Delta$EM \\
+    \midrule
+    SST-2    & $-0.06$ & $-0.04$ & $-0.04$ \\
+    MNLI     & $+0.01$ & $-0.04$ & $-0.04$ \\
+    SQuAD    & $+0.23$ & $+0.13$ & $+0.14$ \\
+    TriviaQA & $+0.29$ & $+0.17$ & $+0.21$ \\
+    GSM8K    & $+0.10$ & $+0.08$ & $+0.08$ \\
+    XSUM     & $+0.07$ & $+0.03$ & $+0.03$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \begin{figure}[htbp]
   \centering
@@ -511,6 +618,30 @@ The following floats are referenced from the main text and reproduced here in th
   \label{fig:val_pipeline}
 \end{figure}
 
+\begin{table}[tb]
+  \centering
+  \caption{Band-averaged SP attention share by relative depth, at $L{=}16$, mean
+  over seeds $\{0,1\}$ (companion to \S\ref{sec:exp_attention}). Bands are equal
+  thirds of the layer stack (early/middle/late); \emph{peak} is the single
+  highest-sharing layer. The share rises monotonically with depth and peaks in the
+  upper third at every scale and on both datasets.}
+  \label{tab:sp_by_layer}
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{llcccc}
+    \toprule
+    Model & Dataset & Early & Middle & Late & Peak \\
+    \midrule
+    Qwen3-0.6B & SQuAD & $0.44$ & $0.46$ & $0.71$ & $0.76$ \\
+    Qwen3-0.6B & SST-2 & $0.50$ & $0.63$ & $0.77$ & $0.81$ \\
+    Qwen3-4B   & SQuAD & $0.37$ & $0.45$ & $0.72$ & $0.79$ \\
+    Qwen3-4B   & SST-2 & $0.43$ & $0.64$ & $0.83$ & $0.88$ \\
+    Qwen3-8B   & SQuAD & $0.32$ & $0.47$ & $0.75$ & $0.84$ \\
+    Qwen3-8B   & SST-2 & $0.40$ & $0.63$ & $0.81$ & $0.89$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \begin{figure}[tb]
   \centering
   \begin{tikzpicture}
@@ -549,6 +680,43 @@ The following floats are referenced from the main text and reproduced here in th
            sits uniformly higher than SQuAD. The band-averaged version is
            Table~\ref{tab:sp_by_layer}.}
   \label{fig:sp_by_layer_curve}
+\end{figure}
+
+\begin{table}[tb]
+  \centering
+  \caption{Nearest-token snap of the converged soft prompt (Qwen3-4B, seed~$0$,
+  $L{=}16$; companion to \S\ref{sec:exp_snap}). Strings are verbatim; non-Latin
+  glyphs are shown as \texttt{<?>}, and the SST-2/MNLI strings (which repeat their
+  label words) are truncated.}
+  \label{tab:snap_strings}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{l p{0.66\linewidth}}
+    \toprule
+    Dataset & Snapped nearest-token string \\
+    \midrule
+    SST-2  & \ttfamily positivenegativepositivenegative\dots \\
+    MNLI   & \ttfamily contradictionmentailneutralentad\dots \\
+    SQuAD  & \ttfamily ~IllinoistheC.50 31<?>February<?> ofa92 \\
+    GSM8K  & \ttfamily 8025164379,30004 \\
+    XSUM   & \ttfamily ~for the a three in with.<?> will's BritainA0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htpb]
+  \centering
+  \includegraphics[width=7cm]{sections/discrete_to_continuous.pdf}
+  \caption{\textbf{Cosine-nearest snapping can discard the gains of soft-prompt
+optimization.} For an optimized soft prompt (Qwen3-0.6B, SQuAD), positions~6
+(indigo) and~15 (teal) with their three nearest vocabulary tokens,
+PCA-projected (connectors labeled with the exact high-dimensional cosine;
+stems/shadows show depth): each soft embedding settles at a point that is no
+real token yet snaps to
+that single token, so distinct optimized vectors that never leave their
+nearest-token cell collapse onto the same discrete token and the learned
+offset is lost.}
+\label{fig:sp-snap}
 \end{figure}
 
 \begin{figure}[tb]

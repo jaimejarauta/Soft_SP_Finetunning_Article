@@ -35,6 +35,7 @@ main.pdf
 # Local notes / reviews / audits (not part of the paper)
 notes/
 REVISION_PLAN.md
+PAGE_REDUCTION_PLAN.md
 
 # Biber control file (build artifact)
 *.bcf

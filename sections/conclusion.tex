@@ -19,3 +19,20 @@ off as a reusable discrete artifact.
 Two directions follow: confirming the attention-sink mechanism directly on other
 architectures, and manifold-constrained training that trades performance for an
 interpretable, transferable discrete prompt.
+
+\paragraph{Limitations.}
+The main, init, attention, and length sweeps use only Qwen3; the
+cross-architecture sweep (\cref{sec:exp_cross_arch}) extends the in-domain,
+snap-gap, and transfer findings to five further families but only on the two
+classification tasks, leaving extractive-QA and numeric behaviour on other
+backbones---and encoder--decoder models---untested, alongside task families beyond
+classification, NLI, QA, numeric reasoning, and summarization. By construction the
+prompt can redirect attention onto itself but cannot change how the model relates
+content tokens to one another~\cite{petrov2024prompting}. BERTScore-F1 is both the
+early-stopping signal and the primary metric, so same-dataset gains on generative
+tasks (especially GSM8K) may inflate relative to lexical metrics, though transfer
+rankings hold under EM and token-F1 (supplementary material). We use only
+cosine-nearest single-token snapping; top-$k$, codebooks, or PEZ-style iterative
+projection might close the gap further. Finally, all experiments are text-only: the
+relevance to vision and vision--language models~\cite{jia2022vpt,darcet2024registers}
+is argued from the shared transformer mechanism, not measured.
