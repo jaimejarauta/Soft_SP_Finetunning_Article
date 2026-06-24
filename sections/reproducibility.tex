@@ -2,12 +2,13 @@
 \addcontentsline{toc}{section}{Reproducibility Statement}
 \label{sec:reproducibility}
 
+\sloppy
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
   \item \textbf{Code \& configs.}
         Code and configuration files will be released publicly upon acceptance
         (URL withheld for anonymous review).
         The main, initialization, and attention sweeps are in
-        \texttt{configs/final\_sweep\_\{main,init\_ablation,attention\}.yaml};
+        \texttt{configs/final\_sweep\_\{main,\allowbreak init\_ablation,\allowbreak attention\}.yaml};
         the soft-prompt-length and cross-architecture sweeps were run from
         companion configs in the same directory.
   \item \textbf{Seeds \& determinism.} Every reported value is the mean over
