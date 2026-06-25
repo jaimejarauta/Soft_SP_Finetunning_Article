@@ -28,16 +28,7 @@ unstable on short outputs.
 
 \begin{table}[tbp]
   \centering
-  \caption{The ten benchmarks, grouped by task family. Six serve as both training
-  and evaluation; the four marked $\dagger$ are held-out, evaluation-only transfer
-  targets. Datasets: SST-2~\cite{socher2013recursive},
-  MNLI~\cite{williams2018broad}, SQuAD~\cite{rajpurkar2016squad},
-  RACE~\cite{lai2017race}, BioASQ~\cite{tsatsaronis2015bioasq},
-  DuoRC~\cite{saha2018duorc}, DROP~\cite{dua2019drop},
-  TriviaQA~\cite{joshi2017triviaqa}, GSM8K~\cite{cobbe2021training},
-  XSUM~\cite{narayan2018xsum}.}
-  \label{tab:benchmarks}
-  \small
+  {\small
   \begin{tabular}{@{}ll@{}}
     \toprule
     Task family & Datasets \\
@@ -50,7 +41,16 @@ unstable on short outputs.
     Numeric reasoning & GSM8K \\
     Summarization     & XSUM \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{The ten benchmarks, grouped by task family. Six serve as both training
+  and evaluation; the four marked $\dagger$ are held-out, evaluation-only transfer
+  targets. Datasets: SST-2~\cite{socher2013recursive},
+  MNLI~\cite{williams2018broad}, SQuAD~\cite{rajpurkar2016squad},
+  RACE~\cite{lai2017race}, BioASQ~\cite{tsatsaronis2015bioasq},
+  DuoRC~\cite{saha2018duorc}, DROP~\cite{dua2019drop},
+  TriviaQA~\cite{joshi2017triviaqa}, GSM8K~\cite{cobbe2021training},
+  XSUM~\cite{narayan2018xsum}.}
+  \label{tab:benchmarks}
 \end{table}
 
 \paragraph{\textbf{Training configuration.}}
@@ -70,10 +70,7 @@ Weights \& Biases~\cite{biewald2020wandb}.
 
 \begin{table*}[tbp]
   \centering
-  \caption{The five sweeps. Each fixes the \cref{sec:exp_setup} configuration and
-  varies a single axis; every (model, dataset) cell uses two seeds $\{0,1\}$.}
-  \label{tab:sweep_overview}
-  \small
+  {\small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{@{}llllc@{}}
     \toprule
@@ -85,7 +82,10 @@ Weights \& Biases~\cite{biewald2020wandb}.
     Cross-architecture & model family ($\times6$) & six families   & SST-2, MNLI      & $24$ \\
     Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $12$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{The five sweeps. Each fixes the \cref{sec:exp_setup} configuration and
+  varies a single axis; every (model, dataset) cell uses two seeds $\{0,1\}$.}
+  \label{tab:sweep_overview}
 \end{table*}
 
 
@@ -283,13 +283,7 @@ something the optimizer has to learn.
 
 \begin{table}[tbp]
   \centering
-  \caption{Converged SP attention statistics at $L{=}16$ (mean over seeds
-  $\{0,1\}$). $s$: total SP attention share; $p_0$: fraction of $s$ landing on
-  position $0$; $\mathcal{H}$: entropy of the per-position profile (nats);
-  $\bar{c}$: manifold cosine similarity. SST-2 $p_0$ and $\mathcal{H}$ are
-  seed-dependent (see text); values are seed means.}
-  \label{tab:sp_share}
-  \small
+  {\small
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{llcccc}
     \toprule
@@ -302,7 +296,13 @@ something the optimizer has to learn.
     Qwen3-8B   & SQuAD & 0.515 & 0.93 & 0.42 & 0.68 \\
     Qwen3-8B   & SST-2 & 0.612 & 0.90 & 0.57 & 0.88 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Converged SP attention statistics at $L{=}16$ (mean over seeds
+  $\{0,1\}$). $s$: total SP attention share; $p_0$: fraction of $s$ landing on
+  position $0$; $\mathcal{H}$: entropy of the per-position profile (nats);
+  $\bar{c}$: manifold cosine similarity. SST-2 $p_0$ and $\mathcal{H}$ are
+  seed-dependent (see text); values are seed means.}
+  \label{tab:sp_share}
 \end{table}
 
 
@@ -377,12 +377,7 @@ tokens thus recovers almost none of the gain.
 
 \begin{table*}[tbp]
   \centering
-  \caption{Same-dataset snap gap $\Delta_\text{snap}$
-  (trained minus same-run snapped BERTScore-F1) at convergence,
-  mean (std) over seeds $\{0,1\}$. Larger values mean more of the trained gain
-  lives off the token manifold.}
-  \label{tab:snap_gap}
-  \small
+  {\small
 \begin{tabular}{lcccccc}
     \toprule
     Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
@@ -397,7 +392,12 @@ tokens thus recovers almost none of the gain.
       & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.58\,(0.02)$
       & $+0.09\,(0.03)$ & $+0.88\,(0.01)$ & $+0.14\,(0.04)$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Same-dataset snap gap $\Delta_\text{snap}$
+  (trained minus same-run snapped BERTScore-F1) at convergence,
+  mean (std) over seeds $\{0,1\}$. Larger values mean more of the trained gain
+  lives off the token manifold.}
+  \label{tab:snap_gap}
 \end{table*}
 
 % [fig:snap_collapse moved to supplementary material -- see sections/appendix.tex]
@@ -405,32 +405,15 @@ tokens thus recovers almost none of the gain.
 \paragraph{\textbf{Qualitative snap prompts.}}
 The recovered token strings are not human-readable but are not random: they are
 mostly fragments of the training task's \emph{answer space} (what
-\texttt{cluster\_answer} seeds), consistent across all six sets and summarised in
-\cref{tab:snap_format} (verbatim snap strings and a geometric illustration are in
-the supplementary material). XSUM is the telling contrast: it snaps to generic
-function words, matching its small gain and small snap gap. The soft prompt thus
-encodes the task's answer \emph{format}, but as invalid language the discrete
-version cannot reproduce it---hence the large $\Delta_\text{snap}$ on the
-high-headroom tasks.
-
-\begin{table}[tbp]
-  \centering
-  \caption{What each converged soft prompt snaps to under nearest-token projection
-  (\cref{eq:snap}); the recovered strings track the training task's answer space.}
-  \label{tab:snap_format}
-  \small
-  \begin{tabular}{@{}ll@{}}
-    \toprule
-    Dataset & Snaps to \\
-    \midrule
-    SST-2  & label words \\
-    MNLI   & three class names \\
-    GSM8K  & bare digits \\
-    SQuAD  & proper nouns, months, numbers \\
-    XSUM   & generic function words \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\texttt{cluster\_answer} seeds), consistent across all six sets (verbatim snap
+strings and a geometric illustration are in the supplementary material). Each
+prompt snaps to tokens that mirror its task's answer format under nearest-token
+projection (\cref{eq:snap}): SST-2 to label words, MNLI to its three class names,
+GSM8K to bare digits, and SQuAD to proper nouns, months, and numbers. XSUM is the
+telling contrast: it snaps to generic function words, matching its small gain and
+small snap gap. The soft prompt thus encodes the task's answer \emph{format}, but
+as invalid language the discrete version cannot reproduce it---hence the large
+$\Delta_\text{snap}$ on the high-headroom tasks.
 
 \paragraph{\textbf{Discussion.}}
 The snap gap tracks the same-dataset gain (0.6B/4B/8B): GSM8K
@@ -450,12 +433,7 @@ we do not test whether a richer projection could.
 
 \begin{table}[tbp]
   \centering
-  \caption{Cross-architecture in-domain gain on SST-2 and MNLI:
-  $\Delta = $ trained $-$ untrained baseline (seed mean) in exact-match
-  ($\Delta$EM) and BERTScore-F1 ($\Delta$BERT). Seed standard deviations are in the
-  supplementary material.}
-  \label{tab:cross_arch}
-  \small
+  {\small
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{lcccc}
     \toprule
@@ -470,7 +448,12 @@ we do not test whether a richer projection could.
     Llama-3.1-8B   & $+0.10$ & $+0.07$ & $+0.26$ & $+0.21$ \\
     Gemma-2-9B     & $+0.11$ & $+0.02$ & $+0.13$ & $+0.11$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Cross-architecture in-domain gain on SST-2 and MNLI:
+  $\Delta = $ trained $-$ untrained baseline (seed mean) in exact-match
+  ($\Delta$EM) and BERTScore-F1 ($\Delta$BERT). Seed standard deviations are in the
+  supplementary material.}
+  \label{tab:cross_arch}
 \end{table}
 
 Every result so far is on Qwen3; the cross-architecture sweep

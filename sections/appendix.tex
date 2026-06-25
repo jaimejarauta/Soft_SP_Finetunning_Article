@@ -9,11 +9,7 @@ main-text plots.
 
 \begin{table}[tbp]
   \centering
-  \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
-  BERTScore-F1 per seed. The Qwen3-8B/XSUM cell uses gradient checkpointing
-  (to fit XSUM's long inputs).}
-  \label{tab:main_per_seed}
-  \small
+  {\small
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{llccc}
     \toprule
@@ -43,15 +39,16 @@ main-text plots.
       & GSM8K     & $0.821$ & $0.832$ & $0.826\,(0.0081)$ \\
       & XSUM      & $0.480$ & $0.433$ & $0.457\,(0.033)$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
+  BERTScore-F1 per seed. The Qwen3-8B/XSUM cell uses gradient checkpointing
+  (to fit XSUM's long inputs).}
+  \label{tab:main_per_seed}
 \end{table}
 
 \begin{table}[tbp]
   \centering
-  \caption{Init-mode ablation (\texttt{final\_sweep\_init\_ablation.yaml})
-  on Qwen3-4B: validation BERTScore-F1 per seed.}
-  \label{tab:init_per_seed}
-  \small
+  {\small
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}llccc@{}}
     \toprule
@@ -66,7 +63,10 @@ main-text plots.
     \texttt{task\_text}      & SQuAD & $0.883$ & $0.895$ & $0.889\,(0.0086)$ \\
     \texttt{task\_text}      & GSM8K & $0.813$ & $0.803$ & $0.808\,(0.0066)$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Init-mode ablation (\texttt{final\_sweep\_init\_ablation.yaml})
+  on Qwen3-4B: validation BERTScore-F1 per seed.}
+  \label{tab:init_per_seed}
 \end{table}
 
 
@@ -83,11 +83,7 @@ seed spread at $L{=}1$.
 
 \begin{table}[tbp]
   \centering
-  \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
-  mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold. The full spread
-  across modes ($\le0.020$) is within seed noise.}
-  \label{tab:init_ablation}
-  \small
+  {\small
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lcc@{}}
     \toprule
@@ -102,17 +98,16 @@ seed spread at $L{=}1$.
     \texttt{task\_text}
       & $0.889 \pm 0.009$ & $0.808 \pm 0.007$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
+  mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold. The full spread
+  across modes ($\le0.020$) is within seed noise.}
+  \label{tab:init_ablation}
 \end{table}
 
 \begin{table}[tbp]
   \centering
-  \caption{Soft-prompt length ablation on Qwen3-4B: final validation
-  BERTScore-F1, mean over seeds $\{0,1\}$. SST-2 is flat across $L$; SQuAD gains
-  most of its headroom by $L{=}8$ and the $L{=}1$ seed spread is largest
-  ($0.71$/$0.82$).}
-  \label{tab:length}
-  \small
+  {\small
   \setlength{\tabcolsep}{8pt}
   \begin{tabular}{lccccc}
     \toprule
@@ -121,7 +116,12 @@ seed spread at $L{=}1$.
     SST-2 & $0.991$ & $0.991$ & $0.991$ & $0.987$ & $0.987$ \\
     SQuAD & $0.769$ & $0.864$ & $0.866$ & $0.888$ & $0.869$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Soft-prompt length ablation on Qwen3-4B: final validation
+  BERTScore-F1, mean over seeds $\{0,1\}$. SST-2 is flat across $L$; SQuAD gains
+  most of its headroom by $L{=}8$ and the $L{=}1$ seed spread is largest
+  ($0.71$/$0.82$).}
+  \label{tab:length}
 \end{table}
 
 
@@ -134,10 +134,7 @@ Fig.~\ref{fig:headroom} of the main text).
 
 \begin{table*}[tbp]
   \centering
-  \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
-  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.}
-  \label{tab:main_indomain}
-  \small
+  {\small
   \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccc}
     \toprule
@@ -153,7 +150,10 @@ Fig.~\ref{fig:headroom} of the main text).
       & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.60\,(0.03)$
       & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & $+0.13\,(0.04)$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
+  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.}
+  \label{tab:main_indomain}
 \end{table*}
 
 Table~\ref{tab:multimetric_indomain} reports the same-dataset gain
@@ -171,10 +171,7 @@ credit, and on SQuAD, where exact-match exceeds BERTScore.
 
 \begin{table}[tbp]
   \centering
-  \caption{Same-dataset $\Delta$ under BERTScore-F1 (BERT), token-F1 (tok), and
-  exact-match (EM), mean over seeds $\{0,1\}$, main sweep.}
-  \label{tab:multimetric_indomain}
-  \small
+  {\small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{ll ccc}
     \toprule
@@ -203,7 +200,10 @@ credit, and on SQuAD, where exact-match exceeds BERTScore.
       & GSM8K    & $+0.88$ & $+0.22$ & $+0.23$ \\
       & XSUM     & $+0.13$ & $+0.11$ & $+0.00$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Same-dataset $\Delta$ under BERTScore-F1 (BERT), token-F1 (tok), and
+  exact-match (EM), mean over seeds $\{0,1\}$, main sweep.}
+  \label{tab:multimetric_indomain}
 \end{table}
 
 
@@ -219,12 +219,7 @@ transfer ranking is metric-invariant.
 
 \begin{table}[tbp]
   \centering
-  \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
-  to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
-  exact-match, mean over seeds $\{0,1\}$. QA prompts lead and the
-  classification are negative for all metrics.}
-  \label{tab:transfer_metric}
-  \small
+  {\small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{lccc}
     \toprule
@@ -237,7 +232,12 @@ transfer ranking is metric-invariant.
     GSM8K    & $+0.10$ & $+0.08$ & $+0.08$ \\
     XSUM     & $+0.07$ & $+0.03$ & $+0.03$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
+  to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
+  exact-match, mean over seeds $\{0,1\}$. QA prompts lead and the
+  classification are negative for all metrics.}
+  \label{tab:transfer_metric}
 \end{table}
 
 \begin{figure}[tbp]
@@ -299,13 +299,7 @@ The following floats are referenced from the main text and reproduced here in th
 
 \begin{table}[tb]
   \centering
-  \caption{Band-averaged SP attention share by relative depth, at $L{=}16$, mean
-  over seeds $\{0,1\}$ (companion to \S\ref{sec:exp_attention}). Bands are equal
-  thirds of the layer stack (early/middle/late); \emph{peak} is the single
-  highest-sharing layer. The share rises monotonically with depth and peaks in the
-  upper third at every scale and on both datasets.}
-  \label{tab:sp_by_layer}
-  \small
+  {\small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{llcccc}
     \toprule
@@ -318,7 +312,13 @@ The following floats are referenced from the main text and reproduced here in th
     Qwen3-8B   & SQuAD & $0.32$ & $0.47$ & $0.75$ & $0.84$ \\
     Qwen3-8B   & SST-2 & $0.40$ & $0.63$ & $0.81$ & $0.89$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Band-averaged SP attention share by relative depth, at $L{=}16$, mean
+  over seeds $\{0,1\}$ (companion to \S\ref{sec:exp_attention}). Bands are equal
+  thirds of the layer stack (early/middle/late); \emph{peak} is the single
+  highest-sharing layer. The share rises monotonically with depth and peaks in the
+  upper third at every scale and on both datasets.}
+  \label{tab:sp_by_layer}
 \end{table}
 
 \begin{figure}[tb]
@@ -335,12 +335,7 @@ The following floats are referenced from the main text and reproduced here in th
 
 \begin{table}[tb]
   \centering
-  \caption{Nearest-token snap of the converged soft prompt (Qwen3-4B, seed~$0$,
-  $L{=}16$; companion to \S\ref{sec:exp_snap}). Strings are verbatim; non-Latin
-  glyphs are shown as \texttt{<?>}, and the SST-2/MNLI strings (which repeat their
-  label words) are truncated.}
-  \label{tab:snap_strings}
-  \small
+  {\small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{l p{0.66\linewidth}}
     \toprule
@@ -352,7 +347,12 @@ The following floats are referenced from the main text and reproduced here in th
     GSM8K  & \ttfamily 8025164379,30004 \\
     XSUM   & \ttfamily ~for the a three in with.<?> will's BritainA0 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Nearest-token snap of the converged soft prompt (Qwen3-4B, seed~$0$,
+  $L{=}16$; companion to \S\ref{sec:exp_snap}). Strings are verbatim; non-Latin
+  glyphs are shown as \texttt{<?>}, and the SST-2/MNLI strings (which repeat their
+  label words) are truncated.}
+  \label{tab:snap_strings}
 \end{table}
 
 \begin{figure}[tbp]
@@ -402,13 +402,7 @@ offset is lost.}
 
 \begin{table*}[tb]
   \centering
-  \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
-  seed standard deviations: $\Delta = $ trained $-$ untrained baseline, mean (std)
-  over seeds $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
-  ($\Delta$BERT). The means are reported in Table~\ref{tab:cross_arch}; this table
-  adds the standard deviations omitted there.}
-  \label{tab:cross_arch_full}
-  \small
+  {\small
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{lcccc}
     \toprule
@@ -423,6 +417,12 @@ offset is lost.}
     Llama-3.1-8B   & $+0.10\,(0.01)$ & $+0.07\,(0.00)$ & $+0.26\,(0.09)$ & $+0.21\,(0.08)$ \\
     Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & $+0.13\,(0.05)$ & $+0.11\,(0.04)$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
+  \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
+  seed standard deviations: $\Delta = $ trained $-$ untrained baseline, mean (std)
+  over seeds $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
+  ($\Delta$BERT). The means are reported in Table~\ref{tab:cross_arch}; this table
+  adds the standard deviations omitted there.}
+  \label{tab:cross_arch_full}
 \end{table*}
 
