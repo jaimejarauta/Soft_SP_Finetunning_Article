@@ -65,14 +65,14 @@ scales. This is compatible with Petrov~\etal~\cite{petrov2024prompting}: the pro
 attracts attention \emph{onto itself} rather than redistributing it among content
 tokens.
 
-\paragraph{\textbf{Evaluation metrics and positioning.}}
-Standard soft-prompt evaluation uses exact match, token-F1, and
-BLEU-4~\cite{papineni2002bleu,chen2014systematic}, all of which penalize valid
-paraphrases. BERTScore~\cite{zhang2020bertscore} instead uses RoBERTa-large cosine
-similarities~\cite{liu2019roberta} with baseline rescaling for cross-task
-comparability, which we adopt as the primary signal (with
-ROUGE-L~\cite{lin2004rouge} and BLEU-4 secondary), scoring each generation against
-the best-matching gold reference. Each ingredient above has a precedent in
-isolation; what we add is their \emph{joint measurement} on one controlled grid of
-models, datasets, and seeds, where snap validation, attention profiling, and the
-cross-dataset matrix constrain one another in a way none does alone.
+% \paragraph{\textbf{Evaluation metrics and positioning.}}
+% Standard soft-prompt evaluation uses exact match, token-F1, and
+% BLEU-4~\cite{papineni2002bleu,chen2014systematic}, all of which penalize valid
+% paraphrases. BERTScore~\cite{zhang2020bertscore} instead uses RoBERTa-large cosine
+% similarities~\cite{liu2019roberta} with baseline rescaling for cross-task
+% comparability, which we adopt as the primary signal (with
+% ROUGE-L~\cite{lin2004rouge} and BLEU-4 secondary), scoring each generation against
+% the best-matching gold reference. Each ingredient above has a precedent in
+% isolation; what we add is their \emph{joint measurement} on one controlled grid of
+% models, datasets, and seeds, where snap validation, attention profiling, and the
+% cross-dataset matrix constrain one another in a way none does alone.
