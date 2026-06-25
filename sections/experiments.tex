@@ -74,12 +74,7 @@ configuration, every value the seed mean. Each trained prompt is scored on all
 $10$ benchmarks (the six training sets plus held-out RACE, BioASQ, DuoRC, DROP),
 yielding a $6{\times}10$ transfer matrix per model; $\Delta$ denotes the
 trained-minus-baseline rescaled BERTScore-F1 within the same
-run.\footnote{On the near-ceiling Qwen3-8B/MNLI cell ($0.85$ baseline) the soft
-prompt does not improve validation over its initialization, so early stopping
-with restore-best returns the initial prompt; its trained prompt then coincides
-with the baseline and its transfer row carries no signal, so we omit that single
-row from the 8B transfer aggregates. Its in-domain validation $\Delta$ ($-0.03$)
-is retained in the supplementary per-seed and multi-metric tables.}
+run.
 
 \paragraph{\textbf{Same-dataset performance.}}
 Soft-prompt training helps in-domain almost everywhere: the same-dataset
@@ -91,17 +86,17 @@ BERTScore floor, not task difficulty: the largest improvements come on the
 generative tasks whose untrained baseline sits at or below floor (GSM8K, SQuAD),
 the smallest on tasks already near ceiling (SST-2), and the lone non-positive
 cell is 8B on MNLI ($-0.03$), a near-ceiling case where the prompt reverts to its
-initialization (footnote). Across the $18$ cells this is
-explicit---the gain correlates $-0.72$ with the frozen baseline (Pearson, $95\%$
-CI $[-0.89,-0.38]$; \cref{fig:headroom}).
+initialization. Across the $18$ cells this is
+explicit---the gain correlates $-0.72$ with the frozen baseline (Pearson, $95\%$ \cref{fig:headroom}).
 
 \begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-        width=\linewidth, height=6cm,
+        width=\linewidth, height=4.5cm,
         xlabel={Baseline BERTScore-F1 (rescaled)},
-        ylabel={same-dataset $\Delta$BERTScore-F1},
+        ylabel={same-dataset\\$\Delta$BERTScore-F1},
+        ylabel style={align=center},
         xmin=-0.4, xmax=1.05, ymin=-0.1, ymax=1.15,
         grid=both, grid style={dashed, gray!20},
         label style={font=\footnotesize}, tick label style={font=\scriptsize},
@@ -123,7 +118,7 @@ CI $[-0.89,-0.38]$; \cref{fig:headroom}).
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.07,0.30) {TriviaQA};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.47,0.43) {MNLI};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.32,0.10) {XSUM};
-      \node[font=\scriptsize, color=gray!60!black, anchor=east] at (axis cs:0.93,0.16) {SST-2};
+      \node[font=\scriptsize, color=gray!60!black, anchor=east] at (axis cs:0.93,0.2) {SST-2};
       \legend{Qwen3-0.6B, Qwen3-4B, Qwen3-8B}
     \end{axis}
   \end{tikzpicture}
