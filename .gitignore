@@ -29,8 +29,9 @@
 .DS_Store
 Thumbs.db
 
-# Output PDF (Overleaf builds its own)
+# Output PDFs (Overleaf builds its own)
 main.pdf
+supplementary.pdf
 
 # Local notes / reviews / audits (not part of the paper)
 notes/
@@ -42,6 +43,10 @@ PAGE_REDUCTION_PLAN.md
 
 # Reference template — not part of the submission (has its own main.tex)
 paper-template-Latest/
+
+# AAAI AuthorKit — kit, examples, Word/PDF docs. Not needed to compile: the
+# required aaai2027.sty and aaai2027.bst are copied to the repo root (tracked).
+AuthorKit27/
 
 # Cited-paper source PDFs — not needed to compile the paper
 sources/

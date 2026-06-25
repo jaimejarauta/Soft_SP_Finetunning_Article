@@ -1,37 +1,35 @@
 \section{Related Work}
 
 \paragraph{\textbf{Continuous prompt optimization.}}
-Lester~\etal~\cite{lester2021power} introduce soft prompt tuning (trainable
-embeddings prepended to a frozen model), which matches full fine-tuning only near
-$11$\,B parameters on T5. Prefix-Tuning~\cite{li2021prefix} instead adds vectors at
-every layer, and Liu~\etal~\cite{liu2022ptuningv2} show this deeper variant matches
-full fine-tuning even at $330$\,M, removing the scale dependence. These methods
-target encoder--decoders or all layers; modern decoder-only chat models are
-controlled through the system prompt. We build on the gradient-based soft
-system-prompt framework of Diviš~\etal~\cite{divis2025revisiting}, which
-identified the continuous--discrete gap on a 16-example SQuAD slice with
-Qwen3-0.6B together with the discrete-side ``Voronoi-region stall'', extending it
-along scale, training data, and attention-level diagnostics.
+\citet{lester2021power} introduce soft prompt tuning (trainable embeddings
+prepended to a frozen model), matching full fine-tuning only near $11$\,B
+parameters on T5. Prefix-Tuning~\cite{li2021prefix} adds vectors at every layer,
+and \citet{liu2022ptuningv2} show this deeper variant matches full fine-tuning even
+at $330$\,M, removing the scale dependence. These methods target encoder--decoders
+or all layers, whereas modern decoder-only chat models are controlled through the
+system prompt. We build on the gradient-based soft system-prompt framework of
+\citet{divis2025revisiting}, which identified the continuous--discrete gap and the
+discrete-side ``Voronoi-region stall'' on a 16-example SQuAD slice with Qwen3-0.6B,
+extending it along scale, training data, and attention-level diagnostics.
 
 \paragraph{\textbf{Prompt tuning in vision and vision--language models.}}
 The same mechanism is central to computer vision. Visual Prompt
-Tuning~\cite{jia2022vpt} prepends learnable tokens to a frozen vision transformer
-and tunes only those tokens, the direct visual analogue of the soft system prompt
-we study; CoOp~\cite{zhou2022coop} and CoCoOp~\cite{zhou2022cocoop} optimize soft
-prompts inside CLIP, with the second reporting the same cross-class and cross-dataset
-transfer question we pose here. Because these methods optimize continuous prompts
-on a frozen transformer exactly as we do, the diagnostics we develop apply directly
-to the vision and multimodal setting, even though our experiments here are
-text-only.
+Tuning~\cite{jia2022vpt} prepends learnable tokens to a frozen vision transformer,
+the direct visual analogue of the soft system prompt we study;
+CoOp~\cite{zhou2022coop} and CoCoOp~\cite{zhou2022cocoop} optimize soft prompts
+inside CLIP, the latter posing the same cross-class and cross-dataset transfer
+question we do. Because these methods optimize continuous prompts on a frozen
+transformer exactly as we do, our diagnostics apply directly to the vision and
+multimodal setting, though our experiments here are text-only.
 
 \paragraph{\textbf{Manifold-constrained and transfer initializations.}}
 SuperPos-Prompt~\cite{javaheri2024superpos} constrains each soft vector to the span
 of real token embeddings, the direction our diagnostics motivate, and
 SPoT~\cite{vu2022spot} shows that initializing from a related source task closes
-the gap to full fine-tuning at smaller scales---the idea our task-text and top-$k$
-initializations apply at the system-prompt level. Petrov~\etal~\cite{petrov2024prompting}
-prove input-only methods cannot change the model's relative attention over content
-tokens, a hard ceiling on what our method can achieve.
+the gap to full fine-tuning at smaller scales---the basis for our task-text and
+top-$k$ initializations. \citet{petrov2024prompting} prove input-only methods
+cannot change the model's relative attention over content tokens, a hard ceiling on
+our method.
 
 \paragraph{\textbf{Discrete and hybrid optimization.}}
 RLPrompt~\cite{deng2022rlprompt} searches the vocabulary with reinforcement
@@ -39,31 +37,27 @@ learning, ProTeGi~\cite{pryzant2023automatic} refines prompts with LLM-generated
 natural-language ``gradients'', and PEZ~\cite{wen2023hard} alternates gradient
 steps with nearest-token projection. At the system-prompt level,
 SPRIG~\cite{zhang2026sprig} evolves a single prompt that rivals per-task optimizers
-across $47$ tasks---a complementary discrete approach to the gradient-based one we
-adopt.
+across $47$ tasks---a discrete complement to the gradient-based approach we adopt.
 
 \paragraph{\textbf{Interpretability of soft prompts.}}
-Khashabi~\etal~\cite{khashabi2022waywardness} show high-performing soft prompts can
-be arbitrarily distant from any related discrete prompt (``prompt waywardness''),
-and Patel~\etal~\cite{patel2025interpretable} identify a faithfulness--performance
-trade-off: making a prompt discretely representable hurts accuracy. Our near-total
-snap drop is a sharper instance; unlike PEZ, our snap validation projects only at
-checkpoints, so optimization stays continuous and the gap is measured directly.
+\citet{khashabi2022waywardness} show high-performing soft prompts can be
+arbitrarily distant from any related discrete prompt (``prompt waywardness''), and
+\citet{patel2025interpretable} identify a faithfulness--performance trade-off:
+making a prompt discretely representable hurts accuracy. Our near-total snap drop is
+a sharper instance; unlike PEZ, snap validation projects only at checkpoints, so
+optimization stays continuous and the gap is measured directly.
 
 \paragraph{\textbf{Attention sinks.}}
-Xiao~\etal~\cite{xiao2024streaming} show autoregressive transformers send
-disproportionate attention to the first few tokens regardless of content, and that
-a dedicated learnable sink token concentrates this mass on one position; an
-encoder-side precedent is the BERT \texttt{[SEP]} sink of
-Clark~\etal~\cite{clark2019what}. The effect also surfaces in vision:
-Darcet~\etal~\cite{darcet2024registers} find that vision transformers spawn
-high-norm tokens absorbing a disproportionate share of attention, and add dedicated
-learnable \emph{register} tokens to soak it up---the vision-side counterpart of that
-dedicated sink token. We show the same phenomenon governs \emph{learned}
-soft prefixes, with position~$0$ acquiring the sink role across layers and Qwen3
-scales. This is compatible with Petrov~\etal~\cite{petrov2024prompting}: the prompt
-attracts attention \emph{onto itself} rather than redistributing it among content
-tokens.
+\citet{xiao2024streaming} show autoregressive transformers send disproportionate
+attention to the first few tokens regardless of content, and that a dedicated
+learnable sink token concentrates this mass on one position; an encoder-side
+precedent is the BERT \texttt{[SEP]} sink of \citet{clark2019what}. The effect also
+surfaces in vision: \citet{darcet2024registers} find vision transformers spawn
+high-norm tokens that absorb attention and add learnable \emph{register} tokens to
+soak it up. We show the same phenomenon governs \emph{learned} soft prefixes, with
+position~$0$ acquiring the sink role across layers and Qwen3 scales---compatible
+with \citet{petrov2024prompting}: the prompt attracts attention \emph{onto itself}
+rather than redistributing it among content tokens.
 
 % \paragraph{\textbf{Evaluation metrics and positioning.}}
 % Standard soft-prompt evaluation uses exact match, token-F1, and

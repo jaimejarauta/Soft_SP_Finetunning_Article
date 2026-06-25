@@ -8,31 +8,22 @@ helps ($17$ of $18$ cells), with gains set by baseline headroom rather than task
 family; transfer is organized by answer format, with QA prompts transferring
 broadly and the classification pair mutually harmful; and the gain is
 \emph{largely off-manifold}---snapping to nearest discrete tokens reverts it to the
-no-SP baseline on $16$ of $18$ cells, so cosine-nearest single-token snapping
-recovers almost none of it. A cross-architecture sweep replicates all three
-signatures across six models from five families, so they are not Qwen3-specific.
-Returning to the question we set out with---\emph{when and why} input-space
-optimization of a frozen model works---the off-manifold result is the answer to the
-``why it resists discretization'': the gain lives in directions with no nearby
-token, so it pays off only while the prompt stays continuous and cannot be handed
-off as a reusable discrete artifact.
-Two directions follow: confirming the attention-sink mechanism directly on other
-architectures, and manifold-constrained training that trades performance for an
-interpretable, transferable discrete prompt.
+no-SP baseline on $16$ of $18$ cells. A cross-architecture sweep replicates all
+three signatures across six models from five families, so they are not
+Qwen3-specific. This answers \emph{when and why} input-space optimization works:
+the gain lives in directions with no nearby token, so it pays off only while the
+prompt stays continuous and cannot be handed off as a reusable discrete artifact.
 
 \paragraph{Limitations.}
-The main, init, attention, and length sweeps use only Qwen3; the
-cross-architecture sweep (\cref{sec:exp_cross_arch}) extends the in-domain,
-snap-gap, and transfer findings to five further families but only on the two
+The main, init, attention, and length sweeps use only Qwen3, and the
+cross-architecture sweep (\cref{sec:exp_cross_arch}) covers only the two
 classification tasks, leaving extractive-QA and numeric behaviour on other
-backbones---and encoder--decoder models---untested, alongside task families beyond
-classification, NLI, QA, numeric reasoning, and summarization. By construction the
-prompt can redirect attention onto itself but cannot change how the model relates
-content tokens to one another~\cite{petrov2024prompting}. BERTScore-F1 is both the
-early-stopping signal and the primary metric, so same-dataset gains on generative
-tasks (especially GSM8K) may inflate relative to lexical metrics, though transfer
-rankings hold under EM and token-F1 (supplementary material). We use only
-cosine-nearest single-token snapping; top-$k$, codebooks, or PEZ-style iterative
-projection might close the gap further. Finally, all experiments are text-only: the
-relevance to vision and vision--language models~\cite{jia2022vpt,darcet2024registers}
-is argued from the shared transformer mechanism, not measured.
+backbones---and encoder--decoder models---untested. By construction the prompt can
+redirect attention onto itself but cannot change how the model relates content
+tokens to one another~\cite{petrov2024prompting}. BERTScore-F1 is both the
+early-stopping signal and the primary metric, so same-dataset generative gains
+(especially GSM8K) may inflate relative to lexical metrics, though transfer
+rankings hold under EM and token-F1. We use only cosine-nearest single-token
+snapping, and all experiments are text-only: the relevance to vision and
+vision--language models~\cite{jia2022vpt,darcet2024registers} is argued from the
+shared transformer mechanism, not measured.

@@ -1,0 +1,27 @@
+\input{_preamble}
+\begin{document}
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=3pt, minimum height=0.9cm, minimum width=3.6cm,
+                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
+      msg/.style={draw, rounded corners=5pt, inner sep=6pt, minimum height=1.1cm,
+                  font=\footnotesize, thick, fill=#1, align=left},
+      arrow/.style={-{Stealth[length=5pt]}, thick},
+  ]
+  \node[box=gray!15] (val) at (0, 0)
+      {Validation step};
+
+  \node[box=green!15,  minimum width=3.8cm] (eval_std)  at (5.0,  0.6) {Continuous prompt eval};
+  \node[box=orange!15, minimum width=3.8cm] (eval_snap) at (5.0, -0.6) {Snapped prompt eval};
+
+  \draw[arrow] (val.east) -- ++(0.5,0) |- (eval_std.west);
+  \draw[arrow] (val.east) -- ++(0.5,0) |- (eval_snap.west);
+
+  \node[msg=green!5,  text width=5.0cm] (m_std)  at (10.3,  0.6)
+      {\textbf{\texttt{val/}:} \texttt{bert\_score\_f1} (primary), EM, F1, BLEU, ROUGE-L};
+  \node[msg=orange!5, text width=5.0cm] (m_snap) at (10.3, -0.6)
+      {\textbf{\texttt{snap/}:} \texttt{bert\_score\_f1}, EM, \texttt{bert\_gap} = val $-$ snap};
+
+  \draw[arrow] (eval_std.east)  -- (m_std.west);
+  \draw[arrow] (eval_snap.east) -- (m_snap.west);
+  \end{tikzpicture}
+\end{document}

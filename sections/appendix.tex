@@ -4,16 +4,17 @@
 Per-seed validation BERTScore-F1 for the two sweeps whose aggregated values
 appear in \S\ref{sec:experiments}. The attention sweep is omitted here: its
 scalar metrics are not the primary signal (the attention profiles in
-\S\ref{sec:exp_attention} are), and its grid (4 models $\times$ 2 prompt
-lengths on SQuAD) is small enough to read directly from the main-text plots.
+\S\ref{sec:exp_attention} are), and its grid is small enough to read from the
+main-text plots.
 
-\begin{table}[htbp]
+\begin{table}[tbp]
   \centering
   \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
-  BERTScore-F1 per seed. The Qwen3-8B/XSUM cell is from a re-run using gradient
-  checkpointing (needed to fit XSUM's long inputs in memory).}
+  BERTScore-F1 per seed. The Qwen3-8B/XSUM cell uses gradient checkpointing
+  (to fit XSUM's long inputs).}
   \label{tab:main_per_seed}
   \small
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{llccc}
     \toprule
     Model & Dataset & Seed 0 & Seed 1 & Mean (std) \\
@@ -45,13 +46,14 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
   \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[tbp]
   \centering
   \caption{Init-mode ablation (\texttt{final\_sweep\_init\_ablation.yaml})
   on Qwen3-4B: validation BERTScore-F1 per seed.}
   \label{tab:init_per_seed}
   \small
-  \begin{tabular}{llccc}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llccc@{}}
     \toprule
     Init mode & Dataset & Seed 0 & Seed 1 & Mean (std) \\
     \midrule
@@ -67,7 +69,6 @@ lengths on SQuAD) is small enough to read directly from the main-text plots.
   \end{tabular}
 \end{table}
 
-\newpage
 
 \section{Initialization and Length Ablations}
 \label{app:ablations}
@@ -80,14 +81,15 @@ Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
 across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
 seed spread at $L{=}1$.
 
-\begin{table}[htbp]
+\begin{table}[tbp]
   \centering
   \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
   mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold. The full spread
   across modes ($\le0.020$) is within seed noise.}
   \label{tab:init_ablation}
   \small
-  \begin{tabular}{lcc}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcc@{}}
     \toprule
     Init mode & SQuAD & GSM8K \\
     \midrule
@@ -103,7 +105,7 @@ seed spread at $L{=}1$.
   \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[tbp]
   \centering
   \caption{Soft-prompt length ablation on Qwen3-4B: final validation
   BERTScore-F1, mean over seeds $\{0,1\}$. SST-2 is flat across $L$; SQuAD gains
@@ -122,23 +124,21 @@ seed spread at $L{=}1$.
   \end{tabular}
 \end{table}
 
-\newpage
 
 \section{Multi-Metric In-Domain Results}
 \label{app:multimetric}
 
 Table~\ref{tab:main_indomain} gives the same-dataset $\Delta$BERTScore-F1 with
 per-seed standard deviations (the headline numbers plotted in
-\cref{fig:headroom} of the main text).
+Fig.~\ref{fig:headroom} of the main text).
 
-\begin{table}[htbp]
+\begin{table*}[tbp]
   \centering
   \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
   (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.}
   \label{tab:main_indomain}
-  \footnotesize
+  \small
   \setlength{\tabcolsep}{4pt}
-  \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccccc}
     \toprule
     Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
@@ -153,9 +153,8 @@ per-seed standard deviations (the headline numbers plotted in
       & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.60\,(0.03)$
       & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & $+0.13\,(0.04)$ \\
     \bottomrule
-  \end{tabular}%
-}
-\end{table}
+  \end{tabular}
+\end{table*}
 
 Table~\ref{tab:multimetric_indomain} reports the same-dataset gain
 $\Delta = \text{trained}-\text{baseline}$ for the main sweep under the semantic
@@ -170,7 +169,7 @@ metrics agree in sign on every cell; they diverge most in \emph{magnitude} on th
 generative tasks (GSM8K, TriviaQA), where semantic credit exceeds exact-answer
 credit, and on SQuAD, where exact-match exceeds BERTScore.
 
-\begin{table}[htbp]
+\begin{table}[tbp]
   \centering
   \caption{Same-dataset $\Delta$ under BERTScore-F1 (BERT), token-F1 (tok), and
   exact-match (EM), mean over seeds $\{0,1\}$, main sweep.}
@@ -207,7 +206,6 @@ credit, and on SQuAD, where exact-match exceeds BERTScore.
   \end{tabular}
 \end{table}
 
-\newpage
 
 \section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-8B}
 \label{app:transfer_0p6b}
@@ -219,7 +217,7 @@ same-run untrained baseline, rows are the six training datasets, and columns the
 ten evaluation datasets. Table~\ref{tab:transfer_metric} first confirms the 4B
 transfer ranking is metric-invariant.
 
-\begin{table}[htbp]
+\begin{table}[tbp]
   \centering
   \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
   to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
@@ -242,220 +240,18 @@ transfer ranking is metric-invariant.
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[tbp]
   \centering
-  \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-    cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, thick, inner sep=0pt},
-    lbl/.style={font=\scriptsize\bfseries, color=gray!70!black},
-    diag/.style={draw=black, line width=0.8pt},
-  ]
-  \node[lbl, rotate=45, anchor=west] at (0.00, 6.13) {SST-2};
-  \node[lbl, rotate=45, anchor=west] at (1.05, 6.13) {MNLI};
-  \node[lbl, rotate=45, anchor=west] at (2.10, 6.13) {SQuAD};
-  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {TriviaQA};
-  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {GSM8K};
-  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {XSUM};
-  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {RACE};
-  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
-  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
-  \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.72, 7.3) {Evaluated on $\rightarrow$};
-  \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
-  \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
-  \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
-  \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
-  \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
-  \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
-  \node[lbl, rotate=90, anchor=south] at (-2.25, 4.03) {Trained on $\downarrow$};
-  \node[cell, fill=green!11!white, diag] at (0.00, 5.58) {$+0.13$};
-  \node[cell, fill=green!37!white] at (1.05, 5.58) {$+0.46$};
-  \node[cell, fill=green!19!white] at (2.10, 5.58) {$+0.24$};
-  \node[cell, fill=green!17!white] at (3.15, 5.58) {$+0.22$};
-  \node[cell, fill=red!21!white] at (4.20, 5.58) {$-0.14$};
-  \node[cell, fill=green!4!white] at (5.25, 5.58) {$+0.05$};
-  \node[cell, fill=green!12!white] at (6.30, 5.58) {$+0.15$};
-  \node[cell, fill=green!9!white] at (7.35, 5.58) {$+0.12$};
-  \node[cell, fill=green!17!white] at (8.40, 5.58) {$+0.21$};
-  \node[cell, fill=green!4!white] at (9.45, 5.58) {$+0.05$};
-  \node[cell, fill=red!57!white] at (0.00, 4.96) {$-0.38$};
-  \node[cell, fill=green!22!white, diag] at (1.05, 4.96) {$+0.28$};
-  \node[cell, fill=green!10!white] at (2.10, 4.96) {$+0.13$};
-  \node[cell, fill=green!3!white] at (3.15, 4.96) {$+0.04$};
-  \node[cell, fill=green!39!white] at (4.20, 4.96) {$+0.49$};
-  \node[cell, fill=green!0!white] at (5.25, 4.96) {$+0.01$};
-  \node[cell, fill=green!2!white] at (6.30, 4.96) {$+0.02$};
-  \node[cell, fill=green!4!white] at (7.35, 4.96) {$+0.05$};
-  \node[cell, fill=green!6!white] at (8.40, 4.96) {$+0.07$};
-  \node[cell, fill=green!4!white] at (9.45, 4.96) {$+0.05$};
-  \node[cell, fill=red!7!white] at (0.00, 4.34) {$-0.05$};
-  \node[cell, fill=red!29!white] at (1.05, 4.34) {$-0.20$};
-  \node[cell, fill=green!48!white, diag] at (2.10, 4.34) {$+0.61$};
-  \node[cell, fill=green!12!white] at (3.15, 4.34) {$+0.14$};
-  \node[cell, fill=green!67!white] at (4.20, 4.34) {$+0.83$};
-  \node[cell, fill=red!6!white] at (5.25, 4.34) {$-0.04$};
-  \node[cell, fill=red!9!white] at (6.30, 4.34) {$-0.06$};
-  \node[cell, fill=green!9!white] at (7.35, 4.34) {$+0.11$};
-  \node[cell, fill=green!21!white] at (8.40, 4.34) {$+0.26$};
-  \node[cell, fill=green!13!white] at (9.45, 4.34) {$+0.16$};
-  \node[cell, fill=green!0!white] at (0.00, 3.72) {$+0.00$};
-  \node[cell, fill=green!5!white] at (1.05, 3.72) {$+0.06$};
-  \node[cell, fill=green!28!white] at (2.10, 3.72) {$+0.35$};
-  \node[cell, fill=green!17!white, diag] at (3.15, 3.72) {$+0.21$};
-  \node[cell, fill=green!63!white] at (4.20, 3.72) {$+0.79$};
-  \node[cell, fill=green!0!white] at (5.25, 3.72) {$+0.00$};
-  \node[cell, fill=green!3!white] at (6.30, 3.72) {$+0.04$};
-  \node[cell, fill=green!12!white] at (7.35, 3.72) {$+0.15$};
-  \node[cell, fill=green!11!white] at (8.40, 3.72) {$+0.14$};
-  \node[cell, fill=green!11!white] at (9.45, 3.72) {$+0.14$};
-  \node[cell, fill=red!5!white] at (0.00, 3.10) {$-0.03$};
-  \node[cell, fill=red!1!white] at (1.05, 3.10) {$-0.01$};
-  \node[cell, fill=green!15!white] at (2.10, 3.10) {$+0.18$};
-  \node[cell, fill=green!3!white] at (3.15, 3.10) {$+0.03$};
-  \node[cell, fill=green!75!white, diag] at (4.20, 3.10) {$+0.94$};
-  \node[cell, fill=green!0!white] at (5.25, 3.10) {$+0.00$};
-  \node[cell, fill=green!3!white] at (6.30, 3.10) {$+0.04$};
-  \node[cell, fill=green!3!white] at (7.35, 3.10) {$+0.04$};
-  \node[cell, fill=green!4!white] at (8.40, 3.10) {$+0.06$};
-  \node[cell, fill=green!5!white] at (9.45, 3.10) {$+0.06$};
-  \node[cell, fill=red!11!white] at (0.00, 2.48) {$-0.07$};
-  \node[cell, fill=red!19!white] at (1.05, 2.48) {$-0.13$};
-  \node[cell, fill=green!16!white] at (2.10, 2.48) {$+0.20$};
-  \node[cell, fill=green!2!white] at (3.15, 2.48) {$+0.03$};
-  \node[cell, fill=green!51!white] at (4.20, 2.48) {$+0.63$};
-  \node[cell, fill=green!8!white, diag] at (5.25, 2.48) {$+0.10$};
-  \node[cell, fill=red!8!white] at (6.30, 2.48) {$-0.06$};
-  \node[cell, fill=green!2!white] at (7.35, 2.48) {$+0.03$};
-  \node[cell, fill=green!9!white] at (8.40, 2.48) {$+0.11$};
-  \node[cell, fill=green!16!white] at (9.45, 2.48) {$+0.20$};
-  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
-    \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
-  \node[lbl, anchor=south, align=center] at (11.05, 6.20) {Off-diag\\mean};
-  \node[cell, fill=gray!10] at (11.05, 5.58) {$+0.15$};
-  \node[cell, fill=gray!10] at (11.05, 4.96) {$+0.05$};
-  \node[cell, fill=gray!10] at (11.05, 4.34) {$+0.13$};
-  \node[cell, fill=gray!10] at (11.05, 3.72) {$+0.19$};
-  \node[cell, fill=gray!10] at (11.05, 3.10) {$+0.04$};
-  \node[cell, fill=gray!10] at (11.05, 2.48) {$+0.10$};
-  \begin{scope}[yshift=1.5cm, xshift=2.23cm]
-    \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
-    \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
-    \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
-    \node[font=\scriptsize, anchor=north] at (-0.1, -0.18) {$-0.50$};
-    \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
-  \end{scope}
-\end{tikzpicture}%
-  }
+  \includegraphics[width=\columnwidth]{figures/transfer_matrix_0p6b}
   \caption{Cross-dataset transfer matrix for Qwen3-0.6B (mean over seeds
            $\{0,1\}$, rescaled BERTScore-F1). Same construction as
            Figure~\ref{fig:transfer_matrix}.}
   \label{fig:transfer_matrix_0p6b}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[tbp]
   \centering
-  \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-    cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, thick, inner sep=0pt},
-    lbl/.style={font=\scriptsize\bfseries, color=gray!70!black},
-    diag/.style={draw=black, line width=0.8pt},
-  ]
-  \node[lbl, rotate=45, anchor=west] at (0.00, 6.13) {SST-2};
-  \node[lbl, rotate=45, anchor=west] at (1.05, 6.13) {MNLI};
-  \node[lbl, rotate=45, anchor=west] at (2.10, 6.13) {SQuAD};
-  \node[lbl, rotate=45, anchor=west] at (3.15, 6.13) {TriviaQA};
-  \node[lbl, rotate=45, anchor=west] at (4.20, 6.13) {GSM8K};
-  \node[lbl, rotate=45, anchor=west] at (5.25, 6.13) {XSUM};
-  \node[lbl, rotate=45, anchor=west] at (6.30, 6.13) {RACE};
-  \node[lbl, rotate=45, anchor=west] at (7.35, 6.13) {BioASQ};
-  \node[lbl, rotate=45, anchor=west] at (8.40, 6.13) {DuoRC};
-  \node[lbl, rotate=45, anchor=west] at (9.45, 6.13) {DROP};
-  \node[lbl, anchor=south] at (4.72, 7.3) {Evaluated on $\rightarrow$};
-  \node[lbl, anchor=east] at (-0.55, 5.58) {SST-2};
-  \node[lbl, anchor=east] at (-0.55, 4.96) {MNLI};
-  \node[lbl, anchor=east] at (-0.55, 4.34) {SQuAD};
-  \node[lbl, anchor=east] at (-0.55, 3.72) {TriviaQA};
-  \node[lbl, anchor=east] at (-0.55, 3.10) {GSM8K};
-  \node[lbl, anchor=east] at (-0.55, 2.48) {XSUM};
-  \node[lbl, rotate=90, anchor=south] at (-2.25, 4.3) {Trained on $\downarrow$};
-  \node[cell, fill=green!1!white, diag] at (0.00, 5.58) {$+0.01$};
-  \node[cell, fill=red!4!white] at (1.05, 5.58) {$-0.02$};
-  \node[cell, fill=green!16!white] at (2.10, 5.58) {$+0.20$};
-  \node[cell, fill=green!4!white] at (3.15, 5.58) {$+0.05$};
-  \node[cell, fill=green!56!white] at (4.20, 5.58) {$+0.70$};
-  \node[cell, fill=red!0!white] at (5.25, 5.58) {$-0.00$};
-  \node[cell, fill=red!5!white] at (6.30, 5.58) {$-0.04$};
-  \node[cell, fill=green!7!white] at (7.35, 5.58) {$+0.09$};
-  \node[cell, fill=green!6!white] at (8.40, 5.58) {$+0.08$};
-  \node[cell, fill=red!7!white] at (9.45, 5.58) {$-0.05$};
-  \node[cell, fill=green!0!white] at (0.00, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white, diag] at (1.05, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (2.10, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (3.15, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (4.20, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (5.25, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (6.30, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (7.35, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (8.40, 4.96) {$+0.00$};
-  \node[cell, fill=green!0!white] at (9.45, 4.96) {$+0.00$};
-  \node[cell, fill=red!0!white] at (0.00, 4.34) {$-0.00$};
-  \node[cell, fill=red!7!white] at (1.05, 4.34) {$-0.05$};
-  \node[cell, fill=green!49!white, diag] at (2.10, 4.34) {$+0.61$};
-  \node[cell, fill=green!7!white] at (3.15, 4.34) {$+0.09$};
-  \node[cell, fill=green!59!white] at (4.20, 4.34) {$+0.74$};
-  \node[cell, fill=red!1!white] at (5.25, 4.34) {$-0.01$};
-  \node[cell, fill=green!3!white] at (6.30, 4.34) {$+0.04$};
-  \node[cell, fill=green!30!white] at (7.35, 4.34) {$+0.37$};
-  \node[cell, fill=green!44!white] at (8.40, 4.34) {$+0.55$};
-  \node[cell, fill=green!53!white] at (9.45, 4.34) {$+0.66$};
-  \node[cell, fill=green!1!white] at (0.00, 3.72) {$+0.01$};
-  \node[cell, fill=red!4!white] at (1.05, 3.72) {$-0.03$};
-  \node[cell, fill=green!64!white] at (2.10, 3.72) {$+0.80$};
-  \node[cell, fill=green!18!white, diag] at (3.15, 3.72) {$+0.23$};
-  \node[cell, fill=green!10!white] at (4.20, 3.72) {$+0.12$};
-  \node[cell, fill=green!2!white] at (5.25, 3.72) {$+0.03$};
-  \node[cell, fill=red!7!white] at (6.30, 3.72) {$-0.05$};
-  \node[cell, fill=green!20!white] at (7.35, 3.72) {$+0.25$};
-  \node[cell, fill=green!37!white] at (8.40, 3.72) {$+0.46$};
-  \node[cell, fill=green!28!white] at (9.45, 3.72) {$+0.35$};
-  \node[cell, fill=green!0!white] at (0.00, 3.10) {$+0.01$};
-  \node[cell, fill=red!7!white] at (1.05, 3.10) {$-0.05$};
-  \node[cell, fill=green!42!white] at (2.10, 3.10) {$+0.52$};
-  \node[cell, fill=green!9!white] at (3.15, 3.10) {$+0.11$};
-  \node[cell, fill=green!70!white, diag] at (4.20, 3.10) {$+0.88$};
-  \node[cell, fill=green!1!white] at (5.25, 3.10) {$+0.01$};
-  \node[cell, fill=green!0!white] at (6.30, 3.10) {$+0.00$};
-  \node[cell, fill=green!34!white] at (7.35, 3.10) {$+0.42$};
-  \node[cell, fill=green!42!white] at (8.40, 3.10) {$+0.53$};
-  \node[cell, fill=green!35!white] at (9.45, 3.10) {$+0.44$};
-  \node[cell, fill=red!0!white] at (0.00, 2.48) {$-0.00$};
-  \node[cell, fill=red!20!white] at (1.05, 2.48) {$-0.13$};
-  \node[cell, fill=red!8!white] at (2.10, 2.48) {$-0.05$};
-  \node[cell, fill=green!1!white] at (3.15, 2.48) {$+0.01$};
-  \node[cell, fill=red!54!white] at (4.20, 2.48) {$-0.36$};
-  \node[cell, fill=green!10!white, diag] at (5.25, 2.48) {$+0.13$};
-  \node[cell, fill=green!1!white] at (6.30, 2.48) {$+0.01$};
-  \node[cell, fill=green!2!white] at (7.35, 2.48) {$+0.03$};
-  \node[cell, fill=red!11!white] at (8.40, 2.48) {$-0.07$};
-  \node[cell, fill=green!6!white] at (9.45, 2.48) {$+0.08$};
-  \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
-    \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
-  \node[lbl, anchor=south, align=center] at (11.05, 6.20) {Off-diag\\mean};
-  \node[cell, fill=gray!10] at (11.05, 5.58) {$+0.11$};
-  \node[cell, fill=gray!10] at (11.05, 4.96) {$+0.00$};
-  \node[cell, fill=gray!10] at (11.05, 4.34) {$+0.27$};
-  \node[cell, fill=gray!10] at (11.05, 3.72) {$+0.22$};
-  \node[cell, fill=gray!10] at (11.05, 3.10) {$+0.22$};
-  \node[cell, fill=gray!10] at (11.05, 2.48) {$-0.05$};
-  \begin{scope}[yshift=1.5cm, xshift=2.23cm]
-    \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
-    \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
-    \draw[gray!50] (-0.1, -0.15) rectangle (5.0, 0.15);
-    \node[font=\scriptsize, anchor=north] at (-0.1, -0.18) {$-0.50$};
-    \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
-  \end{scope}
-\end{tikzpicture}%
-  }
+  \includegraphics[width=\columnwidth]{figures/transfer_matrix_8b}
   \caption{Cross-dataset transfer matrix for Qwen3-8B (mean over seeds
            $\{0,1\}$, rescaled BERTScore-F1). The MNLI row is identically zero
            because on this near-ceiling cell the prompt reverts to its
@@ -468,71 +264,13 @@ transfer ranking is metric-invariant.
 \end{figure}
 
 
-\newpage
 \section{Figures and Tables Moved from the Main Text}
 \label{app:moved_floats}
 The following floats are referenced from the main text and reproduced here in the supplementary material.
 
 \begin{figure}[tb]
   \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[
-      box/.style={draw, rounded corners=3pt, minimum height=0.85cm,
-                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
-      msg/.style={draw, rounded corners=6pt, inner sep=7pt,
-                  font=\small, thick, fill=#1, align=left},
-      arrow/.style={-{Stealth[length=5pt]}, thick},
-  ]
-
-  % Inputs (left column)
-  \node[box=red!25,    minimum width=4cm] (E)  at (-5.5, 3.5)
-      {$\mathbf{P}$ \scriptsize(system prompt trainable)};
-  \node[box=blue!10,   minimum width=4cm] (Xq) at (-5.5, 2.3)
-      {$\mathbf{X}_q$ \scriptsize(question frozen)};
-  \node[box=blue!10,   minimum width=4cm] (Xa) at (-5.5, 1.1)
-      {$\mathbf{X}_a$ \scriptsize(answer frozen)};
-
-  % Concat brace
-\draw[decorate, decoration={brace, amplitude=5pt}, thick, darkgray!70]
-    (-3.1, 4.0) -- (-3.1, 0.65)
-    node[midway, right=6pt, font=\scriptsize]
-         {$\mathbf{H}_0 = [\mathbf{P}\,;\mathbf{X}_q\,;\mathbf{X}_a]$};
-
-
-  % Frozen LLM (shifted right, reduced height)
-  \node[box=gray!20, minimum width=2cm, minimum height=2.2cm,
-        text width=2.7cm, align=center]
-        (M) at (1.5, 2.3)
-        {Frozen LLM\\\scriptsize(no weight updates)};
-
-  \draw[arrow] (-0.35, 2.3) -- (M.west);
-
-  % Output logits
-  \node[box=green!15, minimum width=2.6cm] (Z) at (5, 2.3)
-      {logits $\mathbf{Z}$};
-  \draw[arrow] (M.east) -- (Z.west);
-
-  % Loss (moved up)
-  \node[box=orange!15, minimum width=3.0cm, text width=3.0cm]
-        (L) at (5, 1.0)
-        {$\mathcal{L}_{\mathrm{CE}}$ on answer only};
-  \draw[arrow] (Z.south) -- (L.north);
-
-  % Gradient back to E — straight rectangular routing:
-  % right → up → left → down into E.north
-\def\topy{4.8}
-\def\rightx{7.2}
-\draw[arrow, red!70!black, line width=1.0pt, dashed]
-    (L.east) -- (\rightx, 1.0)
-             -- (\rightx, \topy)
-             -- node[midway, above, font=\scriptsize,
-                     color=red!70!black]
-                    {$\nabla_{\mathbf{P}}\mathcal{L}$}
-                (-5.5, \topy)
-             -- (E.north);
-
-  \end{tikzpicture}%
-  }
+  \includegraphics[width=\columnwidth]{figures/training_forward}
   \caption{Training forward pass. The soft prompt $\mathbf{P}$ is concatenated with
            the question and teacher-forced answer embeddings and fed through the
            frozen LLM in a single forward pass. Cross-entropy is computed only on
@@ -545,81 +283,14 @@ The following floats are referenced from the main text and reproduced here in th
 
 \begin{figure}[tb]
   \centering
-  \begin{tikzpicture}[
-      box/.style={draw, rounded corners=3pt, minimum height=0.7cm,
-                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
-      msg/.style={draw, rounded corners=5pt, inner sep=5pt, text width=5.4cm,
-                  font=\scriptsize, thick, fill=#1, align=left},
-      arrow/.style={-{Stealth[length=4pt]}, thick},
-  ]
-
-  % Cluster modes (default family)
-  \node[box=green!20, minimum width=4.4cm] (ca) at (-3.4, 5.4) {\texttt{cluster\_answer} (default)};
-  \node[msg=green!5]                       (cad) at (3.0, 5.4)
-      {Mini-Batch $K$-Means ($K{=}L$) on up to 50k answer-token embeddings.};
-  \draw[arrow, green!60!black] (ca) -- (cad);
-
-  \node[box=green!10, minimum width=4.4cm] (cq) at (-3.4, 4.4) {\texttt{cluster\_question}};
-  \node[msg=green!5]                       (cqd) at (3.0, 4.4)
-      {Same procedure, computed over question-token embeddings instead.};
-  \draw[arrow, green!60!black] (cq) -- (cqd);
-
-  % Frequency-based
-  \node[box=blue!15, minimum width=4.4cm] (tk) at (-3.4, 3.4) {\texttt{topk}};
-  \node[msg=blue!5]                        (tkd) at (3.0, 3.4)
-      {Embeddings of the most frequent tokens in the training corpus.};
-  \draw[arrow, blue!60] (tk) -- (tkd);
-
-  % Random
-  \node[box=red!15, minimum width=4.4cm] (rv) at (-3.4, 2.4) {\texttt{random\_vocab}};
-  \node[msg=red!5]                        (rvd) at (3.0, 2.4)
-      {Uniform sample of $L$ token IDs from $\mathcal{V}$};
-  \draw[arrow, red!60] (rv) -- (rvd);
-
-  % Text modes
-  \node[box=orange!15, minimum width=4.4cm] (tx) at (-3.4, 1.4) {\texttt{text}};
-  \node[msg=orange!5]                        (txd) at (3.0, 1.4)
-      {Tokenise \texttt{"You are a helpful assistant."} and tile cyclically to length.};
-  \draw[arrow, orange!60] (tx) -- (txd);
-
-  \node[box=orange!25, minimum width=4.4cm] (tt) at (-3.4, 0.4) {\texttt{task\_text}};
-  \node[msg=orange!5]                        (ttd) at (3.0, 0.4)
-      {Task-specific string per dataset (\eg ``sentiment positive negative classify\ldots'').};
-  \draw[arrow, orange!60] (tt) -- (ttd);
-
-  \end{tikzpicture}
+  \includegraphics[width=\columnwidth]{figures/init_modes}
   \caption{The six prompt-initialization strategies.}
   \label{fig:init_modes}
 \end{figure}
 
 \begin{figure}[tb]
   \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[
-      box/.style={draw, rounded corners=3pt, minimum height=0.9cm, minimum width=3.6cm,
-                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
-      msg/.style={draw, rounded corners=5pt, inner sep=6pt, minimum height=1.1cm,
-                  font=\footnotesize, thick, fill=#1, align=left},
-      arrow/.style={-{Stealth[length=5pt]}, thick},
-  ]
-  \node[box=gray!15] (val) at (0, 0)
-      {Validation step};
-
-  \node[box=green!15,  minimum width=3.8cm] (eval_std)  at (5.0,  0.6) {Continuous prompt eval};
-  \node[box=orange!15, minimum width=3.8cm] (eval_snap) at (5.0, -0.6) {Snapped prompt eval};
-
-  \draw[arrow] (val.east) -- ++(0.5,0) |- (eval_std.west);
-  \draw[arrow] (val.east) -- ++(0.5,0) |- (eval_snap.west);
-
-  \node[msg=green!5,  text width=5.0cm] (m_std)  at (10.3,  0.6)
-      {\textbf{\texttt{val/}:} \texttt{bert\_score\_f1} (primary), EM, F1, BLEU, ROUGE-L};
-  \node[msg=orange!5, text width=5.0cm] (m_snap) at (10.3, -0.6)
-      {\textbf{\texttt{snap/}:} \texttt{bert\_score\_f1}, EM, \texttt{bert\_gap} = val $-$ snap};
-
-  \draw[arrow] (eval_std.east)  -- (m_std.west);
-  \draw[arrow] (eval_snap.east) -- (m_snap.west);
-  \end{tikzpicture}%
-  }
+  \includegraphics[width=\columnwidth]{figures/val_pipeline}
   \caption{Validation pipeline. Each checkpoint evaluates the continuous prompt
            and its nearest-token projection in parallel; \texttt{snap/bert\_gap}
            quantifies the continuous-to-discrete embeddings gap.}
@@ -652,35 +323,7 @@ The following floats are referenced from the main text and reproduced here in th
 
 \begin{figure}[tb]
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-        width=\linewidth, height=6.2cm,
-        xlabel={Relative depth (layer index $/$ $N_L-1$)},
-        ylabel={SP attention share},
-        xmin=0, xmax=1, ymin=0, ymax=0.95,
-        ytick={0,0.2,0.4,0.6,0.8},
-        grid=both, grid style={dashed, gray!20},
-        label style={font=\footnotesize}, tick label style={font=\scriptsize},
-        legend style={at={(0.99,0.02)}, anchor=south east,
-                      font=\scriptsize, draw=gray!40},
-        legend cell align=left,
-        every axis plot/.append style={thick, mark=*, mark size=0.9pt},
-    ]
-      % shade the late third
-      \fill[gray!12] (axis cs:0.667,0) rectangle (axis cs:1,0.95);
-      \node[font=\scriptsize, color=gray!60!black, anchor=north east]
-        at (axis cs:0.79,0.95) {late third};
-      \addplot[green!55!black] coordinates {(0.0000,0.1364)(0.0370,0.1128)(0.0741,0.1258)(0.1111,0.7424)(0.1481,0.6008)(0.1852,0.6485)(0.2222,0.5294)(0.2593,0.4912)(0.2963,0.5756)(0.3333,0.5245)(0.3704,0.4282)(0.4074,0.4174)(0.4444,0.4709)(0.4815,0.3480)(0.5185,0.4493)(0.5556,0.4990)(0.5926,0.5346)(0.6296,0.4493)(0.6667,0.5600)(0.7037,0.6401)(0.7407,0.6635)(0.7778,0.7496)(0.8148,0.7260)(0.8519,0.7538)(0.8889,0.7604)(0.9259,0.7403)(0.9630,0.7088)(1.0000,0.7575)};
-      \addlegendentry{Qwen3-0.6B (SQuAD)}
-      \addplot[blue!55!black] coordinates {(0.0000,0.0965)(0.0286,0.0999)(0.0571,0.2030)(0.0857,0.2160)(0.1143,0.2067)(0.1429,0.1780)(0.1714,0.1452)(0.2000,0.6948)(0.2286,0.6659)(0.2571,0.7066)(0.2857,0.6579)(0.3143,0.5750)(0.3429,0.5794)(0.3714,0.5505)(0.4000,0.4341)(0.4286,0.4124)(0.4571,0.4784)(0.4857,0.3806)(0.5143,0.3178)(0.5429,0.4453)(0.5714,0.4797)(0.6000,0.4560)(0.6286,0.4494)(0.6571,0.4686)(0.6857,0.6104)(0.7143,0.6847)(0.7429,0.7389)(0.7714,0.7477)(0.8000,0.6704)(0.8286,0.7894)(0.8571,0.7804)(0.8857,0.7764)(0.9143,0.7739)(0.9429,0.7834)(0.9714,0.6853)(1.0000,0.6338)};
-      \addlegendentry{Qwen3-4B (SQuAD)}
-      \addplot[orange!80!black] coordinates {(0.0000,0.0699)(0.0286,0.1124)(0.0571,0.1343)(0.0857,0.1092)(0.1143,0.0957)(0.1429,0.0833)(0.1714,0.0700)(0.2000,0.6904)(0.2286,0.6320)(0.2571,0.6879)(0.2857,0.6309)(0.3143,0.5239)(0.3429,0.5230)(0.3714,0.5206)(0.4000,0.4103)(0.4286,0.4124)(0.4571,0.4806)(0.4857,0.4043)(0.5143,0.3676)(0.5429,0.4876)(0.5714,0.5446)(0.6000,0.5080)(0.6286,0.5039)(0.6571,0.5129)(0.6857,0.6772)(0.7143,0.7339)(0.7429,0.7945)(0.7714,0.7884)(0.8000,0.7229)(0.8286,0.8379)(0.8571,0.8151)(0.8857,0.8209)(0.9143,0.7988)(0.9429,0.8199)(0.9714,0.6853)(1.0000,0.5388)};
-      \addlegendentry{Qwen3-8B (SQuAD)}
-      \addplot[green!55!black, dashed, mark=none, forget plot] coordinates {(0.0000,0.0784)(0.0370,0.1301)(0.0741,0.1318)(0.1111,0.7831)(0.1481,0.6898)(0.1852,0.7192)(0.2222,0.6579)(0.2593,0.6106)(0.2963,0.6736)(0.3333,0.6311)(0.3704,0.5693)(0.4074,0.6001)(0.4444,0.6821)(0.4815,0.5700)(0.5185,0.6522)(0.5556,0.6670)(0.5926,0.6939)(0.6296,0.6123)(0.6667,0.6614)(0.7037,0.7305)(0.7407,0.7669)(0.7778,0.7976)(0.8148,0.7929)(0.8519,0.7925)(0.8889,0.7953)(0.9259,0.7853)(0.9630,0.7848)(1.0000,0.8001)};
-      \addplot[blue!55!black, dashed, mark=none, forget plot] coordinates {(0.0000,0.1771)(0.0286,0.1477)(0.0571,0.3405)(0.0857,0.3039)(0.1143,0.2529)(0.1429,0.2108)(0.1714,0.1476)(0.2000,0.7941)(0.2286,0.7227)(0.2571,0.7585)(0.2857,0.7008)(0.3143,0.6608)(0.3429,0.6289)(0.3714,0.6930)(0.4000,0.5555)(0.4286,0.6277)(0.4571,0.6633)(0.4857,0.6183)(0.5143,0.5941)(0.5429,0.6597)(0.5714,0.6913)(0.6000,0.6644)(0.6286,0.6386)(0.6571,0.6614)(0.6857,0.7765)(0.7143,0.7987)(0.7429,0.8348)(0.7714,0.8360)(0.8000,0.8026)(0.8286,0.8824)(0.8571,0.8477)(0.8857,0.8643)(0.9143,0.8384)(0.9429,0.8790)(0.9714,0.8030)(1.0000,0.7829)};
-      \addplot[orange!80!black, dashed, mark=none, forget plot] coordinates {(0.0000,0.1485)(0.0286,0.1428)(0.0571,0.2773)(0.0857,0.2136)(0.1143,0.1779)(0.1429,0.1545)(0.1714,0.0752)(0.2000,0.7393)(0.2286,0.7288)(0.2571,0.7605)(0.2857,0.7094)(0.3143,0.6444)(0.3429,0.6066)(0.3714,0.6908)(0.4000,0.5463)(0.4286,0.6082)(0.4571,0.6455)(0.4857,0.5926)(0.5143,0.5834)(0.5429,0.6658)(0.5714,0.6909)(0.6000,0.6662)(0.6286,0.6295)(0.6571,0.6652)(0.6857,0.7926)(0.7143,0.7963)(0.7429,0.8598)(0.7714,0.8141)(0.8000,0.7981)(0.8286,0.8899)(0.8571,0.8362)(0.8857,0.8374)(0.9143,0.8063)(0.9429,0.8464)(0.9714,0.7712)(1.0000,0.6248)};
-    \end{axis}
-  \end{tikzpicture}
+  \includegraphics[width=\columnwidth]{figures/sp_by_layer_curve}
   \caption{The sink is a depth phenomenon. Per-layer SP attention share
            against relative depth for each model, on SQuAD (solid) and SST-2
            (dashed). At every scale the share is low in the first layer, jumps
@@ -697,14 +340,14 @@ The following floats are referenced from the main text and reproduced here in th
   glyphs are shown as \texttt{<?>}, and the SST-2/MNLI strings (which repeat their
   label words) are truncated.}
   \label{tab:snap_strings}
-  \footnotesize
+  \small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{l p{0.66\linewidth}}
     \toprule
     Dataset & Snapped nearest-token string \\
     \midrule
-    SST-2  & \ttfamily positivenegativepositivenegative\dots \\
-    MNLI   & \ttfamily contradictionmentailneutralentad\dots \\
+    SST-2  & \ttfamily positivenegative\allowbreak positivenegative\dots \\
+    MNLI   & \ttfamily contradiction\allowbreak mentailneutral\allowbreak entad\dots \\
     SQuAD  & \ttfamily ~IllinoistheC.50 31<?>February<?> ofa92 \\
     GSM8K  & \ttfamily 8025164379,30004 \\
     XSUM   & \ttfamily ~for the a three in with.<?> will's BritainA0 \\
@@ -712,9 +355,9 @@ The following floats are referenced from the main text and reproduced here in th
   \end{tabular}
 \end{table}
 
-\begin{figure}[htpb]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=7cm]{sections/discrete_to_continuous.pdf}
+  \includegraphics[width=7cm]{figures/discrete_to_continuous}
   \caption{\textbf{Cosine-nearest snapping can discard the gains of soft-prompt
 optimization.} For an optimized soft prompt (Qwen3-0.6B, SQuAD), positions~6
 (indigo) and~15 (teal) with their three nearest vocabulary tokens,
@@ -729,40 +372,7 @@ offset is lost.}
 
 \begin{figure}[tb]
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-        ybar, bar width=4.5pt,
-        width=\linewidth, height=6cm,
-        ymin=-0.1, ymax=1.1,
-        ylabel={$\Delta$BERTScore-F1 vs.\ untrained baseline},
-        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K,XSUM},
-        xtick=data,
-        ytick={0,0.25,0.5,0.75,1.0},
-        enlarge x limits=0.10,
-        grid=both, grid style={dashed, gray!20},
-        label style={font=\footnotesize}, tick label style={font=\scriptsize},
-        legend style={at={(0.5,1.04)}, anchor=south, legend columns=3,
-                      font=\scriptsize, draw=gray!40},
-        legend cell align=left,
-        nodes near coords style={font=\scriptsize}, clip=false,
-    ]
-      \draw[gray!55, thick] (axis cs:SST-2,0) -- (axis cs:XSUM,0);
-      % trained = same-dataset Δ vs baseline ; snapped = snapped Δ vs baseline (~0)
-      \addplot[draw=green!55!black, fill=green!45!white]
-        coordinates {(SST-2,0.135)(MNLI,0.232)(SQuAD,0.588)(TriviaQA,0.210)(GSM8K,0.929)(XSUM,0.105)};
-      \addplot[draw=green!55!black, fill=green!12!white]
-        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,-0.015)(TriviaQA,0.004)(GSM8K,0.019)(XSUM,-0.007)};
-      \addplot[draw=blue!55!black, fill=blue!40!white]
-        coordinates {(SST-2,0.019)(MNLI,0.394)(SQuAD,0.662)(TriviaQA,0.266)(GSM8K,0.972)(XSUM,0.154)};
-      \addplot[draw=blue!55!black, fill=blue!12!white]
-        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.011)(TriviaQA,-0.051)(GSM8K,0.015)(XSUM,-0.003)};
-      \addplot[draw=orange!75!black, fill=orange!40!white]
-        coordinates {(SST-2,0.010)(MNLI,-0.033)(SQuAD,0.598)(TriviaQA,0.218)(GSM8K,0.879)(XSUM,0.135)};
-      \addplot[draw=orange!75!black, fill=orange!12!white]
-        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.015)(TriviaQA,0.125)(GSM8K,-0.000)(XSUM,-0.005)};
-      \legend{0.6B trained, 0.6B snapped, 4B trained, 4B snapped, 8B trained, 8B snapped}
-    \end{axis}
-  \end{tikzpicture}
+  \includegraphics[width=\columnwidth]{figures/snap_collapse}
   \caption{Snapping reverts the gain. Bars show the change in BERTScore-F1
            relative to the untrained baseline ($0$) for the continuous
            (\emph{trained}) prompt and its nearest-token projection
@@ -777,37 +387,7 @@ offset is lost.}
 
 \begin{figure}[tb]
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-        ybar, bar width=4pt,
-        width=\linewidth, height=6.4cm,
-        ymin=-0.08, ymax=0.72,
-        ylabel={in-domain $\Delta$ (trained $-$ baseline)},
-        symbolic x coords={Phi-3.5-mini,Mistral-7B,Qwen3-4B,Llama-3.2-3B,Llama-3.1-8B,Gemma-2-9B},
-        xtick=data,
-        ytick={0,0.2,0.4,0.6},
-        enlarge x limits=0.10,
-        grid=both, grid style={dashed, gray!20},
-        label style={font=\footnotesize}, tick label style={font=\scriptsize},
-        x tick label style={rotate=18, anchor=east, font=\scriptsize},
-        legend style={at={(0.5,1.04)}, anchor=south, legend columns=4,
-                      font=\scriptsize, draw=gray!40},
-        legend cell align=left, clip=false,
-    ]
-      \draw[gray!55, thick] (axis cs:Phi-3.5-mini,0) -- (axis cs:Gemma-2-9B,0);
-      % SST-2 (near-ceiling: small everywhere)
-      \addplot[draw=green!55!black, fill=green!12!white]
-        coordinates {(Phi-3.5-mini,0.06)(Mistral-7B,0.08)(Qwen3-4B,0.07)(Llama-3.2-3B,0.24)(Llama-3.1-8B,0.10)(Gemma-2-9B,0.11)};
-      \addplot[draw=green!55!black, fill=green!50!white]
-        coordinates {(Phi-3.5-mini,0.01)(Mistral-7B,0.03)(Qwen3-4B,0.02)(Llama-3.2-3B,0.18)(Llama-3.1-8B,0.07)(Gemma-2-9B,0.02)};
-      % MNLI (headroom: scales with baseline distance)
-      \addplot[draw=blue!55!black, fill=blue!15!white]
-        coordinates {(Phi-3.5-mini,-0.01)(Mistral-7B,0.28)(Qwen3-4B,0.29)(Llama-3.2-3B,0.61)(Llama-3.1-8B,0.26)(Gemma-2-9B,0.13)};
-      \addplot[draw=blue!55!black, fill=blue!55!white]
-        coordinates {(Phi-3.5-mini,-0.01)(Mistral-7B,0.23)(Qwen3-4B,0.37)(Llama-3.2-3B,0.62)(Llama-3.1-8B,0.21)(Gemma-2-9B,0.11)};
-      \legend{SST-2 EM, SST-2 BERT, MNLI EM, MNLI BERT}
-    \end{axis}
-  \end{tikzpicture}
+  \includegraphics[width=\columnwidth]{figures/cross_arch_gains}
   \caption{Cross-architecture in-domain gain. Same-dataset $\Delta$ (trained minus
            untrained baseline, seed mean) on SST-2 and MNLI for six
            instruction-tuned models from five families, in exact-match (EM) and
@@ -819,4 +399,30 @@ offset is lost.}
            Table~\ref{tab:cross_arch}.}
   \label{fig:cross_arch_gains}
 \end{figure}
+
+\begin{table*}[tb]
+  \centering
+  \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
+  seed standard deviations: $\Delta = $ trained $-$ untrained baseline, mean (std)
+  over seeds $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
+  ($\Delta$BERT). The means are reported in Table~\ref{tab:cross_arch}; this table
+  adds the standard deviations omitted there.}
+  \label{tab:cross_arch_full}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{SST-2} & \multicolumn{2}{c}{MNLI} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Model & $\Delta$EM & $\Delta$BERT & $\Delta$EM & $\Delta$BERT \\
+    \midrule
+    Phi-3.5-mini   & $+0.06\,(0.06)$ & $+0.01\,(0.01)$ & $-0.01\,(0.01)$ & $-0.01\,(0.01)$ \\
+    Mistral-7B     & $+0.08\,(0.01)$ & $+0.03\,(0.01)$ & $+0.28\,(0.08)$ & $+0.23\,(0.07)$ \\
+    Qwen3-4B       & $+0.07\,(0.00)$ & $+0.02\,(0.01)$ & $+0.29\,(0.13)$ & $+0.37\,(0.19)$ \\
+    Llama-3.2-3B   & $+0.24\,(0.01)$ & $+0.18\,(0.01)$ & $+0.61\,(0.01)$ & $+0.62\,(0.02)$ \\
+    Llama-3.1-8B   & $+0.10\,(0.01)$ & $+0.07\,(0.00)$ & $+0.26\,(0.09)$ & $+0.21\,(0.08)$ \\
+    Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & $+0.13\,(0.05)$ & $+0.11\,(0.04)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 

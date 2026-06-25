@@ -4,24 +4,24 @@ instruction-tuned LLM. Automated optimization techniques~\cite{ramnath2025system
 split into \emph{discrete search} of the token
 vocabulary~\cite{deng2022rlprompt,pryzant2023automatic} and \emph{continuous
 optimization} in the embedding space~\cite{lester2021power,li2021prefix}. A
-gradient-based framework~\cite{divis2025revisiting} formalized the
-continuous path for a modern decoder-only LLM, tracking gradient flow from the
-output cross-entropy loss back to the system-prompt embedding layer, but
-demonstrated it in a single narrow setting: a 16-example SQuAD slice with
-Qwen3-0.6B only. We extend it along three methodological axes (the validation
-metric, the soft-to-discrete gap, and the role of soft-prompt positions in
-attention) and complement these with initialization and cross-dataset transfer
-studies. Our work is primarily \emph{diagnostic}---characterizing what soft-prompt
-optimization does and when it generalizes, not chasing state-of-the-art scores
-against discrete or hybrid systems. The goal is to understand \emph{when and why}
-input-space optimization of a frozen transformer works: soft prompts are the
-cheapest and most reusable adaptation knob, yet it is unclear what they actually
-buy, whether the learned prompt is a portable, discretely representable artifact,
-and what it does to the model mechanistically. These questions are not specific to
-language: soft prompts, attention sinks, and the continuous--discrete gap are
-transformer-level phenomena shared with the vision transformers and
-vision--language models that the computer-vision community adapts the same
-way~\cite{jia2022vpt,zhou2022coop}, so the diagnostics we build target a mechanism
+gradient-based framework~\cite{divis2025revisiting} formalized the continuous path
+for a modern decoder-only LLM but demonstrated it in a single narrow setting: a
+16-example SQuAD slice with Qwen3-0.6B only. We extend it along three
+methodological axes (the validation metric, the soft-to-discrete gap, and the role
+of soft-prompt positions in attention), complemented by initialization and
+cross-dataset transfer studies. Our work is primarily \emph{diagnostic}: rather
+than chase state-of-the-art scores against discrete or hybrid systems, we ask
+\emph{when and why} input-space optimization of a frozen transformer works,
+through three research questions. \textbf{RQ1:} does soft-prompt tuning improve
+same-dataset performance, and is the gain set by task family or by baseline
+headroom? \textbf{RQ2:} how does a trained prompt transfer to other datasets, and
+what governs positive vs.\ negative transfer? \textbf{RQ3:} what does the learned
+prompt do mechanistically---how is attention distributed across its positions, and
+can the continuous prompt be recovered as a discrete token sequence? These
+questions are not specific to language: soft prompts, attention sinks, and the
+continuous--discrete gap are transformer-level phenomena shared with the vision
+transformers and vision--language models that the computer-vision community adapts
+the same way~\cite{jia2022vpt,zhou2022coop}, so our diagnostics target a mechanism
 that reaches well beyond text.
 
 \paragraph{\textbf{Contributions.}}
@@ -35,11 +35,3 @@ sink across layers and scales; (4)~a \textbf{scale study} over Qwen3-0.6B/4B/8B;
 training and ten evaluation datasets; and (6)~a six-model
 \textbf{cross-architecture replication} across five families. The difference from
 prior work is thus one of method and scope, not just scale.
-
-\paragraph{\textbf{Research questions.}}
-\textbf{RQ1:} does soft-prompt tuning improve same-dataset performance, and is the
-gain set by task family or by baseline headroom? \textbf{RQ2:} how does a trained
-prompt transfer to other datasets, and what governs positive vs.\ negative
-transfer? \textbf{RQ3:} what does the learned prompt do
-mechanistically---how is attention distributed across its positions, and can the
-continuous prompt be recovered as a discrete token sequence?

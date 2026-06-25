@@ -1,54 +1,51 @@
-\documentclass[runningheads]{llncs}
-\usepackage[review,year=2026,ID=*****]{eccv}
-\usepackage{eccvabbrv}
-\usepackage{graphicx}
-\usepackage{float}
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\setcounter{secnumdepth}{2} % section + subsection numbers (paper cross-references them)
+
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+
+% Math and tables actually used in the body (none of these are forbidden).
+\usepackage{amsmath,amssymb,bm}
 \usepackage{booktabs}
-\usepackage{tikz}
-\usetikzlibrary{decorations.pathreplacing,arrows.meta}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usepackage{bm}
-\usepackage{makecell}
 \usepackage{multirow}
-\usepackage{comment}
-\usepackage[accsupp]{axessibility}
-\usepackage[pagebackref,breaklinks,colorlinks,citecolor=eccvblue]{hyperref}
+\usepackage[capitalize]{cleveref} % works without hyperref
 
-% Match ECCV abbreviated cross-reference names for figures and equations
-% (eccv.sty defines only section/table and loads cleveref at \begin{document}).
-\AtBeginDocument{%
-  \crefname{figure}{Fig.}{Figs.}%
-  \Crefname{figure}{Figure}{Figures}%
-  \crefname{equation}{Eq.}{Eqs.}%
-  \Crefname{equation}{Equation}{Equations}%
-}
+% Abbreviated cross-reference names.
+\crefname{section}{Sec.}{Secs.}    \Crefname{section}{Section}{Sections}
+\crefname{figure}{Fig.}{Figs.}     \Crefname{figure}{Figure}{Figures}
+\crefname{table}{Tab.}{Tabs.}      \Crefname{table}{Table}{Tables}
+\crefname{equation}{Eq.}{Eqs.}     \Crefname{equation}{Equation}{Equations}
 
-\tikzset{every node/.style={font=\rmfamily\upshape}}
-\pgfplotsset{
-    every axis/.append style={
-        font=\rmfamily\upshape,
-        tick label style={font=\rmfamily\upshape},
-        label style={font=\rmfamily\upshape},
-        legend style={font=\rmfamily\upshape}
-    }
-}
-
-\graphicspath{{figures/}}
-\raggedbottom
-\setlength{\emergencystretch}{2em}
+% ECCV-style abbreviations (eccvabbrv.sty is no longer loaded).
+\usepackage{xspace}
+\makeatletter
+\DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
+\def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
+\def\eg{\emph{e.g}\onedot}\def\ie{\emph{i.e}\onedot}\def\cf{\emph{cf}\onedot}
+\def\etc{\emph{etc}\onedot}\def\vs{\emph{vs}\onedot}\def\etal{\emph{et al}\onedot}
+\makeatother
 
 \newcommand{\X}{\mathbf{X}}
 \newcommand{\W}{\mathbf{W}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
 
+\graphicspath{{figures/}{sections/}}
+\raggedbottom
+
 \title{Soft System Prompt Optimization and Analysis for
   Instruction-Tuned Language Models}
-\titlerunning{Soft System Prompt Optimization and Analysis}
-\author{Anonymous}
-\authorrunning{Anonymous}
-\institute{Anonymous}
+\author{Anonymous Submission}
+\affiliations{}
 
 \begin{document}
 \maketitle
@@ -56,16 +53,12 @@
 \input{sections/abstract}
 \input{sections/intro}
 \input{sections/related}
-%\input{sections/notation} % moved to supplementary (symbols defined inline in Method)
 \input{sections/method}
 \input{sections/experiments}
 \input{sections/conclusion}
-%\input{sections/reproducibility}
 
-\bibliographystyle{splncs04}
 \bibliography{references}
 
-%\appendix
-%\input{sections/appendix}
+\input{ReproducibilityChecklist.tex}
 
 \end{document}

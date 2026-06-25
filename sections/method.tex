@@ -37,16 +37,11 @@ Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is
 BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta} with patience~3 and
 minimum improvement $10^{-3}$.
 For the two multi-reference benchmarks (SQuAD, TriviaQA), the
-token-level metrics (EM, F1, BLEU-1, ROUGE-L) are taken as the maximum over all
+token-level metrics (EM, F1, BLEU-1~\cite{papineni2002bleu,chen2014systematic},
+ROUGE-L~\cite{lin2004rouge}) are taken as the maximum over all
 gold references. BERTScore is instead computed against the primary reference
 only, to avoid an order-of-magnitude increase in the number of RoBERTa forward
 passes.
-
-We also tested a semantic auxiliary loss that scales the cross-entropy up when a
-greedy prediction is dissimilar to the gold answer (Sentence-Transformer~\cite{reimers2019sentence}
-similarity); it produced no meaningful BERTScore-F1 gain over the plain objective
-at $40$--$50\%$ added wall-clock cost, so we disable it ($\lambda{=}0$) in all
-reported runs.
 
 \subsection{Prompt Initialization}
 \label{sec:method_init}

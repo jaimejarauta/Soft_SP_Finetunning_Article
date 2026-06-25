@@ -1,0 +1,46 @@
+\input{_preamble}
+\begin{document}
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=3pt, minimum height=0.7cm,
+                  text centered, font=\footnotesize\bfseries, thick, fill=#1},
+      msg/.style={draw, rounded corners=5pt, inner sep=5pt, text width=5.4cm,
+                  font=\scriptsize, thick, fill=#1, align=left},
+      arrow/.style={-{Stealth[length=4pt]}, thick},
+  ]
+
+  % Cluster modes (default family)
+  \node[box=green!20, minimum width=4.4cm] (ca) at (-3.4, 5.4) {\texttt{cluster\_answer} (default)};
+  \node[msg=green!5]                       (cad) at (3.0, 5.4)
+      {Mini-Batch $K$-Means ($K{=}L$) on up to 50k answer-token embeddings.};
+  \draw[arrow, green!60!black] (ca) -- (cad);
+
+  \node[box=green!10, minimum width=4.4cm] (cq) at (-3.4, 4.4) {\texttt{cluster\_question}};
+  \node[msg=green!5]                       (cqd) at (3.0, 4.4)
+      {Same procedure, computed over question-token embeddings instead.};
+  \draw[arrow, green!60!black] (cq) -- (cqd);
+
+  % Frequency-based
+  \node[box=blue!15, minimum width=4.4cm] (tk) at (-3.4, 3.4) {\texttt{topk}};
+  \node[msg=blue!5]                        (tkd) at (3.0, 3.4)
+      {Embeddings of the most frequent tokens in the training corpus.};
+  \draw[arrow, blue!60] (tk) -- (tkd);
+
+  % Random
+  \node[box=red!15, minimum width=4.4cm] (rv) at (-3.4, 2.4) {\texttt{random\_vocab}};
+  \node[msg=red!5]                        (rvd) at (3.0, 2.4)
+      {Uniform sample of $L$ token IDs from $\mathcal{V}$};
+  \draw[arrow, red!60] (rv) -- (rvd);
+
+  % Text modes
+  \node[box=orange!15, minimum width=4.4cm] (tx) at (-3.4, 1.4) {\texttt{text}};
+  \node[msg=orange!5]                        (txd) at (3.0, 1.4)
+      {Tokenise \texttt{"You are a helpful assistant."} and tile cyclically to length.};
+  \draw[arrow, orange!60] (tx) -- (txd);
+
+  \node[box=orange!25, minimum width=4.4cm] (tt) at (-3.4, 0.4) {\texttt{task\_text}};
+  \node[msg=orange!5]                        (ttd) at (3.0, 0.4)
+      {Task-specific string per dataset (\eg ``sentiment positive negative classify\ldots'').};
+  \draw[arrow, orange!60] (tt) -- (ttd);
+
+  \end{tikzpicture}
+\end{document}

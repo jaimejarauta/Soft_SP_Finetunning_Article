@@ -1,0 +1,34 @@
+% Shared preamble for standalone figure builds.
+% This is a SEPARATE build from the AAAI documents, so it may use tikz/pgfplots
+% (which are forbidden inside the AAAI submission itself). Figures render to PDF
+% and are then \includegraphics'd into the AAAI papers.
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{newtxtext}        % Times-like text to match the AAAI body font
+\usepackage{amsmath,amssymb,bm}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{decorations.pathreplacing,arrows.meta}
+
+\tikzset{every node/.style={font=\rmfamily\upshape}}
+\pgfplotsset{
+    every axis/.append style={
+        font=\rmfamily\upshape,
+        tick label style={font=\rmfamily\upshape},
+        label style={font=\rmfamily\upshape},
+        legend style={font=\rmfamily\upshape}
+    }
+}
+
+\newcommand{\X}{\mathbf{X}}
+\newcommand{\W}{\mathbf{W}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cL}{\mathcal{L}}
+
+% ECCV-style abbreviations used inside some figures
+\usepackage{xspace}
+\makeatletter
+\DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
+\def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
+\def\eg{\emph{e.g}\onedot}\def\ie{\emph{i.e}\onedot}\def\cf{\emph{cf}\onedot}
+\def\etc{\emph{etc}\onedot}\def\vs{\emph{vs}\onedot}\def\etal{\emph{et al}\onedot}
+\makeatother

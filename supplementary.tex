@@ -1,52 +1,51 @@
 % Supplementary material, compiled as a standalone PDF.
 % NOTE: the preamble below mirrors main.tex -- keep the two in sync.
 % Build order: compile main.tex first (so main.aux exists), then this file;
-% xr-hyper imports the main paper's labels so \ref{...} to main-text floats
-% resolve to the numbers they have in the main paper.
-\documentclass[runningheads]{llncs}
-\usepackage[review,year=2026,ID=*****]{eccv}
-\usepackage{eccvabbrv}
-\usepackage{graphicx}
-\usepackage{float}
+% xr imports the main paper's labels so \ref{...} to main-text floats resolve
+% to the numbers they have in the main paper.
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\setcounter{secnumdepth}{2}
+
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+
+\usepackage{amsmath,amssymb,bm}
 \usepackage{booktabs}
-\usepackage{tikz}
-\usetikzlibrary{decorations.pathreplacing,arrows.meta}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usepackage{bm}
-\usepackage{makecell}
 \usepackage{multirow}
-\usepackage{comment}
-\usepackage[accsupp]{axessibility}
-\usepackage[pagebackref,breaklinks,colorlinks,citecolor=eccvblue]{hyperref}
-\usepackage{xr-hyper}        % import labels from the main paper
+\usepackage[capitalize]{cleveref}
+
+\usepackage{xr}              % import labels from the main paper (no hyperref)
 \externaldocument{main}      % requires main.aux from a prior main.tex build
 
-% Match ECCV abbreviated cross-reference names for figures and equations
-\AtBeginDocument{%
-  \crefname{figure}{Fig.}{Figs.}%
-  \Crefname{figure}{Figure}{Figures}%
-  \crefname{equation}{Eq.}{Eqs.}%
-  \Crefname{equation}{Equation}{Equations}%
-}
+\crefname{section}{Sec.}{Secs.}    \Crefname{section}{Section}{Sections}
+\crefname{figure}{Fig.}{Figs.}     \Crefname{figure}{Figure}{Figures}
+\crefname{table}{Tab.}{Tabs.}      \Crefname{table}{Table}{Tables}
+\crefname{equation}{Eq.}{Eqs.}     \Crefname{equation}{Equation}{Equations}
 
-\tikzset{every node/.style={font=\rmfamily\upshape}}
-\pgfplotsset{
-    every axis/.append style={
-        font=\rmfamily\upshape,
-        tick label style={font=\rmfamily\upshape},
-        label style={font=\rmfamily\upshape},
-        legend style={font=\rmfamily\upshape}
-    }
-}
-
-\graphicspath{{figures/}}
-\raggedbottom
+\usepackage{xspace}
+\makeatletter
+\DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
+\def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
+\def\eg{\emph{e.g}\onedot}\def\ie{\emph{i.e}\onedot}\def\cf{\emph{cf}\onedot}
+\def\etc{\emph{etc}\onedot}\def\vs{\emph{vs}\onedot}\def\etal{\emph{et al}\onedot}
+\makeatother
 
 \newcommand{\X}{\mathbf{X}}
 \newcommand{\W}{\mathbf{W}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
+
+\graphicspath{{figures/}{sections/}}
+\raggedbottom
 
 % Number supplementary sections/floats/equations with an "S" prefix so they are
 % unambiguous when cited from the main paper ("Supp. Tab. S2", "Supp. Fig. S1").
@@ -57,17 +56,14 @@
 
 \title{Supplementary Material:\\Soft System Prompt Optimization and Analysis for
   Instruction-Tuned Language Models}
-\titlerunning{Soft System Prompt Optimization --- Supplementary}
-\author{Anonymous}
-\authorrunning{Anonymous}
-\institute{Anonymous}
+\author{Anonymous Submission}
+\affiliations{}
 
 \begin{document}
 \maketitle
 
 \input{sections/appendix}
 
-\newpage
 \section{Notation}
 \label{app:notation}
 \input{sections/notation}
