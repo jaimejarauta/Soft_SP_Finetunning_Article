@@ -1,24 +1,17 @@
 \begin{abstract}
 Crafting system prompts that reliably steer instruction-tuned large language
-models (LLMs) is labor-intensive and brittle. Soft prompts are the cheapest and
-most reusable way to adapt a frozen transformer, but it is unclear what they buy
-and whether the learned prompt is a portable, interpretable artifact. We study a
-gradient-based method that optimizes a \emph{soft system prompt}---learnable
-embedding vectors added to every input---with all model weights frozen, to
-characterize \emph{when and why} this input-space optimization works, and improve
-it along three axes. First, we replace exact match with BERTScore~F1 as the
-early-stopping signal, decoupling it from the lexical training loss. Second, we
-introduce \emph{snap validation}, projecting the continuous prompt to its nearest
-vocabulary tokens at each checkpoint to quantify the continuous-to-discrete gap.
-Third, per-position attention analysis reveals a largely scale-invariant
-\emph{attention-sink} effect: the leading soft-prompt position absorbs
-disproportionate attention---most cleanly on extractive QA---strengthening through
-the upper layers across Qwen3 models from 0.6\,B to 8\,B. Across six training
-datasets and ten benchmarks, soft prompts improve same-dataset BERTScore-F1 by
-$+0.30$ to $+0.41$ on average, and this gain transfers across datasets, organized
-by answer format rather than topic. Yet snapping the trained prompt to its nearest
-discrete tokens erases almost all of it: the improvement lives in off-manifold
-directions that nearest-token snapping cannot recover. A cross-architecture sweep
-confirms these effects across six models from five families on classification
-tasks.
+models (LLMs) is labor-intensive and brittle. Soft prompts---learnable embedding
+vectors prepended to every input---are a cheap, reusable alternative, but what
+they buy and whether the learned prompt is a portable, interpretable artifact
+remain unclear. We optimize a soft system prompt with all model weights frozen and
+study it along three axes: BERTScore-F1 as an early-stopping signal decoupled from
+the lexical loss; \emph{snap validation}, which projects the continuous prompt to
+its nearest vocabulary tokens to quantify the continuous-to-discrete gap; and
+per-position attention analysis, which reveals a largely scale-invariant
+\emph{attention-sink} effect where the leading prompt position absorbs
+disproportionate attention across Qwen3 models from 0.6\,B to 8\,B. Across six
+training datasets and ten benchmarks, soft prompts improve same-dataset
+BERTScore-F1 by $+0.30$ to $+0.41$ on average, transferring by answer format rather
+than topic. Yet snapping to discrete tokens erases nearly all gains---the
+improvement lives in off-manifold directions.
 \end{abstract}
