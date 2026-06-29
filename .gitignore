@@ -32,6 +32,10 @@ Thumbs.db
 # Output PDFs (Overleaf builds its own)
 main.pdf
 supplementary.pdf
+ReproducibilityChecklist.pdf
+
+# Duplicate of figures/discrete_to_continuous.pdf (the one actually used)
+sections/discrete_to_continuous.pdf
 
 # Local notes / reviews / audits (not part of the paper)
 notes/
@@ -57,3 +61,6 @@ _*.txt
 
 # Raw W&B sweep export (data, not part of the paper)
 Final Text Sweep Logs/
+
+# Generated submission archives (built by tools/make_submission_zip.sh)
+submission/
