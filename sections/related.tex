@@ -10,7 +10,9 @@ or all layers, whereas modern decoder-only chat models are controlled through th
 system prompt. We build on the gradient-based soft system-prompt framework of
 \citet{divis2025revisiting}, which identified the continuous--discrete gap and the
 discrete-side ``Voronoi-region stall'' on a 16-example SQuAD slice with Qwen3-0.6B,
-extending it along scale, training data, and attention-level diagnostics.
+extending it along scale, training data, and attention-level diagnostics. That
+single-slice study could not separate task family from baseline headroom or locate
+where the continuous gain resides, which we resolve here.
 
 \paragraph{\textbf{Prompt tuning in vision and vision--language models.}}
 The same mechanism is central to computer vision. Visual Prompt
@@ -19,8 +21,9 @@ the direct visual analogue of the soft system prompt we study;
 CoOp~\cite{zhou2022coop} and CoCoOp~\cite{zhou2022cocoop} optimize soft prompts
 inside CLIP, the latter posing the same cross-class and cross-dataset transfer
 question we do. Because these methods optimize continuous prompts on a frozen
-transformer exactly as we do, our diagnostics apply directly to the vision and
-multimodal setting, though our experiments here are text-only.
+transformer exactly as we do, our diagnostics should transfer to the vision and
+multimodal setting, though we do not test this---our experiments here are
+text-only.
 
 \paragraph{\textbf{Manifold-constrained and transfer initializations.}}
 SuperPos-Prompt~\cite{javaheri2024superpos} constrains each soft vector to the span

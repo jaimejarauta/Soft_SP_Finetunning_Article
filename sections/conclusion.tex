@@ -8,9 +8,10 @@ helps ($17$ of $18$ cells), with gains set by baseline headroom rather than task
 family; transfer is organized by answer format, with QA prompts transferring
 broadly and the classification pair mutually harmful; and the gain is
 \emph{largely off-manifold}---snapping to nearest discrete tokens reverts it to the
-no-SP baseline on $16$ of $18$ cells. A cross-architecture sweep replicates all
-three signatures across six models from five families, so they are not
-Qwen3-specific. This answers \emph{when and why} input-space optimization works:
+no-SP baseline on $16$ of $18$ cells. A cross-architecture sweep reproduces the in-domain gain,
+the negative classification transfer, and a near-total snap gap across six models
+from five families, but only on the two classification tasks; generative behaviour
+and attention off Qwen3 stay untested. This characterizes \emph{when and how} input-space optimization works:
 the gain lives in directions with no nearby token, so it pays off only while the
 prompt stays continuous and cannot be handed off as a reusable discrete artifact.
 

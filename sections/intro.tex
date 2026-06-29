@@ -11,18 +11,18 @@ methodological axes (the validation metric, the soft-to-discrete gap, and the ro
 of soft-prompt positions in attention), complemented by initialization and
 cross-dataset transfer studies. Our work is primarily \emph{diagnostic}: rather
 than chase state-of-the-art scores against discrete or hybrid systems, we ask
-\emph{when and why} input-space optimization of a frozen transformer works,
+\emph{when and how} input-space optimization of a frozen transformer works,
 through three research questions. \textbf{RQ1:} does soft-prompt tuning improve
 same-dataset performance, and is the gain set by task family or by baseline
 headroom? \textbf{RQ2:} how does a trained prompt transfer to other datasets, and
 what governs positive vs.\ negative transfer? \textbf{RQ3:} what does the learned
-prompt do mechanistically---how is attention distributed across its positions, and
+prompt do internally---where is attention concentrated across its positions, and
 can the continuous prompt be recovered as a discrete token sequence? These
 questions are not specific to language: soft prompts, attention sinks, and the
-continuous--discrete gap are transformer-level phenomena shared with the vision
-transformers and vision--language models that the computer-vision community adapts
-the same way~\cite{jia2022vpt,zhou2022coop}, so our diagnostics target a mechanism
-that reaches well beyond text.
+continuous--discrete gap are transformer-level phenomena that also arise in the
+vision transformers and vision--language models that the computer-vision community
+adapts the same way~\cite{jia2022vpt,zhou2022coop}, so we conjecture---but do not
+test here---that these diagnostics target a mechanism beyond text.
 
 \paragraph{\textbf{Contributions.}}
 None of the following appears in the prior single-model, single-slice study; this

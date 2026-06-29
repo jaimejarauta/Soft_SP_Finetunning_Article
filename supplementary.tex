@@ -14,7 +14,13 @@
 \frenchspacing  % DO NOT CHANGE THIS
 \setcounter{secnumdepth}{2}
 
+% Anonymize / clear PDF metadata at build time (Overleaf-safe, pure pdfTeX).
+\pdfinfoomitdate=1        % no CreationDate / ModDate timestamps
+\pdfsuppressptexinfo=-1   % no PTEX.Fullbanner in embedded objects
+\pdftrailerid{}           % deterministic /ID (reproducible, non-identifying)
 \pdfinfo{
+/Creator ()
+/Producer ()
 /TemplateVersion (2027.1)
 }
 

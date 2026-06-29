@@ -102,7 +102,8 @@ run.
 
 \paragraph{\textbf{Same-dataset performance.}}
 Soft-prompt training helps in-domain almost everywhere: the same-dataset
-$\Delta$ is positive on $17$ of the $18$ usable diagonal cells (full per-cell
+$\Delta$ is positive on $17$ of the $18$ usable diagonal cells (a two-sided sign
+test over the $18$ cells rejects the no-effect null, $p<10^{-3}$; full per-cell
 values in the supplementary material), averaging $+0.37$/$+0.41$/$+0.30$ at
 0.6B/4B/8B. What
 governs the size of the gain is how far the frozen baseline starts from the
@@ -110,8 +111,12 @@ BERTScore floor, not task difficulty: the largest improvements come on the
 generative tasks whose untrained baseline sits at or below floor (GSM8K, SQuAD),
 the smallest on tasks already near ceiling (SST-2), and the lone non-positive
 cell is 8B on MNLI ($-0.03$), a near-ceiling case where the prompt reverts to its
-initialization. Across the $18$ cells this is
-explicit---the gain correlates $-0.72$ with the frozen baseline (Pearson, $95\%$ \cref{fig:headroom}).
+initialization. Across the $18$ cells the gain correlates $-0.72$ with the frozen
+baseline---$-0.64$ without saturated SST-2, so not merely a ceiling effect, though
+the clustered points make it imprecise (\cref{fig:headroom}). These gains are
+in BERTScore-F1; under EM and token-F1 the generative ones (especially GSM8K)
+shrink sharply, so the average reflects semantic, not exact-answer, improvement
+(supplementary material).
 
 \begin{figure}[tbp]
   \centering
@@ -360,6 +365,9 @@ the upper layers appear to use preferentially. It does not, however, reduce
 \emph{entirely} to that one slot: the length ablation (\cref{sec:exp_length})
 shows that $L{=}1$ recovers most but not all of the multi-token gain on SQuAD,
 and the non-sink positions add a small, stabilizing margin where headroom exists.
+Because the SP share is flat over training and arises for any clustered prefix, the
+sink is a backbone property, not a learned cause of the gain: the trained
+improvement tracks the off-manifold $\bar{c}$ collapse above, not the sink.
 
 \subsection{Continuous-to-Discrete Gap}
 \label{sec:exp_snap}
@@ -501,6 +509,6 @@ merely well-formed}, and how soft-prompting compares to LoRA on the
 accuracy--reusability trade-off (\cref{sec:exp_snap}). Finally, porting these
 diagnostics to visual prompt tuning~\cite{jia2022vpt} and CLIP-style
 vision--language prompts~\cite{zhou2022coop}, where register
-tokens~\cite{darcet2024registers} predict the same sink, would test their reach
+tokens~\cite{darcet2024registers} may predict the same sink, would test their reach
 beyond text.
 
