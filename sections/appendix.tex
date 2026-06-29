@@ -163,7 +163,7 @@ for all three Qwen3 scales. ROUGE-L and BLEU-1 are omitted (Pearson
 $r \approx 1.0$ with token-F1 over all evaluation cells); BLEU-4 is omitted as
 unstable on the short classification/NLI outputs. Qwen3-8B on MNLI is omitted: on
 this near-ceiling cell the prompt reverts to its initialization (restore-best), so
-its trained $\Delta$ is identically baseline (cf.\ \S\ref{sec:exp_main}). The
+its trained $\Delta$ is approximately zero (cf.\ \S\ref{sec:exp_main}). The
 semantic and lexical
 metrics agree in sign on every cell; they diverge most in \emph{magnitude} on the
 generative tasks (GSM8K, TriviaQA), where semantic credit exceeds exact-answer

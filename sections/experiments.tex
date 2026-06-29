@@ -20,11 +20,11 @@ on six and evaluates every prompt on all ten, so RACE, BioASQ, DuoRC, and DROP a
 held-out transfer targets. We report \emph{baseline-rescaled
 BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks
 (supplementary material). BERTScore credits paraphrases that surface-overlap
-metrics penalize, and a score of $0$ marks the similarity of two random sentences
-(negative values possible). Multi-reference datasets are scored against all
-gold references for the lexical metrics; ROUGE-L/BLEU-1 are omitted as
-near-duplicates of token-F1 ($r\approx1.0$ over $330$ cells) and BLEU-4 as
-unstable on short outputs.
+metrics penalize; we rescale it as $r'{=}(r{-}b)/(1{-}b)$ ($b$ the random-pair
+score), so $0$ marks two random sentences (negative values possible).
+Multi-reference datasets use all gold references for the lexical metrics;
+ROUGE-L/BLEU-1 (near-duplicates of token-F1, $r{\approx}1.0$) and BLEU-4 (unstable
+on short outputs) are omitted.
 
 \begin{table}[tbp]
   \centering
@@ -203,7 +203,7 @@ mean $\Delta$ down at 8B as a baseline artifact, not a loss of efficacy.
 Cross-dataset transfer instead \emph{strengthens} with scale (off-diagonal mean
 $+0.11\!\to\!+0.11\!\to\!+0.15$), driven by the QA and numeric prompts (SQuAD
 $0.13\!\to\!0.23\!\to\!0.27$); the 8B mean is over five usable rows (MNLI omitted,
-per the footnote above).
+as discussed above).
 
 \paragraph{\textbf{Semantic auxiliary loss.}}
 We also tested a semantic auxiliary loss that scales the cross-entropy up when a
@@ -314,7 +314,7 @@ something the optimizer has to learn.
 \paragraph{Per-position profile and entropy.}
 \label{par:sp_profile}
 The profile shows the sink directly, most cleanly on SQuAD: position~$0$ alone
-collects $91$--$94\%$ of the prompt's attention at every scale ($p_0$ in
+collects $91$--$93\%$ of the prompt's attention at every scale ($p_0$ in
 \cref{tab:sp_share}), each other slot below $\sim2\%$. Entropy confirms it:
 against $\log 16\approx2.77$ nats for an even spread, the SQuAD runs sit at
 $\mathcal{H}\in[0.41,0.50]$. SST-2 is the exception ($p_0{=}0.70$/$0.35$/$0.90$,
@@ -333,7 +333,7 @@ position~$0$.
            at $L{=}16$, layer-averaged, normalized to the SP share, and
            log-coloured; SST-2 rows are seed-averaged (see text). On SQuAD,
            position~$0$ (outlined) is the only bright cell at every scale---it
-           alone holds $91$--$94\%$ of the soft prompt's attention.}
+           alone holds $91$--$93\%$ of the soft prompt's attention.}
   \label{fig:sink_profile}
 \end{figure}
 

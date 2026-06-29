@@ -16,11 +16,15 @@
         \texttt{set\_global\_seed} fixes Python, NumPy, and PyTorch (CPU + CUDA)
         RNGs and the K-Means \texttt{random\_state}; cuDNN is left
         non-deterministic.
-  \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM).
+  \item \textbf{Evaluation.} Each reported baseline/trained/snapped score is
+        computed on a fixed $100$-example split per dataset; generation is capped at
+        $64$ new tokens.
+  \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
+        on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
         Approximate budget: $69$ GPU-hours (main) $+$ $21$ (init ablation) $+$
         $24$ (attention) $+$ $49$ (length) $+$ $44$ (cross-architecture),
         $\approx 207$ GPU-hours total.
-  \item \textbf{Software.} Python $\geq$3.11; PyTorch $\geq$2.1.0;
+  \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;
         transformers $\geq$4.35.0; datasets $\geq$2.14.0;
         huggingface-hub $\geq$0.20.0; accelerate $\geq$1.13.0;
         sentence-transformers $\geq$5.4.1;
