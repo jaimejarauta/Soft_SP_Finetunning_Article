@@ -19,9 +19,15 @@ Ten datasets span six task families (\cref{tab:benchmarks}); the main sweep trai
 on six and evaluates every prompt on all ten, so RACE, BioASQ, DuoRC, and DROP are
 held-out transfer targets. We report \emph{baseline-rescaled
 BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks
-(supplementary material). BERTScore credits paraphrases that surface-overlap
-metrics penalize; we rescale it as $r'{=}(r{-}b)/(1{-}b)$ ($b$ the random-pair
-score), so $0$ marks two random sentences (negative values possible).
+(supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale
+the raw score $r$ against a random-pair baseline $b$:
+\begin{equation}
+  r' = \frac{r - b}{1 - b},
+  \label{eq:rescale}
+\end{equation}
+so $0$ marks two random sentences and $1$ a perfect match (negative values
+are possible).
+
 Multi-reference datasets use all gold references for the lexical metrics;
 ROUGE-L/BLEU-1 (near-duplicates of token-F1, $r{\approx}1.0$) and BLEU-4 (unstable
 on short outputs) are omitted.
@@ -84,7 +90,7 @@ Weights \& Biases~\cite{biewald2020wandb}.
     \bottomrule
   \end{tabular}}
   \caption{The five sweeps. Each fixes the \cref{sec:exp_setup} configuration and
-  varies a single axis; every (model, dataset) cell uses two seeds $\{0,1\}$.}
+  varies a single axis; every cell uses two seeds $\{0,1\}$.}
   \label{tab:sweep_overview}
 \end{table*}
 
