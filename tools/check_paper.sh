@@ -32,19 +32,26 @@ for pdf in main.pdf supplementary.pdf; do
 done
 
 echo "== 7-page limit (technical content <= 7 pages) =="
-# Compliant if References start on/before p7, OR at the TOP of p8 (body fills
-# exactly 7 pages and references -- which are unlimited -- begin on p8).
+# Compliant if References start on/before p7, OR at the VERY TOP of p8 (body fills
+# exactly 7 pages and references begin on p8 with no body text before them).
 refs=0
 for p in $(seq 1 14); do
-  if pdftotext -f "$p" -l "$p" main.pdf - 2>/dev/null | grep -q "^References$"; then refs=$p; break; fi
+  if pdftotext -f "$p" -l "$p" main.pdf - 2>/dev/null | tr -d '\r' | grep -q "^References$"; then refs=$p; break; fi
 done
-refsline=$(pdftotext -f "${refs:-1}" -l "${refs:-1}" main.pdf - 2>/dev/null | grep -n "^References$" | head -1 | cut -d: -f1)
 if [ "$refs" -ne 0 ] && [ "$refs" -le 7 ]; then
   say "Technical content" "PASS(refs start p$refs)"
-elif [ "$refs" -eq 8 ] && [ "${refsline:-99}" -le 2 ]; then
-  say "Technical content" "PASS(7pp; refs at top of p8)"
+elif [ "$refs" -eq 8 ]; then
+  # Check that no body text precedes "References" on p8 (pdftotext may wrap
+  # the entire spilled paragraph onto one long line, fooling a line-count test).
+  p8before=$(pdftotext -f 8 -l 8 main.pdf - 2>/dev/null | tr -d '\r' \
+             | sed '/^References$/,$d' | tr -d '[:space:]')
+  if [ -z "$p8before" ]; then
+    say "Technical content" "PASS(7pp; refs at top of p8)"
+  else
+    say "Technical content" "FAIL(body spilled onto p8 before refs)"; fail=1
+  fi
 else
-  say "Technical content" "FAIL(refs p$refs, line ${refsline:-?} -- body spilled past p7)"; fail=1
+  say "Technical content" "FAIL(refs p${refs:-?} -- body spilled past p7)"; fail=1
 fi
 
 echo "== anonymity =="

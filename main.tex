@@ -100,8 +100,9 @@ prompt do internally---where is attention concentrated across its positions, and
 can the continuous prompt be recovered as a discrete token sequence? Answering these
 turns the paper into a controlled contrast between input-space and weight-space
 adaptation: optimizing a frozen model's input behaves fundamentally unlike updating
-its weights (e.g.\ LoRA), which governs when a learned prompt can be reused as a
-discrete artifact and when it cannot.
+its weights (e.g.\ LoRA~\cite{hu2022lora}; we do not benchmark this---the contrast
+is conceptual: weight deltas are portable by construction), which governs when a
+learned prompt can be reused as a discrete artifact and when it cannot.
 
 \paragraph{\textbf{Contributions.}}
 None of the following appears in the prior single-model, single-slice study; this
@@ -212,8 +213,7 @@ teacher-forced answer embeddings:
 \end{equation}
 where $\X_q = \W_e[\mathbf{q}]$ and $\X_a = \W_e[\mathbf{a}]$ are the embedded
 question and gold-answer token sequences. No weight of $\mathcal{M}$ is modified;
-gradients flow only to $\mathbf{P}$ (the forward pass and gradient flow are
-diagrammed in the supplementary material).
+gradients flow only to $\mathbf{P}$.
 
 \subsection{Training Objective}
 \label{sec:method_train}
@@ -241,8 +241,8 @@ passes.
 \subsection{Prompt Initialization}
 \label{sec:method_init}
 
-Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$
-(illustrated in the supplementary material). Each targets a different prior over the soft-prompt space:
+Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$.
+Each targets a different prior over the soft-prompt space:
 
 \begin{itemize}
   \item \textbf{\texttt{cluster\_answer}} --- embeddings start near where dataset answers live.
@@ -281,7 +281,6 @@ Both BERTScore values are logged, along with the gap
 $\Delta_\text{snap} = \texttt{val/bert\_score\_f1} -
 \texttt{snap/bert\_score\_f1}$, which tracks how far the continuous prompt has
 drifted from the token manifold.
-The pipeline is illustrated in the supplementary material.
 
 
 % [fig:val_pipeline moved to supplementary material -- see sections/appendix.tex]
@@ -402,7 +401,9 @@ and patience~$4$. All runs fit a single NVIDIA A40 (48\,GB; peak $42.8$\,GB at
 \paragraph{\textbf{Sweep overview.}}
 The five sweeps all use the configuration above and vary one axis each
 (\cref{tab:sweep_overview}), for $108$ runs in total; all runs are tracked with
-Weights \& Biases~\cite{biewald2020wandb}.
+Weights \& Biases~\cite{biewald2020wandb}. Full per-cell and per-seed tables,
+lexical-metric cross-checks, and supporting figures are in the supplementary
+material; the body reports the headline values needed to follow each result.
 
 \begin{table*}[tbp]
   \centering
@@ -452,7 +453,7 @@ baseline---$-0.64$ without saturated SST-2, so not merely a ceiling effect, thou
 the clustered points make it imprecise (\cref{fig:headroom}). These gains are
 in BERTScore-F1; under EM the generative ones shrink sharply (GSM8K EM
 $+0.01$/$+0.27$ vs.\ BERT $+0.94$/$+0.97$ at 0.6B/4B), so optimization is style/format
-transfer, not exact-answer gain (supplementary material).
+transfer, not exact-answer gain.
 
 \begin{figure}[tbp]
   \centering
@@ -547,7 +548,7 @@ as discussed above).
 \paragraph{\textbf{Semantic auxiliary loss.}}
 A semantic auxiliary loss (Sentence-Transformer~\cite{reimers2019sentence}
 similarity) gave no BERTScore-F1 gain at $40$--$50\%$ added cost, so we disable it
-($\lambda{=}0$) throughout (supplementary material).
+($\lambda{=}0$) throughout.
 
 
 \subsection{Initialization Ablation}
@@ -572,7 +573,7 @@ so it is not defensible as the default on final-quality grounds---though the
 main-sweep conclusions are unaffected by a difference this small. The informed
 \texttt{cluster\_answer} does converge fastest (peaking by iteration~$25$ on
 SQuAD), so the initialization choice affects how quickly the prompt front-loads its
-gain, not the endpoint. Per-seed values are in the supplementary material.
+gain, not the endpoint.
 
 
 
@@ -585,7 +586,7 @@ initialization, all other settings as in \cref{sec:exp_setup}.
 
 On SQuAD, which retains headroom, a single-token prompt ($L{=}1$) reaches a
 validation BERTScore-F1 of $0.77$---most but not all of the $\sim$$0.87$ plateau
-achieved for $L \geq 8$ (full table in the supplementary material); seed variance
+achieved for $L \geq 8$; seed variance
 at $L{=}1$ is markedly
 higher than at longer lengths. On the near-saturated SST-2 task, $L{=}1$ matches longer
 prompts exactly and additional positions confer no benefit. The majority of the
@@ -697,16 +698,13 @@ continuous-to-discrete gap (\cref{sec:exp_snap}): the SQuAD prompt occupies
 regions with no nearby real token and cannot be snapped faithfully, whereas the
 SST-2 prompt stays on the manifold and snaps back almost losslessly.
 
-These findings are consistent with the sink behavior
-\citet{xiao2024streaming} describe for raw causal LLMs, and suggest that
-soft-prompt optimization on Qwen3 is associated with a single ``sink slot'' that
-the upper layers appear to use preferentially. It does not, however, reduce
-\emph{entirely} to that one slot: the length ablation (\cref{sec:exp_length})
-shows that $L{=}1$ recovers most but not all of the multi-token gain on SQuAD,
-and the non-sink positions add a small, stabilizing margin where headroom exists.
-Because the SP share is flat over training and arises for any clustered prefix, the
-sink is a backbone property, not a learned cause of the gain: the trained
-improvement tracks the off-manifold $\bar{c}$ collapse above, not the sink.
+These findings are consistent with \citet{xiao2024streaming}'s sink behavior
+in raw causal LLMs. The gain does not reduce to that slot: $L{=}1$ recovers
+most but not all of the multi-token SQuAD gain (\cref{sec:exp_length}), and
+non-sink positions add a stabilizing margin where headroom exists. Because the
+SP share is flat over training and arises for any clustered prefix, the sink is
+a backbone property, not a learned cause: improvement tracks the $\bar{c}$
+collapse, not the sink.
 
 \subsection{Continuous-to-Discrete Gap}
 \label{sec:exp_snap}
@@ -771,7 +769,9 @@ moves into word-free regions (SQuAD nearest-token similarity $0.60$--$0.68$) and
 snapping forces it back onto real tokens, throwing the advantage away, whereas
 SST-2's prompt never leaves the manifold and snaps back losslessly. The gain thus
 lives off the token manifold; cosine-nearest single-token snapping recovers almost
-none of it, though a richer projection might.
+none of it---two further rules on SQuAD (Qwen3-0.6B), second-nearest token and
+gradient-directed top-$k$, recover no more ($0.24$ vs.\ baseline $0.24$, trained
+$0.81$), so the collapse is location-, not projection-rule, dependent.
 
 
 \subsection{Cross-Architecture Generalizability}
@@ -797,8 +797,7 @@ none of it, though a richer projection might.
   \end{tabular}}
   \caption{Cross-architecture in-domain gain on SST-2 and MNLI:
   $\Delta = $ trained $-$ untrained baseline (seed mean) in exact-match
-  ($\Delta$EM) and BERTScore-F1 ($\Delta$BERT). Seed standard deviations are in the
-  supplementary material.}
+  ($\Delta$EM) and BERTScore-F1 ($\Delta$BERT).}
   \label{tab:cross_arch}
 \end{table}
 
@@ -864,23 +863,23 @@ profiling, and snap validation. Our primary contribution is a
 mutually harmful), and the gain is \emph{largely off-manifold}: snapping to nearest
 tokens reverts it to the no-SP baseline on $16$ of $18$ cells. Soft-prompting still helps on $17$ of $18$ cells, with gains set by
 baseline headroom not task family. This separates input- from weight-space
-adaptation: the gain lives where no token sits, so---unlike a LoRA update---it cannot
+adaptation: the gain lives where no token sits, so---unlike a weight-space update
+such as LoRA~\cite{hu2022lora}, whose delta is a portable artifact by construction---it cannot
 be reused as a discrete artifact. A cross-architecture sweep reproduces the in-domain
 gain, negative classification transfer, and near-total snap gap across six models
-from five families, but only on the two classification tasks.
+from five families, but only on classification; soft-prompt optimization is thus
+most useful for format/style steering where headroom exists, and least useful when
+new reasoning, exact-answer accuracy, or portability is the goal.
 
 \paragraph{Limitations.}
-The main, init, attention, and length sweeps use only Qwen3, and the
-cross-architecture sweep (\cref{sec:exp_cross_arch}) covers only the two
-classification tasks, leaving extractive-QA and numeric behaviour on other
-backbones---and encoder--decoder models---untested. The prompt redirects attention
-onto itself but cannot change how the model relates content
-tokens~\cite{petrov2024prompting}. BERTScore-F1 is both early-stopping
-signal and primary metric, so generative same-dataset gains (especially GSM8K) may
-inflate, though transfer rankings hold under EM and token-F1.
-Snapping is cosine-nearest single-token only, and all experiments are text-only:
-relevance to vision and vision--language models
-is argued from the shared transformer mechanism, not measured.
+All main sweeps use Qwen3; the cross-architecture sweep (\cref{sec:exp_cross_arch})
+covers only classification, leaving other tasks, backbones, and encoder--decoder models
+untested. Input-only optimization cannot change content-token
+relations~\cite{petrov2024prompting}. BERTScore-F1 is both stopping signal and
+primary metric, so generative gains (especially GSM8K) may inflate, though rankings
+hold under EM and token-F1. Snapping is single-token (three rules tested; no
+phrase-level recovery), and text-only: cross-modal relevance is argued from the
+shared mechanism, not measured.
 % ===== end inlined sections/conclusion.tex =====
 \bibliography{references}
 
