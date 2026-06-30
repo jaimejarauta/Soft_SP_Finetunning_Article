@@ -60,7 +60,7 @@
 \begin{abstract}
 Crafting system prompts that reliably steer instruction-tuned large language
 models (LLMs) is labor-intensive and brittle. Soft prompts---learnable embedding
-vectors prepended to every input---are a cheap, reusable alternative, but what
+vectors prepended to every input---are a cheap alternative, but what
 they buy and whether the learned prompt is a portable, interpretable artifact
 remain unclear. We optimize a soft system prompt with all model weights frozen and
 study it along three axes: BERTScore-F1 as an early-stopping signal decoupled from
@@ -106,11 +106,13 @@ learned prompt can be reused as a discrete artifact and when it cannot.
 
 \paragraph{\textbf{Contributions.}}
 None of the following appears in the prior single-model, single-slice study; this
-paper adds (1)~\textbf{BERTScore-F1 early-stopping} in place of exact match;
-(2)~per-checkpoint \textbf{snap validation} measuring the continuous-to-discrete
-gap during training~\cite{wen2023hard,divis2025revisiting}; (3)~a per-position
-\textbf{attention-sink analysis} identifying position~$0$ as a scale-invariant
-sink across layers and scales; (4)~a \textbf{scale study} over Qwen3-0.6B/4B/8B;
+paper adds (1)~\textbf{BERTScore-F1 early-stopping} as a format-sensitive signal,
+with EM corroboration confirming rankings are stopping-criterion-invariant;
+(2)~per-checkpoint \textbf{snap validation} showing the continuous gain is nearly
+entirely unrecoverable under nearest-token
+projection~\cite{wen2023hard,divis2025revisiting}; (3)~a per-position
+\textbf{attention-sink analysis} showing position~$0$ is a scale-consistent
+sink across the Qwen3 0.6--8B ladder; (4)~a \textbf{scale study} over Qwen3-0.6B/4B/8B;
 (5)~a $\mathbf{6{\times}10}$ \textbf{cross-dataset transfer matrix} over six
 training and ten evaluation datasets; and (6)~a six-model
 \textbf{cross-architecture replication} across five families. The difference from
@@ -438,11 +440,13 @@ trained-minus-baseline rescaled BERTScore-F1 within the same
 run.
 
 \paragraph{\textbf{Same-dataset performance.}}
-Soft-prompt training helps in-domain almost everywhere: the same-dataset
-$\Delta$ is positive on $17$ of the $18$ usable diagonal cells (a two-sided sign
-test over the $18$ cells rejects the no-effect null, $p<10^{-3}$; full per-cell
-values in the supplementary material), averaging $+0.37$/$+0.41$/$+0.30$ at
-0.6B/4B/8B. What
+Soft-prompt training improves in-domain BERTScore-F1 on $17$ of $18$ cells, but
+the nature of the gain is metric-dependent: EM and BERTScore agree on extractive
+QA (SQuAD $+0.93$ EM at 4B) but diverge on generative tasks (GSM8K $+0.97$
+BERTScore\,/\,$+0.27$ EM at 4B), consistent with format rather than accuracy
+transfer. The same-dataset $\Delta$ averages $+0.37$/$+0.41$/$+0.30$ at
+0.6B/4B/8B (sign test over $18$ cells, $p<10^{-3}$; full per-cell values in the
+supplementary material). What
 governs the size of the gain is how far the frozen baseline starts from the
 BERTScore floor, not task difficulty: the largest improvements come on the
 generative tasks whose untrained baseline sits at or below floor (GSM8K, SQuAD),
@@ -696,7 +700,7 @@ migrate off-manifold even though the sink pattern stays fixed), while on SST-2 i
 starts near $1.0$ and ends at $0.88$--$0.90$. This split foreshadows the
 continuous-to-discrete gap (\cref{sec:exp_snap}): the SQuAD prompt occupies
 regions with no nearby real token and cannot be snapped faithfully, whereas the
-SST-2 prompt stays on the manifold and snaps back almost losslessly.
+SST-2 prompt stays close to the manifold.
 
 These findings are consistent with \citet{xiao2024streaming}'s sink behavior
 in raw causal LLMs. The gain does not reduce to that slot: $L{=}1$ recovers
@@ -824,10 +828,7 @@ The snap gap also replicates: snapping each converged prompt drops BERTScore-F1 
 within $0.009$ of the untrained baseline on all six models and both datasets, so
 $\Delta_\text{snap}$ tracks the in-domain gain (MNLI $+0.11$ on Gemma-2-9B up to
 $+0.62$ on Llama-3.2-3B; small on near-ceiling SST-2)---for classification the
-continuous-only gain is not a Qwen3 artifact. Attention was not logged here, so this
-near-total snap gap is the sink's \emph{off-manifold signature}
-(\cref{sec:exp_attention}) rather than a direct profile; we do not claim it transfers
-to generative tasks here.
+continuous-only gain is not a Qwen3 artifact.
 
 \paragraph{\textbf{Cross-task transfer.}}
 The classification-hurts-classification pattern replicates too: of $11$ usable
@@ -861,11 +862,12 @@ profiling, and snap validation. Our primary contribution is a
 \emph{format-vs-function} dichotomy: the prompt encodes a task's answer
 \emph{format}, not its function (QA prompts port broadly, the classification pair
 mutually harmful), and the gain is \emph{largely off-manifold}: snapping to nearest
-tokens reverts it to the no-SP baseline on $16$ of $18$ cells. Soft-prompting still helps on $17$ of $18$ cells, with gains set by
-baseline headroom not task family. This separates input- from weight-space
-adaptation: the gain lives where no token sits, so---unlike a weight-space update
-such as LoRA~\cite{hu2022lora}, whose delta is a portable artifact by construction---it cannot
-be reused as a discrete artifact. A cross-architecture sweep reproduces the in-domain
+tokens reverts it to the no-SP baseline on $16$ of $18$ cells. Soft-prompting reliably buys format/style steering on $17$ of $18$ cells where
+headroom exists, but adds no exact-answer accuracy on generative tasks and no
+portability as a discrete artifact. This separates input- from weight-space
+adaptation: the gain lives where no token sits, so---unlike a weight-space update such as LoRA~\cite{hu2022lora}, whose adapter can
+be saved and reapplied to any copy of the base model---it cannot be reused as a
+discrete artifact. A cross-architecture sweep reproduces the in-domain
 gain, negative classification transfer, and near-total snap gap across six models
 from five families, but only on classification; soft-prompt optimization is thus
 most useful for format/style steering where headroom exists, and least useful when
@@ -875,7 +877,7 @@ new reasoning, exact-answer accuracy, or portability is the goal.
 All main sweeps use Qwen3; the cross-architecture sweep (\cref{sec:exp_cross_arch})
 covers only classification, leaving other tasks, backbones, and encoder--decoder models
 untested. Input-only optimization cannot change content-token
-relations~\cite{petrov2024prompting}. BERTScore-F1 is both stopping signal and
+relations. BERTScore-F1 is both stopping signal and
 primary metric, so generative gains (especially GSM8K) may inflate, though rankings
 hold under EM and token-F1. Snapping is single-token (three rules tested; no
 phrase-level recovery), and text-only: cross-modal relevance is argued from the
