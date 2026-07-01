@@ -92,33 +92,31 @@ of soft-prompt positions in attention), complemented by initialization and
 cross-dataset transfer studies. Our work is primarily \emph{diagnostic}: rather
 than chase state-of-the-art scores against discrete or hybrid systems, we ask
 \emph{when and how} input-space optimization of a frozen transformer works,
-through three research questions. \textbf{RQ1:} does soft-prompt tuning improve
-same-dataset performance, and is the gain set by task family or by baseline
-headroom? \textbf{RQ2:} how does a trained prompt transfer to other datasets, and
-what governs positive vs.\ negative transfer? \textbf{RQ3:} what does the learned
-prompt do internally---where is attention concentrated across its positions, and
-can the continuous prompt be recovered as a discrete token sequence? Answering these
-turns the paper into a controlled contrast between input-space and weight-space
-adaptation: optimizing a frozen model's input behaves fundamentally unlike updating
-its weights (e.g.\ LoRA~\cite{hu2022lora}; we do not benchmark this---the contrast
-is conceptual: weight deltas are portable by construction), which governs when a
-learned prompt can be reused as a discrete artifact and when it cannot.
+through three research questions.
 
-\paragraph{\textbf{Contributions.}}
-None of the following appears in the prior single-model, single-slice study; this
-paper adds (1)~\textbf{BERTScore-F1 early-stopping} as a format-sensitive signal,
-with EM corroboration confirming rankings are stopping-criterion-invariant;
-(2)~per-checkpoint \textbf{snap validation} showing the continuous gain is nearly
-entirely unrecoverable under nearest-token
-projection~\cite{wen2023hard,divis2025revisiting}; (3)~a per-position
-\textbf{attention-sink analysis} showing position~$0$ is a scale-consistent
-sink across the Qwen3 0.6--8B ladder; (4)~a \textbf{scale study} over Qwen3-0.6B/4B/8B;
-(5)~a $\mathbf{6{\times}10}$ \textbf{cross-dataset transfer matrix} over six
-training and ten evaluation datasets; and (6)~a six-model
-\textbf{cross-architecture replication} across five families. The difference from
-prior work is thus one of method and scope, not just scale.
+\begin{itemize}
+    \item \textbf{RQ1:} does soft-prompt tuning improve same-dataset performance, and is the gain set by task family or by baseline headroom? 
+    \item \textbf{RQ2:} how does a trained prompt transfer to other datasets, and
+    what governs positive vs.\ negative transfer? 
+    \item \textbf{RQ3:} what does the learned prompt influence internally---where is attention concentrated across its positions, and can the continuous prompt be recovered as a discrete token sequence?
+\end{itemize}
+
+Answering these questions turns the focus of our paper into a controlled contrast between input-space and weight-space adaptation: optimizing a frozen model's input behaves fundamentally unlike updating its weights (e.g.\ LoRA~\cite{hu2022lora}), which governs when a learned prompt can be reused as a discrete artifact and when it cannot.
+
+Moreover, none of the following appears in the prior single-model, single-slice study; this paper adds 
+\begin{enumerate}
+    \item \textbf{BERTScore-F1 early-stopping} as a format-sensitive signal, with EM corroboration confirming rankings are stopping-criterion-invariant;
+    \item per-checkpoint \textbf{snap validation} showing the continuous gain is nearly
+    entirely unrecoverable under nearest-token projection~\cite{wen2023hard,divis2025revisiting}; 
+    \item a per-position \textbf{attention-sink analysis} showing position~$0$ is a scale-consistent sink across the Qwen3 0.6--8B ladder; 
+    \item a \textbf{scale study} over Qwen3-0.6B/4B/8B;
+    \item a $\mathbf{6{\times}10}$ \textbf{cross-dataset transfer matrix} over six
+    training and ten evaluation datasets; and 
+    \item a six-model \textbf{cross-architecture replication} across five families. The difference from prior work is thus one of method and scope, not just scale.
+\end{enumerate}
 % ===== end inlined sections/intro.tex =====
 % ===== begin inlined sections/related.tex =====
+
 \section{Related Work}
 
 \paragraph{\textbf{Continuous prompt optimization.}}
@@ -228,11 +226,10 @@ Training minimizes the teacher-forced cross-entropy on the answer tokens
   \label{eq:celoss}
 \end{equation}
 where $T_a$ denotes the answer length including the appended EOS.
-Adam~\cite{kingma2015adam} with $\eta = 10^{-3}$ updates $\mathbf{P}$ only; the underlying
-network weights remain frozen.
-Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is
-BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta} with patience~3 and
-minimum improvement $10^{-3}$.
+% Adam~\cite{kingma2015adam} with $\eta = 10^{-3}$ 
+Only the $\mathbf{P}$ is updated; the underlying
+network weights remain frozen. Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta}.
+%  with patience~3 and minimum improvement $10^{-3}$.
 For the two multi-reference benchmarks (SQuAD, TriviaQA), the
 token-level metrics (EM, F1, BLEU-1~\cite{papineni2002bleu,chen2014systematic},
 ROUGE-L~\cite{lin2004rouge}) are taken as the maximum over all
@@ -290,7 +287,7 @@ drifted from the token manifold.
 
 
 \paragraph{Attention profiling.}
-When \texttt{log\_attention} is enabled, each validation step records the full
+In verbose mode, each validation step records the full
 attention tensor across all layers and heads for up to 16 samples.
 For each soft-prompt position $i$ and layer $\ell$, the per-layer attention
 profile is
@@ -510,9 +507,9 @@ The effect concentrates in the classification rows and is rarer at 0.6B than at 
 % Cells: Î” BERTScore-F1 = trained/<eval>/bert_score_f1 âˆ’ baseline/<eval>/bert_score_f1,
 %        mean over seeds {0,1}. Rows: 6 training datasets; cols: 10 eval datasets.
 % Diagonal cells (train==eval, first six columns) outlined in black.
-\begin{figure}[tbp]
+\begin{figure*}[tbp]
   \centering
-  \includegraphics[width=\columnwidth]{figures/transfer_matrix}
+  \includegraphics[width=0.9\textwidth]{figures/transfer_matrix}
   \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
            $\{0,1\}$, baseline-rescaled BERTScore-F1, as defined in the
            experimental setup). Rows are the six training datasets, columns the
@@ -523,7 +520,7 @@ The effect concentrates in the classification rows and is rarer at 0.6B than at 
            lead, TriviaQA highest at $+0.29$. Diagonal cells (train${=}$eval) are
            outlined.}
   \label{fig:transfer_matrix}
-\end{figure}
+\end{figure*}
 
 \paragraph{\textbf{Robustness across metrics.}}
 The transfer story is not a semantic-metric artifact: re-scoring the 4B
@@ -667,9 +664,9 @@ affecting score, whereas on high-headroom SQuAD both seeds collapse onto
 position~$0$.
 
 
-\begin{figure}[tbp]
+\begin{figure*}[tbp]
   \centering
-  \includegraphics[width=\columnwidth]{figures/sink_profile}
+  \includegraphics[width=0.8\textwidth]{figures/sink_profile}
   \caption{Per-position attention profile $\bar{\bm{\alpha}}$ for the three
            model scales on SQuAD (top three rows) and SST-2 (bottom three),
            at $L{=}16$, layer-averaged, normalized to the SP share, and
@@ -677,7 +674,7 @@ position~$0$.
            position~$0$ (outlined) is the only bright cell at every scale---it
            alone holds $91$--$93\%$ of the soft prompt's attention.}
   \label{fig:sink_profile}
-\end{figure}
+\end{figure*}
 
 
 \paragraph{Layer-resolved attention and manifold drift.}
