@@ -366,15 +366,24 @@ on short outputs) are omitted.
 \end{table}
 
 \paragraph{\textbf{Training configuration.}}
-Unless noted, every run follows these configuration parameters: soft-prompt
-length $L{=}16$, learning rate $\eta{=}10^{-3}$, \texttt{mean\_embeds\_answer}
-initialization, auxiliary-loss weight $\lambda{=}0$, at most
-$150$ iterations of $50$ training batches, validation every $25$ iterations on
-$100$ samples, and BERTScore-F1 early stopping (patience~$3$, min.\ improvement
-$10^{-3}$). Each (model, dataset) cell uses two seeds $\{0,1\}$; we report the
-seed mean and standard deviation. The attention sweep extends to $250$ iterations
-and patience~$4$. All runs fit a single NVIDIA A40 (48\,GB; peak $42.8$\,GB at
- 8B).%; the five sweeps total $108$ runs ($\approx\!206$ GPU-hours).
+Unless noted, every run uses: soft-prompt length $L{=}16$, learning rate
+$\eta{=}10^{-3}$, \texttt{mean\_embeds\_answer} initialization, auxiliary-loss
+weight $\lambda{=}0$, at most $150$ iterations of $50$ accumulated training
+batches,\footnote{Each ``batch'' is a per-model DataLoader grouping ($4$ examples
+for Qwen3-0.6B, $2$ otherwise), not tensor-batched: every forward pass runs at
+batch dimension~$1$ and gradients accumulate over all $50{\times}$batch-size
+examples before one optimizer step. The attention sweep uses $100$ such batches.}
+validation every $25$ iterations on $100$ samples, and BERTScore-F1 early stopping
+(patience~$3$, min.\ improvement $10^{-3}$). Each (model, dataset) cell uses two
+seeds $\{0,1\}$;\footnote{A single \texttt{set\_global\_seed} call seeds Python,
+NumPy, and PyTorch (CPU and CUDA), fixing batch-shuffle order and the randomized
+init modes ($K$-means restarts, random-vocab and question-starter draws).
+Generation is greedy (seed-independent); we do not enforce full CUDA determinism
+(\texttt{cudnn.benchmark} on), so runs are statistically but not
+bit-reproducible.} we report the seed mean and standard deviation. The attention
+sweep extends to $250$ iterations and patience~$4$. All runs fit a single NVIDIA
+A40 (48\,GB; peak $42.8$\,GB at 8B training, the memory-critical configuration,
+with gradient checkpointing).%; the five sweeps total $108$ runs ($\approx\!206$ GPU-hours).
 
 \paragraph{\textbf{Sweep overview.}}
 The five sweeps all use the configuration above and vary one axis each
@@ -399,7 +408,14 @@ material; the body reports the headline values needed to follow each result.
     \bottomrule
   \end{tabular}}
   \caption{The five sweeps. Each fixes the \cref{sec:exp_setup} configuration and
-  varies a single axis; every cell uses two seeds $\{0,1\}$.}
+  varies a single axis (only that axis is shown; batch size and all other
+  training parameters are held at the shared \cref{sec:exp_setup} values); every
+  cell uses two seeds $\{0,1\}$. Datasets differ by sweep by design: each
+  secondary sweep uses a small pair spanning the regime it probes---broad-QA vs.\
+  numeric for the init ablation (SQuAD, GSM8K), headroom vs.\ near-saturated for
+  the length and attention sweeps (SQuAD, SST-2), and the two classification
+  tasks for cross-architecture (SST-2, MNLI)---while full ten-dataset evaluation
+  is reserved for the main cross-dataset sweep.}
   \label{tab:sweep_overview}
 \end{table*}
 
@@ -497,7 +513,13 @@ The effect concentrates in the classification rows and is rarer at 0.6B than at 
            rightmost column is each row's mean over its nine \emph{off-diagonal}
            cells (transfer to other datasets); by this measure the QA prompts
            lead, TriviaQA highest at $+0.29$. Diagonal cells (train${=}$eval) are
-           outlined.}
+           outlined. The standout is the GSM8K diagonal ($+0.97$): the frozen
+           model's zero-shot output is format-mismatched against the gold
+           chain-of-thought, so its baseline scores at or below the rescaled
+           floor ($\le 0$; \cref{eq:rescale}, \cref{fig:headroom}). The large
+           $\Delta$ is thus maximal headroom, not task difficulty, and is
+           style/format, not accuracy---only $+0.27$ under exact match
+           (\cref{sec:exp_snap}).}
   \label{fig:transfer_matrix}
 \end{figure*}
 
@@ -852,7 +874,8 @@ new reasoning, exact-answer accuracy, or portability is the goal.
 \paragraph{Limitations.}
 All main sweeps use Qwen3; the cross-architecture sweep (\cref{sec:exp_cross_arch})
 covers only classification, leaving other tasks, backbones, and encoder--decoder models
-untested. Input-only optimization cannot change content-token
+untested. The five sweeps total $108$ runs ($\approx\!206$ GPU-hours) on a single
+A40, bounding the breadth we could cover. Input-only optimization cannot change content-token
 relations. BERTScore-F1 is both stopping signal and
 primary metric, so generative gains (especially GSM8K) may inflate, though rankings
 hold under EM and token-F1. Snapping is single-token (three rules tested; no
