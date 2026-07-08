@@ -9,12 +9,12 @@
   ]
 
   % Cluster modes (default family)
-  \node[box=green!20, minimum width=4.4cm] (ca) at (-3.4, 5.4) {\texttt{cluster\_answer} (default)};
+  \node[box=green!20, minimum width=4.4cm] (ca) at (-3.4, 5.4) {\texttt{mean\_embeds\_answer} (default)};
   \node[msg=green!5]                       (cad) at (3.0, 5.4)
       {Mini-Batch $K$-Means ($K{=}L$) on up to 50k answer-token embeddings.};
   \draw[arrow, green!60!black] (ca) -- (cad);
 
-  \node[box=green!10, minimum width=4.4cm] (cq) at (-3.4, 4.4) {\texttt{cluster\_question}};
+  \node[box=green!10, minimum width=4.4cm] (cq) at (-3.4, 4.4) {\texttt{mean\_embeds\_question}};
   \node[msg=green!5]                       (cqd) at (3.0, 4.4)
       {Same procedure, computed over question-token embeddings instead.};
   \draw[arrow, green!60!black] (cq) -- (cqd);

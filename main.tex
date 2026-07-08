@@ -24,6 +24,7 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage[capitalize]{cleveref} % works without hyperref
+\usepackage{array}
 
 % Abbreviated cross-reference names.
 \crefname{section}{Sec.}{Secs.}    \Crefname{section}{Section}{Sections}
@@ -33,6 +34,8 @@
 
 % ECCV-style abbreviations (eccvabbrv.sty is no longer loaded).
 \usepackage{xspace}
+\usepackage{textcomp}
+\usepackage{textcomp}
 \makeatletter
 \DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
 \def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
@@ -101,11 +104,11 @@ through three research questions.
     \item \textbf{RQ3:} what does the learned prompt influence internally---where is attention concentrated across its positions, and can the continuous prompt be recovered as a discrete token sequence?
 \end{itemize}
 
-Answering these questions turns the focus of our paper into a controlled contrast between input-space and weight-space adaptation: optimizing a frozen model's input behaves fundamentally unlike updating its weights (e.g.\ LoRA~\cite{hu2022lora}), which governs when a learned prompt can be reused as a discrete artifact and when it cannot.
+Answering these questions turns the focus of our paper into a controlled contrast between input-space and weight-space adaptation: optimizing a frozen model's input behaves fundamentally unlike updating its weights (e.g.\ LoRA - Low Rank Adaptation~\cite{hu2022lora}), which governs when a learned prompt can be reused as a discrete artifact and when it cannot.
 
 Moreover, none of the following appears in the prior single-model, single-slice study; this paper adds 
 \begin{enumerate}
-    \item \textbf{BERTScore-F1 early-stopping} as a format-sensitive signal, with EM corroboration confirming rankings are stopping-criterion-invariant;
+    \item \textbf{BERTScore-F1 early-stopping} as a format-sensitive signal, with EM (Exact Match) corroboration confirming rankings are stopping-criterion-invariant;
     \item per-checkpoint \textbf{snap validation} showing the continuous gain is nearly
     entirely unrecoverable under nearest-token projection~\cite{wen2023hard,divis2025revisiting}; 
     \item a per-position \textbf{attention-sink analysis} showing position~$0$ is a scale-consistent sink across the Qwen3 0.6--8B ladder; 
@@ -122,58 +125,52 @@ Moreover, none of the following appears in the prior single-model, single-slice 
 \paragraph{\textbf{Continuous prompt optimization.}}
 \citet{lester2021power} introduce soft prompt tuning (trainable embeddings
 prepended to a frozen model), matching full fine-tuning only near $11$\,B
-parameters on T5. Prefix-Tuning~\cite{li2021prefix} adds vectors at every layer,
-and \citet{liu2022ptuningv2} show this deeper variant matches full fine-tuning even
+parameters on T5~\cite{raffel2020exploring}. Prefix-Tuning~\cite{li2021prefix} adds vectors at every layer,
+and \citet{liu2022ptuningv2} shows this deeper variant matches full fine-tuning even
 at $330$\,M, removing the scale dependence. These methods target encoder--decoders
 or all layers, whereas modern decoder-only chat models are controlled through the
 system prompt. We build on the gradient-based soft system-prompt framework of
-\citet{divis2025revisiting}, which identified the continuous--discrete gap and the
-discrete-side ``Voronoi-region stall'' on a 16-example SQuAD slice with Qwen3-0.6B,
-extending it along scale, training data, and attention-level diagnostics. That
-single-slice study could not separate task family from baseline headroom or locate
-where the continuous gain resides, which we resolve here.
+\citet{divis2025revisiting}, which build upon the soft prompt tuning from \citet{li2021prefix}.
+
+% identified the continuous--discrete gap and the discrete-side ``Voronoi-region stall'' on a 16-example SQuAD slice with Qwen3-0.6B, extending it along scale, training data, and attention-level diagnostics. That single-slice study could not separate task family from baseline headroom or locate where the continuous gain resides, which we resolve here.
 
 \paragraph{\textbf{Prompt tuning in vision and vision--language models.}}
 The same mechanism is central to computer vision. Visual Prompt
 Tuning~\cite{jia2022vpt} prepends learnable tokens to a frozen vision transformer,
 the direct visual analogue of the soft system prompt we study;
 CoOp~\cite{zhou2022coop} and CoCoOp~\cite{zhou2022cocoop} optimize soft prompts
-inside CLIP, the latter posing the same cross-class and cross-dataset transfer
-question we do. Because these methods optimize continuous prompts on a frozen
+inside CLIP~\cite{radford2021clip}, the latter posing the same cross-class and cross-dataset transfer
+question we tackle in our experiments as well. Because these methods optimize continuous prompts on a frozen
 transformer exactly as we do, our diagnostics should transfer to the vision and
-multimodal setting, though we do not test this---our experiments here are
-text-only.
+ multimodal setting as well.%, though we do not test this---our experiments here are text-only.
 
 \paragraph{\textbf{Manifold-constrained and transfer initializations.}}
 SuperPos-Prompt~\cite{javaheri2024superpos} constrains each soft vector to the span
 of real token embeddings, the direction our diagnostics motivate, and
 SPoT~\cite{vu2022spot} shows that initializing from a related source task closes
 the gap to full fine-tuning at smaller scales---the basis for our task-text and
-top-$k$ initializations. \citet{petrov2024prompting} prove input-only methods
-cannot change the model's relative attention over content tokens, a hard ceiling on
-our method.
+top-$k$ initializations. \citet{petrov2024prompting} prove that input-only methods cannot change the model's relative attention over content tokens, since a prefix can only bias each attention layer's output in a fixed direction rather than redistribute attention among content tokens---confining our soft prompt to drawing out behaviour the frozen model can already produce, not inducing new attention patterns.
 
 \paragraph{\textbf{Discrete and hybrid optimization.}}
-RLPrompt~\cite{deng2022rlprompt} searches the vocabulary with reinforcement
+A parallel line of research optimizes prompts in the discrete token space rather than the continuous embedding space we work in. RLPrompt~\cite{deng2022rlprompt} searches the vocabulary with reinforcement
 learning, ProTeGi~\cite{pryzant2023automatic} refines prompts with LLM-generated
 natural-language ``gradients'', and PEZ~\cite{wen2023hard} alternates gradient
 steps with nearest-token projection. At the system-prompt level,
 SPRIG~\cite{zhang2026sprig} evolves a single prompt that rivals per-task optimizers
-across $47$ tasks---a discrete complement to the gradient-based approach we adopt.
+across $47$ tasks.
 
 \paragraph{\textbf{Interpretability of soft prompts.}}
 \citet{khashabi2022waywardness} show high-performing soft prompts can be
 arbitrarily distant from any related discrete prompt (``prompt waywardness''), and
 \citet{patel2025interpretable} identify a faithfulness--performance trade-off:
 making a prompt discretely representable hurts accuracy. Our near-total snap drop is
-a sharper instance; unlike PEZ, snap validation projects only at checkpoints, so
+a sharper instance; unlike in PEZ, we do snap validation projects only at checkpoints, so
 optimization stays continuous and the gap is measured directly.
 
 \paragraph{\textbf{Attention sinks.}}
 \citet{xiao2024streaming} show autoregressive transformers send disproportionate
 attention to the first few tokens regardless of content, and that a dedicated
-learnable sink token concentrates this mass on one position; an encoder-side
-precedent is the BERT \texttt{[SEP]} sink of \citet{clark2019what}. The effect also
+learnable sink token concentrates this mass on one position. The effect also
 surfaces in vision: \citet{darcet2024registers} find vision transformers spawn
 high-norm tokens that absorb attention and add learnable \emph{register} tokens to
 soak it up. We show the same phenomenon governs \emph{learned} soft prefixes, with
@@ -217,46 +214,42 @@ gradients flow only to $\mathbf{P}$.
 
 \subsection{Training Objective}
 \label{sec:method_train}
-
-Training minimizes the teacher-forced cross-entropy on the answer tokens
-(an EOS token is appended to $\mathbf{a}$ before the loss is computed):
+% (an EOS (End of Sentence) token is appended to $\mathbf{a}$ before the loss is computed)
+Out training objective minimizes the teacher-forced cross-entropy on the answer tokens:
 \begin{equation}
   \cL_{\mathrm{CE}} = -\frac{1}{T_a} \sum_{t=1}^{T_a}
     \log p_{\mathcal{M}}\!\left(a_t \mid \mathbf{P}, \mathbf{q}, a_{1:t-1}\right),
   \label{eq:celoss}
 \end{equation}
-where $T_a$ denotes the answer length including the appended EOS.
+where $T_a$ denotes the answer length including the appended End Of Sentence (EOS).
 % Adam~\cite{kingma2015adam} with $\eta = 10^{-3}$ 
-Only the $\mathbf{P}$ is updated; the underlying
-network weights remain frozen. Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta}.
+Only the $\mathbf{P}$ is updated; the underlying network weights remain frozen. Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta}.
 %  with patience~3 and minimum improvement $10^{-3}$.
 For the two multi-reference benchmarks (SQuAD, TriviaQA), the
 token-level metrics (EM, F1, BLEU-1~\cite{papineni2002bleu,chen2014systematic},
 ROUGE-L~\cite{lin2004rouge}) are taken as the maximum over all
 gold references. BERTScore is instead computed against the primary reference
-only, to avoid an order-of-magnitude increase in the number of RoBERTa forward
-passes.
+only, to avoid an order-of-magnitude increase in the number of RoBERTa~\cite{liu2019roberta} forward passes.
 
 \subsection{Prompt Initialization}
 \label{sec:method_init}
 
-Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$.
-Each targets a different prior over the soft-prompt space:
+Six strategies produce an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$. Each targets a different prior over the soft-prompt space:
 
 \begin{itemize}
-  \item \textbf{\texttt{cluster\_answer}} --- embeddings start near where dataset answers live.
-  \item \textbf{\texttt{cluster\_question}} --- same as before but for questions.
+  \item \textbf{\texttt{mean\_embeds\_answer}} --- embeddings start near where dataset answers live.
+  \item \textbf{\texttt{mean\_embeds\_question}} --- same as before but for questions.
   \item \textbf{\texttt{topk}} --- embed the $L$ most frequent (non-special)
         tokens in the training set, computed over concatenated
         question--answer text.
-  \item \textbf{\texttt{random\_vocab}} --- noise baseline; any informed init must beat this.
+  \item \textbf{\texttt{random\_vocab}} --- noise baseline.
   \item \textbf{\texttt{text}} --- tokenize the fixed instruction
         \texttt{"You are a helpful assistant."} and tile its embeddings
         cyclically to length $L$~\cite{lester2021power}.
   \item \textbf{\texttt{task\_text}} --- short task-specific keyword string, no actual examples.
 \end{itemize}
 
-Only the starting point differs; gradient descent works identically thereafter.
+% Only the starting point differs; gradient descent works identically thereafter.
 
 
 % [fig:init_modes moved to supplementary material -- see sections/appendix.tex]
@@ -273,13 +266,7 @@ At each checkpoint, every embedding position $\mathbf{e}_i \in \mathbb{R}^d$ of 
   \label{eq:snap}
 \end{equation}
 creating a discrete token sequence $\hat{\mathbf{v}} = (\hat{v}_1, \dots, \hat{v}_L)$
-whose embeddings $\W_e[\hat{\mathbf{v}}]$ are substituted for $\mathbf{P}$ in a
-parallel evaluation pass; the continuous $\mathbf{P}$ used for training is left
-untouched.
-Both BERTScore values are logged, along with the gap
-$\Delta_\text{snap} = \texttt{val/bert\_score\_f1} -
-\texttt{snap/bert\_score\_f1}$, which tracks how far the continuous prompt has
-drifted from the token manifold.
+whose embeddings $\W_e[\hat{\mathbf{v}}]$ are substituted for $\mathbf{P}$ in a parallel evaluation pass; the continuous $\mathbf{P}$ used for training is left untouched. Both BERTScore values are logged, along with the gap $\Delta_\text{snap} = \texttt{val/bert\_score\_f1} - \texttt{snap/bert\_score\_f1}$, which tracks how far the continuous prompt has drifted from the token manifold.
 
 
 % [fig:val_pipeline moved to supplementary material -- see sections/appendix.tex]
@@ -287,10 +274,7 @@ drifted from the token manifold.
 
 
 \paragraph{Attention profiling.}
-In verbose mode, each validation step records the full
-attention tensor across all layers and heads for up to 16 samples.
-For each soft-prompt position $i$ and layer $\ell$, the per-layer attention
-profile is
+In verbose mode, each validation step records the full attention tensor across all layers and heads for up to 16 samples. For each soft-prompt position $i$ and layer $\ell$, the per-layer attention profile is
 \begin{equation}
   \alpha_i^\ell = \frac{1}{H \,(T_q + T_a)} \sum_{h=1}^{H}
     \sum_{t=L}^{L+T_q+T_a-1} A_{h,t,i}^\ell,
@@ -313,8 +297,6 @@ which measures how concentrated attention is across positions
 and the \emph{soft-prompt attention share} $\sum_i \bar{\alpha}_i$,
 the total fraction of attention non-prompt tokens place on the soft prompt.
 The full per-layer values $\alpha_i^\ell$ are logged in addition.
-
-
 
 
 
@@ -347,55 +329,52 @@ Ten datasets span six task families (\cref{tab:benchmarks}); the main sweep trai
 on six and evaluates every prompt on all ten, so RACE, BioASQ, DuoRC, and DROP are
 held-out transfer targets. We report \emph{baseline-rescaled
 BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks
-(supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale
-the raw score $r$ against a random-pair baseline $b$:
+(supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale the raw score $r$ against a random-pair baseline $b$:
 \begin{equation}
   r' = \frac{r - b}{1 - b},
   \label{eq:rescale}
 \end{equation}
 so $0$ marks two random sentences and $1$ a perfect match (negative values
-are possible).
+are possible).\footnote{A negative $r'$ means the candidate matches the
+reference \emph{worse} than an average random sentence pair, not that the two are semantically opposite: because contextual embeddings are anisotropic, even unrelated sentences share a high raw cosine, so the baseline $b$ sits well
+above~$0$. Outputs commonly fall below it mainly when they are degenerate or format-mismatched.}
 
 Multi-reference datasets use all gold references for the lexical metrics;
 ROUGE-L/BLEU-1 (near-duplicates of token-F1, $r{\approx}1.0$) and BLEU-4 (unstable
 on short outputs) are omitted.
 
+% If I put the refereneces inside the table, the table overfulls by a lot
 \begin{table}[tbp]
   \centering
   {\small
-  \begin{tabular}{@{}ll@{}}
+  \begin{tabular}{@{}l >{\raggedright\arraybackslash}p{0.60\columnwidth}@{}}
     \toprule
     Task family & Datasets \\
     \midrule
-    Classification    & SST-2 \\
-    NLI               & MNLI \\
-    Extractive QA     & SQuAD, RACE$^\dagger$, BioASQ$^\dagger$, \\
-                      & DuoRC$^\dagger$, DROP$^\dagger$ \\
-    Open-domain QA    & TriviaQA \\
-    Numeric reasoning & GSM8K \\
-    Summarization     & XSUM \\
+    Classification    & SST-2~\cite{socher2013recursive} \\
+    NLI               & MNLI~\cite{williams2018broad} \\
+    Extractive QA     & SQuAD~\cite{rajpurkar2016squad}, RACE$^\dagger$~\cite{lai2017race}, BioASQ$^\dagger$~\cite{tsatsaronis2015bioasq}, DuoRC$^\dagger$~\cite{saha2018duorc}, DROP$^\dagger$~\cite{dua2019drop} \\
+    Open-domain QA    & TriviaQA~\cite{joshi2017triviaqa} \\
+    Numeric reasoning & GSM8K~\cite{cobbe2021training} \\
+    Summarization     & XSUM~\cite{narayan2018xsum} \\
     \bottomrule
   \end{tabular}}
   \caption{The ten benchmarks, grouped by task family. Six serve as both training
   and evaluation; the four marked $\dagger$ are held-out, evaluation-only transfer
-  targets. Datasets: SST-2~\cite{socher2013recursive},
-  MNLI~\cite{williams2018broad}, SQuAD~\cite{rajpurkar2016squad},
-  RACE~\cite{lai2017race}, BioASQ~\cite{tsatsaronis2015bioasq},
-  DuoRC~\cite{saha2018duorc}, DROP~\cite{dua2019drop},
-  TriviaQA~\cite{joshi2017triviaqa}, GSM8K~\cite{cobbe2021training},
-  XSUM~\cite{narayan2018xsum}.}
+  targets.}
   \label{tab:benchmarks}
 \end{table}
 
 \paragraph{\textbf{Training configuration.}}
-Unless noted, every run follows these configuration parameters: $L{=}16$,
-$\eta{=}10^{-3}$, \texttt{cluster\_answer} initialization, $\lambda{=}0$, at most
+Unless noted, every run follows these configuration parameters: soft-prompt
+length $L{=}16$, learning rate $\eta{=}10^{-3}$, \texttt{mean\_embeds\_answer}
+initialization, auxiliary-loss weight $\lambda{=}0$, at most
 $150$ iterations of $50$ training batches, validation every $25$ iterations on
 $100$ samples, and BERTScore-F1 early stopping (patience~$3$, min.\ improvement
 $10^{-3}$). Each (model, dataset) cell uses two seeds $\{0,1\}$; we report the
 seed mean and standard deviation. The attention sweep extends to $250$ iterations
 and patience~$4$. All runs fit a single NVIDIA A40 (48\,GB; peak $42.8$\,GB at
-8B); the five sweeps total $108$ runs ($\approx\!206$ GPU-hours).
+ 8B).%; the five sweeps total $108$ runs ($\approx\!206$ GPU-hours).
 
 \paragraph{\textbf{Sweep overview.}}
 The five sweeps all use the configuration above and vary one axis each
@@ -557,7 +536,7 @@ similarity) gave no BERTScore-F1 gain at $40$--$50\%$ added cost, so we disable 
 
 The ablation sweep (\texttt{final\_sweep\_\allowbreak init\_ablation.yaml},
 $1{\times}2{\times}4{\times}2 = 16$ runs) fixes Qwen3-4B and compares the
-default \texttt{cluster\_answer} initialization against three
+default \texttt{mean\_embeds\_answer} initialization against three
 alternatives: \texttt{text} (natural-language baseline),
 \texttt{random\_vocab} (noise baseline), and \texttt{task\_text}
 (strong text baseline). SQuAD covers the broad-QA regime;
@@ -569,10 +548,10 @@ Initialization barely matters (full table in the supplementary material): the fu
 spread across the four modes is only $0.016$ on SQuAD and $0.020$ on GSM8K,
 comparable to the seed-to-seed standard deviation ($\le\!0.010$). Where a winner
 emerges it is the simple \texttt{text} baseline, and the default
-\texttt{cluster\_answer} does not beat the \texttt{random\_vocab} noise baseline,
+\texttt{mean\_embeds\_answer} does not beat the \texttt{random\_vocab} noise baseline,
 so it is not defensible as the default on final-quality grounds---though the
 main-sweep conclusions are unaffected by a difference this small. The informed
-\texttt{cluster\_answer} does converge fastest (peaking by iteration~$25$ on
+\texttt{mean\_embeds\_answer} does converge fastest (peaking by iteration~$25$ on
 SQuAD), so the initialization choice affects how quickly the prompt front-loads its
 gain, not the endpoint.
 
@@ -582,7 +561,7 @@ gain, not the endpoint.
 \label{sec:exp_length}
 
 The length ablation ($L \in \{1, 8, 16, 32, 64\}$, 20 runs total) fixes
-Qwen3-4B on SST-2 and SQuAD with two seeds and \texttt{cluster\_answer}
+Qwen3-4B on SST-2 and SQuAD with two seeds and \texttt{mean\_embeds\_answer}
 initialization, all other settings as in \cref{sec:exp_setup}.
 
 On SQuAD, which retains headroom, a single-token prompt ($L{=}1$) reaches a
@@ -604,7 +583,7 @@ attention tensor across the Qwen3 ladder (0.6B/4B/8B) on SQuAD and SST-2, at
 $L{=}16$ and two seeds, with training extended to $250$ iterations (patience~$4$)
 because the profile keeps changing past iteration~$150$; all twelve converge. For
 each non-prompt query token we average its attention row over heads and layers and
-report three quantities: the \emph{SP share} $s = \sum_{i<L}\bar{\alpha}_{i}$
+report three quantities: the \emph{SP share} (total attention sent to the system prompt) $s = \sum_{i<L}\bar{\alpha}_{i}$
 (total attention sent to the soft prompt); the \emph{per-position profile}
 $\bar{\alpha}_i$; and its Shannon entropy
 $\mathcal{H} = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$ with
@@ -751,7 +730,7 @@ tokens thus recovers almost none of the gain.
 \paragraph{\textbf{Qualitative snap prompts.}}
 The recovered token strings are not human-readable but are not random: they are
 mostly fragments of the training task's \emph{answer space} (what
-\texttt{cluster\_answer} seeds), consistent across all six sets (verbatim snap
+\texttt{mean\_embeds\_answer} seeds), consistent across all six sets (verbatim snap
 strings and a geometric illustration are in the supplementary material). Each
 prompt snaps to tokens that mirror its task's answer format under nearest-token
 projection (\cref{eq:snap}): SST-2 to label words, MNLI to its three class names,

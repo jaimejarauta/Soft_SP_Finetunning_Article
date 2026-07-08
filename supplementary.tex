@@ -125,8 +125,8 @@ main-text plots.
     \toprule
     Init mode & Dataset & Seed 0 & Seed 1 & Mean (std) \\
     \midrule
-    \texttt{cluster\_answer} & SQuAD & $0.880$ & $0.892$ & $0.886\,(0.0081)$ \\
-    \texttt{cluster\_answer} & GSM8K & $0.791$ & $0.798$ & $0.795\,(0.0053)$ \\
+    \texttt{mean\_embeds\_answer} & SQuAD & $0.880$ & $0.892$ & $0.886\,(0.0081)$ \\
+    \texttt{mean\_embeds\_answer} & GSM8K & $0.791$ & $0.798$ & $0.795\,(0.0053)$ \\
     \texttt{text}            & SQuAD & $0.899$ & $0.905$ & $0.902\,(0.0048)$ \\
     \texttt{text}            & GSM8K & $0.822$ & $0.808$ & $0.815\,(0.0094)$ \\
     \texttt{random\_vocab}   & SQuAD & $0.886$ & $0.900$ & $0.893\,(0.0098)$ \\
@@ -147,7 +147,7 @@ main-text plots.
 Aggregated companions to \S\ref{sec:exp_init} and \S\ref{sec:exp_length}.
 Table~\ref{tab:init_ablation} reports the init-mode ablation; the spread across the
 four modes ($\le0.020$) is within seed noise, and the informed
-\texttt{cluster\_answer} converges faster but not higher.
+\texttt{mean\_embeds\_answer} converges faster but not higher.
 Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
 across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
 seed spread at $L{=}1$.
@@ -160,7 +160,7 @@ seed spread at $L{=}1$.
     \toprule
     Init mode & SQuAD & GSM8K \\
     \midrule
-    \texttt{cluster\_answer} (default)
+    \texttt{mean\_embeds\_answer} (default)
       & $0.886 \pm 0.008$ & $0.795 \pm 0.005$ \\
     \texttt{text}
       & $\mathbf{0.902 \pm 0.005}$ & $\mathbf{0.815 \pm 0.009}$ \\
