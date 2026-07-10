@@ -325,19 +325,16 @@ Gemma-2-9B~\cite{gemmateam2024gemma2}) plus Qwen3-4B as a bridge. All weights st
 $\mathbf{P}\in\R^{L\times d}$ is updated.
 
 \paragraph{\textbf{Benchmarks.}}
-Ten datasets span six task families (\cref{tab:benchmarks}); the main sweep trains
+Six datasets span six task families (\cref{tab:benchmarks}); the main sweep trains
 on six and evaluates every prompt on all ten, so RACE, BioASQ, DuoRC, and DROP are
 held-out transfer targets. We report \emph{baseline-rescaled
 BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks
-(supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale the raw score $r$ against a random-pair baseline $b$:
+(supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale the raw score $r$ against a random-pair baseline $b$äö:
 \begin{equation}
   r' = \frac{r - b}{1 - b},
   \label{eq:rescale}
 \end{equation}
-so $0$ marks two random sentences and $1$ a perfect match (negative values
-are possible).\footnote{A negative $r'$ means the candidate matches the
-reference \emph{worse} than an average random sentence pair, not that the two are semantically opposite: because contextual embeddings are anisotropic, even unrelated sentences share a high raw cosine, so the baseline $b$ sits well
-above~$0$. Outputs commonly fall below it mainly when they are degenerate or format-mismatched.}
+so $0$ marks two random sentences and $1$ a perfect match. A negative $r'$ would mean that the candidate matches the reference \emph{worse} than an average random sentence pair. Because contextual embeddings are anisotropic, even unrelated sentences share a high raw cosine, so the baseline $b$ sits well above~$0$. Outputs commonly fall below it, mainly when they are degenerate or format-mismatched.
 
 Multi-reference datasets use all gold references for the lexical metrics;
 ROUGE-L/BLEU-1 (near-duplicates of token-F1, $r{\approx}1.0$) and BLEU-4 (unstable
