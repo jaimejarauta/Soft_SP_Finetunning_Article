@@ -50,6 +50,9 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
 
+% TEMPORARY author-review marker (remove before submission).
+\providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
+
 \graphicspath{{figures/}{sections/}}
 \raggedbottom
 
@@ -80,40 +83,44 @@ main-text plots.
 
 \begin{table}[tbp]
   \centering
-  {\small
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{llccc}
+  {\footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llcccc}
     \toprule
-    Model & Dataset & Seed 0 & Seed 1 & Mean (std) \\
+    Model & Dataset & Seed 0 & Seed 1 & Seed 2 & Mean (std) \\
     \midrule
     \multirow{6}{*}{Qwen3-0.6B}
-      & SST-2     & $0.975$ & $0.971$ & $0.973\,(0.0027)$ \\
-      & MNLI      & $0.669$ & $0.709$ & $0.689\,(0.0282)$ \\
-      & SQuAD     & $0.859$ & $0.886$ & $0.872\,(0.0190)$ \\
-      & TriviaQA  & $0.215$ & $0.228$ & $0.221\,(0.0098)$ \\
-      & GSM8K     & $0.686$ & $0.686$ & $0.686\,(0.0005)$ \\
-      & XSUM      & $0.358$ & $0.369$ & $0.363\,(0.0079)$ \\
+      & SST-2     & $0.975$ & $0.971$ & --- & $0.973\,(0.0027)$ \\
+      & MNLI      & $0.669$ & $0.709$ & --- & $0.689\,(0.0282)$ \\
+      & SQuAD     & $0.859$ & $0.886$ & --- & $0.872\,(0.0190)$ \\
+      & TriviaQA  & $0.215$ & $0.228$ & --- & $0.221\,(0.0098)$ \\
+      & GSM8K     & $0.686$ & $0.686$ & --- & $0.686\,(0.0005)$ \\
+      & XSUM      & $0.358$ & $0.369$ & --- & $0.363\,(0.0079)$ \\
     \midrule
     \multirow{6}{*}{Qwen3-4B}
-      & SST-2     & $0.986$ & $0.988$ & $0.987\,(0.0014)$ \\
-      & MNLI      & $0.848$ & $0.828$ & $0.838\,(0.0141)$ \\
-      & SQuAD     & $0.873$ & $0.882$ & $0.878\,(0.0063)$ \\
-      & TriviaQA  & $0.267$ & $0.267$ & $0.267\,(0.0002)$ \\
-      & GSM8K     & $0.805$ & $0.814$ & $0.809\,(0.0065)$ \\
-      & XSUM      & $0.458$ & $0.458$ & $0.458\,(0.0003)$ \\
+      & SST-2     & $0.986$ & $0.988$ & --- & $0.987\,(0.0014)$ \\
+      & MNLI      & $0.848$ & $0.828$ & --- & $0.838\,(0.0141)$ \\
+      & SQuAD     & $0.873$ & $0.882$ & --- & $0.878\,(0.0063)$ \\
+      & TriviaQA  & $0.267$ & $0.267$ & --- & $0.267\,(0.0002)$ \\
+      & GSM8K     & $0.805$ & $0.814$ & --- & $0.809\,(0.0065)$ \\
+      & XSUM      & $0.458$ & $0.458$ & --- & $0.458\,(0.0003)$ \\
     \midrule
-    \multirow{6}{*}{Qwen3-8B}
-      & SST-2     & $0.996$ & $0.996$ & $0.996\,(0.0000)$ \\
-      & MNLI      & $0.825$ & $0.799$ & $0.812\,(0.0181)$ \\
-      & SQuAD     & $0.885$ & $0.912$ & $0.898\,(0.0189)$ \\
-      & TriviaQA  & $0.309$ & $0.256$ & $0.283\,(0.0374)$ \\
-      & GSM8K     & $0.821$ & $0.832$ & $0.826\,(0.0081)$ \\
-      & XSUM      & $0.480$ & $0.433$ & $0.457\,(0.033)$ \\
+    \multirow{7}{*}{Qwen3-8B}
+      & SST-2     & $0.988$ & $0.990$ & $0.989$ & $0.989\,(0.0005)$ \\
+      & MNLI      & $0.824$ & $0.863$ & $0.865$ & $0.851\,(0.0190)$ \\
+      & SQuAD     & $0.893$ & $0.889$ & $0.892$ & $0.892\,(0.0017)$ \\
+      & TriviaQA  & $0.319$ & $0.278$ & $0.325$ & $0.307\,(0.0211)$ \\
+      & BioASQ    & $0.500$ & $0.512$ & $0.518$ & $0.510\,(0.0074)$ \\
+      & DROP      & $0.758$ & $0.766$ & $0.800$ & $0.775\,(0.0184)$ \\
+      & mixed     & $0.691$ & $0.699$ & $0.702$ & $0.697\,(0.0048)$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Main sweep (\texttt{final\_sweep\_main.yaml}): validation
-  BERTScore-F1 per seed. The Qwen3-8B/XSUM cell uses gradient checkpointing
-  (to fit XSUM's long inputs).}
+  \caption{Main sweep: final trained BERTScore-F1 on each training source, per
+  seed. The 0.6B/4B arms use two seeds $\{0,1\}$ over six sources; the Qwen3-8B arm
+  uses three seeds $\{0,1,2\}$ over seven sources (BioASQ, DROP, and a pooled
+  \texttt{mixed} source replace GSM8K/XSUM, which are eval-only at 8B). All 8B runs
+  use gradient checkpointing. The 8B MNLI row is near-ceiling and its trained
+  $\Delta$ is seed-unstable (\review{no reliable effect}).}
   \label{tab:main_per_seed}
 \end{table}
 
@@ -205,40 +212,47 @@ Fig.~\ref{fig:headroom} of the main text).
 
 \begin{table*}[tbp]
   \centering
-  {\small
-  \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccccc}
+  {\scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccccccc}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM & BioASQ & DROP & mixed \\
     \midrule
     Qwen3-0.6B
       & $+0.13\,(0.03)$ & $+0.23\,(0.02)$ & $+0.59\,(0.01)$
-      & $+0.21\,(0.01)$ & $+0.93\,(0.01)$ & $+0.10\,(0.01)$ \\
+      & $+0.21\,(0.01)$ & $+0.93\,(0.01)$ & $+0.10\,(0.01)$
+      & --- & --- & --- \\
     Qwen3-4B
       & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.66\,(0.01)$
-      & $+0.27\,(0.00)$ & $+0.97\,(0.01)$ & $+0.15\,(0.00)$ \\
+      & $+0.27\,(0.00)$ & $+0.97\,(0.01)$ & $+0.15\,(0.00)$
+      & --- & --- & --- \\
     Qwen3-8B
-      & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.60\,(0.03)$
-      & $+0.22\,(0.15)$ & $+0.88\,(0.01)$ & $+0.13\,(0.04)$ \\
+      & $+0.01\,(0.00)$ & $+0.02\,(0.02)$ & $+0.58\,(0.00)$
+      & $+0.10\,(0.02)$ & --- & ---
+      & $+0.44\,(0.01)$ & $+0.45\,(0.02)$ & $+0.27\,(0.00)$ \\
     \bottomrule
   \end{tabular}}
   \caption{Same-dataset $\Delta$BERTScore-F1 after soft-prompt training
-  (trained minus same-run baseline), mean (std) over seeds $\{0,1\}$.}
+  (trained minus same-run baseline), mean (std) over seeds ($\{0,1\}$ for 0.6B/4B,
+  $\{0,1,2\}$ for 8B). Dashes mark sources not trained at that scale. The 8B MNLI
+  cell ($+0.02$) is near-ceiling and seed-unstable ($-0.00/+0.04/+0.04$;
+  \review{no reliable effect}).}
   \label{tab:main_indomain}
 \end{table*}
 
 Table~\ref{tab:multimetric_indomain} reports the same-dataset gain
 $\Delta = \text{trained}-\text{baseline}$ for the main sweep under the semantic
 metric (BERTScore-F1) and the two lexical cross-checks (token-F1, exact-match),
-for all three Qwen3 scales. ROUGE-L and BLEU-1 are omitted (Pearson
-$r \approx 1.0$ with token-F1 over all evaluation cells); BLEU-4 is omitted as
-unstable on the short classification/NLI outputs. Qwen3-8B on MNLI is omitted: on
-this near-ceiling cell the prompt reverts to its initialization (restore-best), so
-its trained $\Delta$ is approximately zero (cf.\ \S\ref{sec:exp_main}). The
-semantic and lexical
-metrics agree in sign on every cell; they diverge most in \emph{magnitude} on the
-generative tasks (GSM8K, TriviaQA), where semantic credit exceeds exact-answer
-credit, and on SQuAD, where exact-match exceeds BERTScore.
+for all three Qwen3 scales (8B over its seven sources). ROUGE-L and BLEU-1 are
+omitted (Pearson $r \approx 1.0$ with token-F1 over all evaluation cells); BLEU-4
+is omitted as unstable on the short classification/NLI outputs. The semantic and
+lexical metrics agree in sign on every cell except the near-ceiling 8B MNLI cell
+($+0.02$ but seed-unstable; \review{no reliable effect}) and the 8B TriviaQA
+diagonal, where the BERTScore gain ($+0.10$) is not matched lexically
+(token-F1 $\approx 0$; \review{lexically unstable}). They diverge most in
+\emph{magnitude} on the generative and biomedical/discrete tasks (TriviaQA, BioASQ,
+DROP at 8B; GSM8K at 0.6B/4B), where semantic credit exceeds exact-answer credit,
+and on SQuAD, where exact-match exceeds BERTScore.
 
 \begin{table}[tbp]
   \centering
@@ -264,29 +278,35 @@ credit, and on SQuAD, where exact-match exceeds BERTScore.
       & GSM8K    & $+0.97$ & $+0.26$ & $+0.27$ \\
       & XSUM     & $+0.15$ & $+0.11$ & $+0.00$ \\
     \midrule
-    \multirow{5}{*}{Qwen3-8B}
-      & SST-2    & $+0.01$ & $+0.05$ & $+0.05$ \\
-      & SQuAD    & $+0.61$ & $+0.63$ & $+0.91$ \\
-      & TriviaQA & $+0.23$ & $+0.04$ & $+0.09$ \\
-      & GSM8K    & $+0.88$ & $+0.22$ & $+0.23$ \\
-      & XSUM     & $+0.13$ & $+0.11$ & $+0.00$ \\
+    \multirow{7}{*}{Qwen3-8B}
+      & SST-2    & $+0.01$ & $+0.02$ & $+0.02$ \\
+      & MNLI     & $+0.02$ & $+0.03$ & $+0.03$ \\
+      & SQuAD    & $+0.58$ & $+0.58$ & $+0.77$ \\
+      & TriviaQA & $+0.10$ & $-0.01$ & $+0.03$ \\
+      & BioASQ   & $+0.44$ & $+0.21$ & $+0.28$ \\
+      & DROP     & $+0.45$ & $+0.23$ & $+0.35$ \\
+      & mixed    & $+0.27$ & $+0.15$ & $+0.21$ \\
     \bottomrule
   \end{tabular}}
   \caption{Same-dataset $\Delta$ under BERTScore-F1 (BERT), token-F1 (tok), and
-  exact-match (EM), mean over seeds $\{0,1\}$, main sweep.}
+  exact-match (EM), mean over seeds ($\{0,1\}$ for 0.6B/4B, $\{0,1,2\}$ for 8B).
+  Dashes/absences: GSM8K/XSUM eval-only at 8B, BioASQ/DROP/\texttt{mixed} 8B-only.
+  8B MNLI and TriviaQA are seed-unstable/lexically flat (\review{no reliable effect}).}
   \label{tab:multimetric_indomain}
 \end{table}
 
 
-\section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-8B}
+\section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-4B}
 \label{app:transfer_0p6b}
 
-Companions to Figure~\ref{fig:transfer_matrix} (Qwen3-4B); all three matrices
-share the construction described in \S\ref{sec:exp_main}: each cell is the mean
-$\Delta$BERTScore-F1 over seeds $\{0,1\}$ between the trained soft prompt and the
-same-run untrained baseline, rows are the six training datasets, and columns the
-ten evaluation datasets. Table~\ref{tab:transfer_metric} first confirms the 4B
-transfer ranking is metric-invariant.
+Companions to Figure~\ref{fig:transfer_matrix} (Qwen3-8B, the primary matrix in the
+main text); the two scaling matrices share the construction described in
+\S\ref{sec:exp_main}: each cell is the mean $\Delta$BERTScore-F1 over seeds
+$\{0,1\}$ between the trained soft prompt and the same-run untrained baseline, rows
+are the six training sources, and columns the eight evaluation datasets (the older
+ten-dataset design's two extra held-out targets are dropped for consistency with
+the 8B taxonomy; the retained cells are unchanged). Table~\ref{tab:transfer_metric}
+reports the 8B transfer ranking under the three metrics.
 
 \begin{table}[tbp]
   \centering
@@ -296,18 +316,21 @@ transfer ranking is metric-invariant.
     \toprule
     Trained on & $\Delta$BERT & $\Delta$token-F1 & $\Delta$EM \\
     \midrule
-    SST-2    & $-0.06$ & $-0.04$ & $-0.04$ \\
-    MNLI     & $+0.01$ & $-0.04$ & $-0.04$ \\
-    SQuAD    & $+0.23$ & $+0.13$ & $+0.14$ \\
-    TriviaQA & $+0.29$ & $+0.17$ & $+0.21$ \\
-    GSM8K    & $+0.10$ & $+0.08$ & $+0.08$ \\
-    XSUM     & $+0.07$ & $+0.03$ & $+0.03$ \\
+    SST-2    & $+0.01$ & $-0.09$ & $-0.07$ \\
+    MNLI     & $-0.06$ & $-0.12$ & $-0.12$ \\
+    SQuAD    & $+0.08$ & $-0.08$ & $-0.05$ \\
+    TriviaQA & $+0.05$ & $-0.06$ & $-0.02$ \\
+    BioASQ   & $+0.03$ & $-0.05$ & $-0.03$ \\
+    DROP     & $+0.12$ & $-0.01$ & $+0.03$ \\
+    mixed    & $+0.18$ & $+0.03$ & $+0.08$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Transfer is metric-invariant. Off-diagonal row-mean $\Delta$ (transfer
-  to the other nine datasets) for Qwen3-4B under BERTScore-F1, token-F1, and
-  exact-match, mean over seeds $\{0,1\}$. QA prompts lead and the
-  classification are negative for all metrics.}
+  \caption{At 8B, cross-dataset transfer is metric-\emph{dependent}. Off-diagonal
+  row-mean $\Delta$ (transfer to the other seven eval datasets) for Qwen3-8B under
+  BERTScore-F1, token-F1, and exact-match, mean over seeds $\{0,1,2\}$. Only the
+  pooled \texttt{mixed} (and weakly DROP) transfers positively under lexical
+  metrics; single-task QA sources are BERTScore-positive but lexically
+  flat-to-negative---off-manifold format, not content (\review{differs from the 4B metric-invariant result}).}
   \label{tab:transfer_metric}
 \end{table}
 
@@ -315,23 +338,20 @@ transfer ranking is metric-invariant.
   \centering
   \includegraphics[width=\columnwidth]{figures/transfer_matrix_0p6b}
   \caption{Cross-dataset transfer matrix for Qwen3-0.6B (mean over seeds
-           $\{0,1\}$, rescaled BERTScore-F1). Same construction as
-           Figure~\ref{fig:transfer_matrix}.}
+           $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
+           evaluation datasets). Same construction as Figure~\ref{fig:transfer_matrix}.}
   \label{fig:transfer_matrix_0p6b}
 \end{figure}
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=\columnwidth]{figures/transfer_matrix_8b}
-  \caption{Cross-dataset transfer matrix for Qwen3-8B (mean over seeds
-           $\{0,1\}$, rescaled BERTScore-F1). The MNLI row is identically zero
-           because on this near-ceiling cell the prompt reverts to its
-           initialization (restore-best), so it carries no transfer signal and is
-           omitted from the 8B aggregates (see \S\ref{sec:exp_main}). The XSUM row
-           is from a re-run using gradient checkpointing (needed to fit XSUM's long
-           inputs); in-domain metrics are checkpointing-invariant, transfer may
-           carry minor variance.}
-  \label{fig:transfer_matrix_8b}
+  \includegraphics[width=\columnwidth]{figures/transfer_matrix}
+  \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
+           $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
+           evaluation datasets). Same construction as
+           Figure~\ref{fig:transfer_matrix}. This 4B matrix was the body figure in
+           the prior version; it moves here now that Qwen3-8B is the primary sweep.}
+  \label{fig:transfer_matrix_4b}
 \end{figure}
 
 \section{Training Details}
@@ -462,12 +482,16 @@ offset is lost.}
   \caption{Snapping reverts the gain. Bars show the change in BERTScore-F1
            relative to the untrained baseline ($0$) for the continuous
            (\emph{trained}) prompt and its nearest-token projection
-           (\emph{snapped}), per same-dataset dataset and model (three scales).
-           The trained prompt's gain is large where the
-           baseline has headroom (SQuAD, GSM8K), but the snapped prompt collapses
-           back onto the baseline in nearly every cell ($|\Delta|\le0.05$ in
-           $16$ of $18$; the visible exception is 8B on TriviaQA, $+0.12$).
-           Values from Tables~\ref{tab:main_indomain} and~\ref{tab:snap_gap}.}
+           (\emph{snapped}), per same-dataset training source and model. The
+           $x$-axis is the union of same-dataset diagonals across scales: the four
+           shared sources, then GSM8K/XSUM (trained only at 0.6B/4B) and
+           BioASQ/DROP/\texttt{mixed} (trained only at 8B). The trained prompt's
+           gain is large where the baseline has headroom (SQuAD, GSM8K, BioASQ,
+           DROP), but the snapped prompt collapses back onto the baseline in nearly
+           every cell ($|\Delta|\le0.05$ in $16$ of the $19$ diagonals; the visible
+           exceptions are TriviaQA at 4B, $-0.05$, and BioASQ, $-0.05$, and DROP,
+           $-0.06$, at 8B). Values from Tables~\ref{tab:main_indomain}
+           and~\ref{tab:snap_gap}.}
   \label{fig:snap_collapse}
 \end{figure}
 
@@ -551,21 +575,29 @@ offset is lost.}
         (URL withheld for anonymous review).
         The main, initialization, and attention sweeps are in
         \texttt{configs/final\_sweep\_\{main,\allowbreak init\_ablation,\allowbreak attention\}.yaml};
-        the soft-prompt-length and cross-architecture sweeps were run from
-        companion configs in the same directory.
-  \item \textbf{Seeds \& determinism.} Every reported value is the mean over
-        seeds $\{0,1\}$.
+        the soft-prompt-length and the two cross-architecture sweeps (classification
+        and the \texttt{mixed} generative-transfer probe,
+        \texttt{final\_sweep\_crossarch.yaml}) were run from companion configs in the
+        same directory.
+  \item \textbf{Seeds \& determinism.} Reported values are the mean over seeds
+        $\{0,1\}$, except the Qwen3-8B main sweep, which uses $\{0,1,2\}$.
         \texttt{set\_global\_seed} fixes Python, NumPy, and PyTorch (CPU + CUDA)
         RNGs and the K-Means \texttt{random\_state}; cuDNN is left
         non-deterministic.
-  \item \textbf{Evaluation.} Each reported baseline/trained/snapped score is
-        computed on a fixed $100$-example split per dataset; generation is capped at
-        $64$ new tokens.
+  \item \textbf{Evaluation.} For the 0.6B/4B and secondary sweeps each reported
+        baseline/trained/snapped score is computed on a fixed $100$-example split
+        per dataset; the Qwen3-8B main sweep instead reports final cross-dataset
+        scores on $1000$ examples per dataset (offset~$100$), with $100$-example
+        validation used during training. Generation is capped at $64$ new tokens.
   \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
         on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
-        Approximate budget: $69$ GPU-hours (main) $+$ $21$ (init ablation) $+$
-        $24$ (attention) $+$ $49$ (length) $+$ $44$ (cross-architecture),
-        $\approx 207$ GPU-hours total.
+        Approximate budget from logged runtimes: the Qwen3-8B main sweep is
+        ${\approx}83$ GPU-hours ($21$ runs) and the cross-arch (\texttt{mixed}) sweep
+        ${\approx}54$ ($6$ runs); the 0.6B/4B main-sweep arm and the four other
+        secondary sweeps ($21$ init $+$ $24$ attention $+$ $49$ length $+$ $44$
+        cross-architecture classification) are unchanged from the previously reported
+        ${\approx}207$-hour budget.% >>> REVIEW [GPU-hours]: the old 69-hour "main" figure bundled all three scales of the 36-run main sweep; with 8B now a separate 21-run/~83-hour arm, the new cross-arch (mixed) sweep adding ~54h, and the 0.6B/4B runtimes not available locally, a single clean grand total is not recoverable. Reported per-component above. <<<
+        {} \review{combined GPU-hour total not cleanly decomposable; add 8B ${\approx}83$ + cross-arch mixed ${\approx}54$}
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;
         transformers $\geq$4.35.0; datasets $\geq$2.14.0;
         huggingface-hub $\geq$0.20.0; accelerate $\geq$1.13.0;
@@ -576,7 +608,7 @@ offset is lost.}
 \item \textbf{Logging.} All training, validation, snap, and attention
         scalars stream to Weights \& Biases; raw per-prediction JSON dumps
         are written under \texttt{logs/training/}. Per-sweep W\&B sweep IDs for
-        the five sweeps of \cref{tab:sweep_overview} are withheld for anonymous
+        the six sweeps of \cref{tab:sweep_overview} are withheld for anonymous
         review and will be released with the code on acceptance.
         gemma-2-9b/MNLI/seed-1 did not complete.
 \end{itemize}

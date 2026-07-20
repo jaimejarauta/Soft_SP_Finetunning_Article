@@ -14,18 +14,22 @@
         legend cell align=left,
         clip=false,
     ]
-      % linear guide: least-squares fit over the 18 usable points (corr -0.72)
-      \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.58 - 0.63*x};
+      % linear guide: least-squares fit over the 19 usable points (corr -0.70).
+      % 0.6B (green) and 4B (blue) diagonals unchanged; 8B (orange) rebuilt for the
+      % new 7-source design {SST-2,MNLI,SQuAD,TriviaQA,BioASQ,DROP,mixed}.
+      \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.54 - 0.58*x};
       \addplot[only marks, mark=*, mark size=2pt, green!55!black]
         coordinates {(0.84,0.13)(0.46,0.23)(0.28,0.59)(0.01,0.21)(-0.24,0.93)(0.26,0.10)};
       \addplot[only marks, mark=square*, mark size=2pt, blue!55!black]
         coordinates {(0.97,0.02)(0.44,0.39)(0.22,0.66)(0.00,0.27)(-0.16,0.97)(0.30,0.15)};
       \addplot[only marks, mark=triangle*, mark size=2.4pt, orange!80!black]
-        coordinates {(0.99,0.01)(0.85,-0.03)(0.30,0.60)(0.06,0.22)(-0.05,0.88)(0.32,0.13)};
+        coordinates {(0.98,0.01)(0.83,0.02)(0.32,0.57)(0.21,0.10)(0.07,0.44)(0.32,0.45)(0.43,0.27)};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.15,1.00) {GSM8K};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.25,0.7) {SQuAD};
-      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.2,0.4) {TriviaQA};
-      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.47,0.4) {MNLI};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.05,0.47) {BioASQ};
+      \node[font=\scriptsize, color=gray!60!black, anchor=east] at (axis cs:0.30,0.55) {DROP};
+      \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.28,0.14) {TriviaQA};
+      \node[font=\scriptsize, color=gray!60!black, anchor=east] at (axis cs:0.43,0.32) {MNLI};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.32,0.07) {XSUM};
       \node[font=\scriptsize, color=gray!60!black, anchor=east] at (axis cs:0.95,0.25) {SST-2};
       \legend{Qwen3-0.6B, Qwen3-4B, Qwen3-8B}

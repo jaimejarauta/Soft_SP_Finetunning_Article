@@ -48,6 +48,10 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
 
+% TEMPORARY author-review marker (remove before submission). Compiles to red,
+% bold inline text so review points are easy to find in the built PDF.
+\providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
+
 \graphicspath{{figures/}{sections/}}
 \raggedbottom
 
@@ -61,7 +65,9 @@
 
 % ===== begin inlined sections/abstract.tex =====
 \begin{abstract}
-Crafting system prompts that reliably steer instruction-tuned large language models (LLMs) is labor intensive and brittle. Soft prompts---learnable embedding vectors prepended to every input---are a cheap alternative, but what they buy and whether the learned prompt is a portable, interpretable artifact remain unclear. We optimize a soft system prompt with all model weights frozen and study it along three axes: BERTScore-F1 as an early-stopping signal decoupled from the lexical loss; \emph{snap validation}, which projects the continuous prompt to its nearest vocabulary tokens to quantify the continuous-to-discrete gap; and per-position attention analysis, which reveals a largely scale-invariant \emph{attention-sink} effect where the leading prompt position absorbs disproportionate attention across Qwen3 models from 0.6\,B to 8\,B. Across six training sets and ten benchmarks, soft prompts act mainly as style/format transfer: extractive QA gains $+0.93$ exact match (SQuAD) but GSM8K only $+0.27$ exact match despite $+0.97$ BERTScore-F1, transferring by format, not topic. Yet snapping to nearest vocabulary tokens erases nearly all gains: the improvement lives in off-manifold directions that single-token projection cannot recover---showing that input-space optimization behaves unlike weight-space adaptation (LoRA), yielding a continuous, non-portable prompt rather than a reusable discrete artifact.
+Crafting system prompts that reliably steer instruction-tuned large language models (LLMs) is labor intensive and brittle. Soft prompts---learnable embedding vectors prepended to every input---are a cheap alternative, but what they buy and whether the learned prompt is a portable, interpretable artifact remain unclear. We optimize a soft system prompt with all model weights frozen and study it along three axes: BERTScore-F1 as an early-stopping signal decoupled from the lexical loss;% >>> REVIEW [early-stopping conflict]: the new primary Qwen3-8B main sweep actually selects on val/token_f1 (patience 0), not BERTScore-F1; the BERTScore-F1 stopping signal holds for the 0.6B/4B and cross-architecture sweeps. Decide whether to keep this headline axis (scoped to those sweeps) or revise it. <<<
+\review{early-stopping signal: 8B main sweep selects on token-F1, not BERTScore-F1 --- see \S\ref{sec:exp_setup}}
+\emph{snap validation}, which projects the continuous prompt to its nearest vocabulary tokens to quantify the continuous-to-discrete gap; and per-position attention analysis, which reveals a largely scale-invariant \emph{attention-sink} effect where the leading prompt position absorbs disproportionate attention across Qwen3 models from 0.6\,B to 8\,B. Across classification, QA, numeric-reasoning, and summarization benchmarks, soft prompts act mainly as style/format transfer: extractive QA gains $+0.93$ exact match (SQuAD) but GSM8K only $+0.27$ exact match despite $+0.97$ BERTScore-F1, transferring by format, not topic. Yet snapping to nearest vocabulary tokens erases nearly all gains: the improvement lives in off-manifold directions that single-token projection cannot recover---showing that input-space optimization behaves unlike weight-space adaptation (LoRA), yielding a continuous, non-portable prompt rather than a reusable discrete artifact.
 \end{abstract}
 % ===== end inlined sections/abstract.tex =====
 % ===== begin inlined sections/intro.tex =====
@@ -78,11 +84,12 @@ Answering these questions turns the focus of our paper into a controlled contras
 
 Moreover, none of the following appears in the prior single-model, single-slice study; this paper adds 
 \begin{enumerate}
-    \item \textbf{BERTScore-F1 early-stopping} as a format-sensitive signal, with EM (Exact Match) corroboration confirming rankings are stopping-criterion-invariant;
+    \item \textbf{BERTScore-F1 early-stopping} as a format-sensitive signal, with EM (Exact Match) corroboration confirming rankings are stopping-criterion-invariant;% >>> REVIEW [early-stopping conflict]: see \S\ref{sec:exp_setup}; the primary 8B main sweep selects on token-F1 (patience 0), so this contribution as stated no longer matches the headline sweep. <<<
+    \review{contribution vs.\ actual 8B protocol --- see \S\ref{sec:exp_setup}}
     \item per-checkpoint \textbf{snap validation} showing the continuous gain is nearly entirely unrecoverable under nearest-token projection~\cite{wen2023hard,divis2025revisiting}; 
     \item a per-position \textbf{attention-sink analysis} showing position~$0$ is a scale-consisten sink across the Qwen3 0.6--8B ladder; 
     \item a \textbf{scale study} over Qwen3-0.6B/4B/8B;
-    \item a $\mathbf{6{\times}10}$ \textbf{cross-dataset transfer matrix} over six training and ten evaluation datasets; and 
+    \item a \textbf{cross-dataset transfer matrix} (primary sweep: Qwen3-8B, seven training sources $\times$ eight evaluation datasets; 0.6B/4B scaling companions over six sources $\times$ ten datasets); and
     \item a six-model \textbf{cross-architecture replication} across five families. The difference from prior work is thus one of method and scope, not just scale.
 \end{enumerate}
 % ===== end inlined sections/intro.tex =====
@@ -147,7 +154,8 @@ Out training objective minimizes the teacher-forced cross-entropy on the answer 
 \end{equation}
 where $T_a$ denotes the answer length including the appended End Of Sentence (EOS).
 % Adam~\cite{kingma2015adam} with $\eta = 10^{-3}$ 
-Only the $\mathbf{P}$ is updated; the underlying network weights remain frozen. Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta}.
+Only the $\mathbf{P}$ is updated; the underlying network weights remain frozen. Validation uses the same $\cL_{\mathrm{CE}}$, but the early-stopping signal is BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta}.% >>> REVIEW [early-stopping conflict]: true for the 0.6B/4B and cross-architecture sweeps; the primary 8B main sweep instead selects on val/token_f1 (patience 0, restore-best). See \S\ref{sec:exp_setup}. <<<
+\review{stopping signal differs for the 8B main sweep --- \S\ref{sec:exp_setup}}
 %  with patience~3 and minimum improvement $10^{-3}$.
 For the two multi-reference benchmarks (SQuAD, TriviaQA), the token-level metrics (EM, F1, BLEU-1~\cite{papineni2002bleu,chen2014systematic}, ROUGE-L~\cite{lin2004rouge}) are taken as the maximum over all gold references. BERTScore is instead computed against the primary reference only, to avoid an order-of-magnitude increase in the number of RoBERTa~\cite{liu2019roberta} forward passes.
 
@@ -219,7 +227,7 @@ In verbose mode, each validation step records the full attention tensor across a
 We train soft prompts primarily on the Qwen3 family~\cite{qwen3} at three scales (0.6B/4B/8B), used by the cross-dataset (\cref{sec:exp_main}) and attention (\cref{sec:exp_attention}) sweeps, with the init and length ablations fixed at 4B. A cross-architecture sweep adds five further instruction-tuned families (Phi-3.5-mini~\cite{abdin2024phi3}, Mistral-7B~\cite{jiang2023mistral}, Llama-3.2-3B~\cite{grattafiori2024llama3}, Llama-3.1-8B~\cite{grattafiori2024llama3}, and Gemma-2-9B~\cite{gemmateam2024gemma2}) plus Qwen3-4B as a bridge. All weights stay frozen; only $\mathbf{P}\in\R^{L\times d}$ is updated.
 
 \paragraph{\textbf{Benchmarks.}}
-Six datasets span six task families (\cref{tab:benchmarks}); the main sweep trains on six and evaluates every prompt on all ten, so RACE, BioASQ, DuoRC, and DROP are held-out transfer targets. We report \emph{baseline-rescaled BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks (supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale the raw score $r$ against a random-pair baseline $b$:
+The primary (Qwen3-8B) main sweep trains on seven sources---six single-task benchmarks spanning six task families plus a pooled \texttt{mixed} source---and evaluates every prompt on eight datasets (\cref{tab:benchmarks}), so GSM8K and XSUM are held-out, evaluation-only transfer targets. The 0.6B/4B scaling companions (\cref{sec:exp_main}) use an older six-source design evaluated on ten datasets. We report \emph{baseline-rescaled BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks (supplementary material). BERTScore credits paraphrases that surface-overlap metrics penalize; we rescale the raw score $r$ against a random-pair baseline $b$:
 \begin{equation}
   r' = \frac{r - b}{1 - b},
   \label{eq:rescale}
@@ -238,23 +246,27 @@ Multi-reference datasets use all gold references for the lexical metrics; ROUGE-
     \midrule
     Classification    & SST-2~\cite{socher2013recursive} \\
     NLI               & MNLI~\cite{williams2018broad} \\
-    Extractive QA     & SQuAD~\cite{rajpurkar2016squad}, RACE$^\dagger$~\cite{lai2017race}, BioASQ$^\dagger$~\cite{tsatsaronis2015bioasq}, DuoRC$^\dagger$~\cite{saha2018duorc}, DROP$^\dagger$~\cite{dua2019drop} \\
+    Extractive QA     & SQuAD~\cite{rajpurkar2016squad}, BioASQ~\cite{tsatsaronis2015bioasq}, DROP~\cite{dua2019drop} \\
     Open-domain QA    & TriviaQA~\cite{joshi2017triviaqa} \\
-    Numeric reasoning & GSM8K~\cite{cobbe2021training} \\
-    Summarization     & XSUM~\cite{narayan2018xsum} \\
+    Numeric reasoning & GSM8K$^\dagger$~\cite{cobbe2021training} \\
+    Summarization     & XSUM$^\dagger$~\cite{narayan2018xsum} \\
     \bottomrule
   \end{tabular}}
-  \caption{The ten benchmarks, grouped by task family. Six serve as both training
-  and evaluation; the four marked $\dagger$ are held-out, evaluation-only transfer
-  targets.}
+  \caption{The eight benchmarks of the primary Qwen3-8B sweep, by task family. The
+  six single-task sets are training and evaluation sources (plus a pooled
+  \texttt{mixed} source drawn from them); the two marked $\dagger$ are held-out,
+  eval-only targets. The 0.6B/4B companions instead train on SST-2, MNLI, SQuAD,
+  TriviaQA, GSM8K, XSUM and evaluate on ten datasets.}
   \label{tab:benchmarks}
 \end{table}
 
 \paragraph{\textbf{Training configuration.}}
-Unless noted, every run uses: soft-prompt length $L{=}16$, learning rate $\eta{=}10^{-3}$, \texttt{mean\_embeds\_answer} initialization, auxiliary-loss weight $\lambda{=}0$, at most $150$ iterations of $50$ accumulated training batches, validation every $25$ iterations on $100$ samples, and BERTScore-F1 early stopping (patience~$3$, min.\ improvement $10^{-3}$). Each (model, dataset) cell uses two seeds $\{0,1\}$; we report the seed mean and standard deviation. The attention sweep extends to $250$ iterations and patience~$4$. All runs fit a single NVIDIA A40 (48\,GB; peak $42.8$\,GB at 8B training, the memory-critical configuration, with gradient checkpointing). Batch grouping, seeding, and determinism details are given in the supplementary material.%; the five sweeps total $108$ runs ($\approx\!206$ GPU-hours).
+Unless noted, every run uses: soft-prompt length $L{=}16$, learning rate $\eta{=}10^{-3}$, \texttt{mean\_embeds\_answer} initialization, auxiliary-loss weight $\lambda{=}0$, at most $150$ iterations of $50$ accumulated training batches, and validation every $25$ iterations on $100$ samples. The primary Qwen3-8B main sweep (three seeds $\{0,1,2\}$) restores the best-\texttt{val/token\_f1} checkpoint after all $150$ iterations (patience~$0$) and reports final cross-dataset scores on $1000$ samples per dataset (offset~$100$); the 0.6B/4B and secondary sweeps (two seeds $\{0,1\}$) early-stop on BERTScore-F1 (patience~$3$, min.\ improvement~$10^{-3}$).% >>> REVIEW [early-stopping conflict]: central discrepancy. Paper headlines "BERTScore-F1 early stopping" but the primary 8B sweep restores-best on token-F1. Decide: (a) keep BERTScore-F1 stopping scoped to the 0.6B/4B/cross-arch sweeps, or (b) revise the contribution/abstract/intro. Do NOT silently drop. <<<
+\review{8B main sweep = token-F1 restore-best (patience 0), not BERTScore-F1 stopping; reconcile with abstract/intro}
+We report the seed mean and standard deviation; the attention sweep extends to $250$ iterations (patience~$4$). All runs fit a single NVIDIA A40 (48\,GB; peak $42.8$\,GB at 8B training, with gradient checkpointing). Batch grouping, seeding, and determinism details are in the supplementary material.
 
 \paragraph{\textbf{Sweep overview.}}
-The five sweeps all use the configuration above and vary one axis each (\cref{tab:sweep_overview}), for $108$ runs in total; all runs are tracked with Weights \& Biases~\cite{biewald2020wandb}. Full per-cell and per-seed tables, lexical-metric cross-checks, and supporting figures are in the supplementary material; the body reports the headline values needed to follow each result.
+The six sweeps all use the configuration above and vary one axis each (\cref{tab:sweep_overview}), for $123$ runs in total; all runs are tracked with Weights \& Biases~\cite{biewald2020wandb}. Full per-cell and per-seed tables, lexical-metric cross-checks, and supporting figures are in the supplementary material; the body reports the headline values needed to follow each result.
 
 \begin{table*}[tbp]
   \centering
@@ -264,14 +276,15 @@ The five sweeps all use the configuration above and vary one axis each (\cref{ta
     \toprule
     Sweep & Varied axis & Model(s) & Dataset(s) & Runs \\
     \midrule
-    Cross-dataset      & train set $\times$ scale & Qwen3-0.6/4/8B & 6 train, eval 10 & $36$ \\
+    Cross-dataset      & train set $\times$ scale & Qwen3-0.6/4/8B & 6--7 train, eval 8--10 & $45$ \\
     Init ablation      & init mode ($\times4$)    & Qwen3-4B       & SQuAD, GSM8K     & $16$ \\
     SP length          & $L\in\{1,8,16,32,64\}$   & Qwen3-4B       & SST-2, SQuAD     & $20$ \\
-    Cross-architecture & model family ($\times6$) & six families   & SST-2, MNLI      & $24$ \\
+    Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & $24$ \\
+    Cross-arch (mixed)  & architecture ($\times2$) & Mistral-7B, Phi-3.5 & \texttt{mixed}  & $6$ \\
     Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $12$ \\
     \bottomrule
   \end{tabular}}
-  \caption{The five sweeps. Each fixes the \cref{sec:exp_setup} configuration and varies a single axis (only that axis is shown; batch size and all other training parameters are held at the shared \cref{sec:exp_setup} values); every cell uses two seeds $\{0,1\}$. Datasets differ by sweep by design: each secondary sweep uses a small pair spanning the regime it probes---broad-QA vs.\ numeric for the init ablation (SQuAD, GSM8K), headroom vs.\ near-saturated for the length and attention sweeps (SQuAD, SST-2), and the two classification tasks for cross-architecture (SST-2, MNLI)---while full ten-dataset evaluation is reserved for the main cross-dataset sweep.}
+  \caption{The six sweeps; each fixes the \cref{sec:exp_setup} configuration and varies one axis. All cells use two seeds $\{0,1\}$ except the Qwen3-8B cross-dataset arm and the cross-arch (mixed) sweep, which use three $\{0,1,2\}$. The cross-dataset sweep is heterogeneous: the 8B arm trains on seven sources and evaluates on eight ($21$ runs); the 0.6B/4B arms on six and ten ($24$ runs). The two cross-architecture sweeps are distinct: (class.)\ replicates in-domain classification across six families; (mixed) trains one \texttt{mixed} prompt on two further architectures for generative transfer (\cref{sec:exp_cross_arch}). Each secondary sweep uses a pair spanning its regime---broad-QA vs.\ numeric (init: SQuAD, GSM8K), headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).}
   \label{tab:sweep_overview}
 \end{table*}
 
@@ -279,50 +292,57 @@ The five sweeps all use the configuration above and vary one axis each (\cref{ta
 \subsection{Main Results: Cross-Dataset Transfer}
 \label{sec:exp_main}
 
-The main sweep is a $3{\times}6{\times}2 = 36$-run grid (three Qwen3 sizes, six training datasets, two seeds $\{0,1\}$) under the \cref{sec:exp_setup} configuration, every value the seed mean. Each trained prompt is scored on all $10$ benchmarks (the six training sets plus held-out RACE, BioASQ, DuoRC, DROP), yielding a $6{\times}10$ transfer matrix per model; $\Delta$ denotes the trained-minus-baseline rescaled BERTScore-F1 within the same run.
+The main sweep is heterogeneous by scale. The primary Qwen3-8B arm ($7{\times}3{=}21$ runs) trains on seven sources---SST-2, MNLI, SQuAD, TriviaQA, BioASQ, DROP, and a pooled \texttt{mixed} source---over three seeds $\{0,1,2\}$, scoring each prompt on eight datasets (those six single tasks plus held-out GSM8K/XSUM) for a $7{\times}8$ matrix; the 0.6B/4B arms retain the older $6{\times}2$ design (ten eval datasets, two seeds). Every value is the seed mean; $\Delta$ is the trained-minus-baseline rescaled BERTScore-F1 within a run.
 
 \paragraph{\textbf{Same-dataset performance.}}
-Soft-prompt training improves in-domain BERTScore-F1 on $17$ of $18$ cells, but the nature of the gain is metric-dependent: EM and BERTScore agree on extractive QA (SQuAD $+0.93$ EM at 4B) but diverge on generative tasks (GSM8K $+0.97$ BERTScore\,/\,$+0.27$ EM at 4B), consistent with format rather than accuracy transfer. The same-dataset $\Delta$ averages $+0.37$/$+0.41$/$+0.30$ at 0.6B/4B/8B (sign test over $18$ cells, $p<10^{-3}$; full per-cell values in the supplementary material). What governs the size of the gain is how far the frozen baseline starts from the BERTScore floor, not task difficulty: the largest improvements come on the generative tasks whose untrained baseline sits at or below floor (GSM8K, SQuAD), the smallest on tasks already near ceiling (SST-2), and the lone non-positive cell is 8B on MNLI ($-0.03$), a near-ceiling case where the prompt reverts to its initialization. Across the $18$ cells the gain correlates $-0.72$ with the frozen baseline---$-0.64$ without saturated SST-2, so not merely a ceiling effect, though the clustered points make it imprecise (\cref{fig:headroom}). These gains are in BERTScore-F1; under EM the generative ones shrink sharply (GSM8K EM $+0.01$/$+0.27$ vs.\ BERT $+0.94$/$+0.97$ at 0.6B/4B), so optimization is style/format transfer, not exact-answer gain.
+Soft-prompt training improves in-domain BERTScore-F1 in the seed mean on $18$ of the $19$ same-dataset diagonals; the sole exception is the near-ceiling 8B MNLI cell, whose sign flips across seeds (\review{8B MNLI $+0.02$ but seed-unstable $-0.00/+0.04/+0.04$: no reliable effect}). The nature of the gain is metric-dependent: EM and BERTScore agree on extractive QA (SQuAD $+0.93$ EM at 4B; $+0.77$ EM\,/\,$+0.58$ BERT at 8B) but diverge on generative tasks (GSM8K $+0.97$ BERTScore\,/\,$+0.27$ EM at 4B), consistent with format rather than accuracy transfer. The same-dataset $\Delta$ averages $+0.37$/$+0.41$/$+0.27$ at 0.6B/4B/8B (each over that arm's training sources; sign test over the $19$ diagonals, $p<10^{-3}$; full per-cell values in the supplementary material). What governs the size of the gain is how far the frozen baseline starts from the BERTScore floor, not task difficulty: the largest improvements come on the low-baseline tasks (GSM8K and SQuAD at 0.6B/4B; SQuAD, BioASQ, and DROP at 8B), the smallest on tasks already near ceiling (SST-2, and MNLI at 8B). Across the $19$ diagonals the gain correlates $-0.70$ with the frozen baseline---$-0.62$ without saturated SST-2, so not merely a ceiling effect, though the clustered points make it imprecise (\cref{fig:headroom}). Under EM the generative gains shrink sharply (GSM8K EM $+0.01$/$+0.27$ vs.\ BERT $+0.94$/$+0.97$ at 0.6B/4B), so this is style/format transfer, not exact-answer gain.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\columnwidth]{figures/headroom}
   \caption{Same-dataset gain tracks baseline headroom, not task family. The lower
            the frozen baseline sits, the more the prompt adds; near-ceiling tasks
-           (SST-2, and MNLI at 8B) barely move or dip slightly. Points are the six
-           training datasets for each of the three model sizes; the dashed line
-           is the least-squares fit over all $18$ usable points.}
+           (SST-2, and MNLI at 8B) barely move. Points are the training sources of
+           each model size (six at 0.6B/4B: SST-2, MNLI, SQuAD, TriviaQA, GSM8K,
+           XSUM; seven at 8B: SST-2, MNLI, SQuAD, TriviaQA, BioASQ, DROP, mixed);
+           the dashed line is the least-squares fit over all $19$ usable points
+           ($r{=}{-}0.70$).}
   \label{fig:headroom}
 \end{figure}
 
 \paragraph{\textbf{Cross-dataset transfer.}}
-Beyond their own task, the prompts transfer broadly: at every scale most off-diagonal cells are positive ($67$--$80\%$) and the mean off-diagonal $\Delta$ is $+0.11$ at 0.6B/4B, rising to $+0.15$ at 8B (\cref{fig:transfer_matrix} gives the full $6{\times}10$ matrix for 4B; the 0.6B and 8B matrices are in the supplementary material). Four structural patterns organize this transfer:
+Beyond their own task, the QA, reasoning, and pooled prompts transfer positively: at 8B $28$ of the $50$ off-diagonal cells are positive and the mean off-diagonal $\Delta$ is $+0.06$ ($+0.08$ excluding the seed-unstable MNLI row; \cref{fig:transfer_matrix} gives the $7{\times}8$ matrix; the 0.6B and 4B matrices are in the supplementary material). This 8B mean sits below the $+0.11$ at 4B, but the two are not directly comparable---the 8B eval set differs (BioASQ/DROP added, GSM8K/XSUM eval-only, older extra targets removed) and its GSM8K column is uniformly resistant.% >>> REVIEW [scaling claim weakened]: the old "transfer strengthens with scale (+0.11/+0.11/+0.15)" is NOT supported under the new 8B design; the +0.06 is confounded by the changed eval set. We make no scale-monotonicity claim. Confirm this framing. <<<
+\review{no ``transfer strengthens with scale'' claim: 8B off-diag $+0.06$ vs 4B $+0.11$, but eval sets differ}
+Four structural patterns organize the 8B transfer:
 \begin{itemize}
-\item \textbf{\emph{QA prompts transfer, the rest specialize.}} Ranked by their mean transfer to other tasks (rightmost column of \cref{fig:transfer_matrix}), the QA prompts lead at every scale---TriviaQA highest at 4B ($+0.29$)---whereas the classification, numeric, and summarization prompts mostly help only their own task. This specialization sharpens with scale: at 0.6B the SST-2 prompt still transfers mildly positively, but classification transfer collapses in the larger models.
-\item \textbf{\emph{Transfer follows answer format.}} The extractive-QA targets (SQuAD, RACE, BioASQ, DuoRC, DROP) form a mutually positive block, fed hardest by the TriviaQA and SQuAD prompts, while the two classification tasks form a separate cluster that exchanges large negative cells. GSM8K is asymmetric---almost any prompt improves it, yet a GSM8K prompt improves little else---and XSUM barely participates at 0.6B/4B and turns mildly negative at 8B (off-diagonal mean $-0.05$).
-\item \textbf{\emph{Some targets are easy, others immovable.}} By column mean at 4B, SQuAD ($+0.32$), GSM8K ($+0.29$), DROP ($+0.27$), MNLI ($+0.21$), and DuoRC ($+0.17$) improve under almost any source prompt, while the near-ceiling SST-2, RACE, and XSUM barely move.
-\item \textbf{\emph{Where it backfires.}} The strongest negative cells sit between the two classification tasks; the SST-2 prompt is the most corrosive source (mean transfer $-0.06$). The snap analysis (\cref{sec:exp_snap}; snap strings in the supplementary material) shows why: a classification prompt learns no instruction but collapses into a label-word enforcer (SST-2 to \texttt{positive}/\texttt{negative}, MNLI to its class names) that, on a generative target, snaps the output to those labels and corrupts the answer space, whereas QA prompts encode a portable format. The effect concentrates in the classification rows and is rarer at 0.6B than at 4B.
+\item \textbf{\emph{QA and pooled prompts transfer, classification specializes.}} Ranked by mean transfer to other tasks (rightmost column of \cref{fig:transfer_matrix}), the pooled \texttt{mixed} prompt leads ($+0.18$), followed by DROP ($+0.12$) and SQuAD ($+0.08$), while the classification prompts do not generalize (SST-2 $+0.01$, MNLI $-0.06$). \review{TriviaQA as a source is seed-unstable at 8B (mean $+0.05$, but its targets sign-flip across seeds); do not over-read its rank.}
+\item \textbf{\emph{Transfer follows answer format.}} The extractive-QA targets (SQuAD, BioASQ, DROP) form a mutually positive block, fed hardest by the SQuAD, DROP, and \texttt{mixed} prompts, while the two classification tasks exchange negative cells. GSM8K reverses its 4B behaviour---at 8B almost every source \emph{hurts} it---and XSUM barely participates.
+\item \textbf{\emph{Some targets are easy, others immovable.}} By cross-source column mean at 8B, SQuAD ($+0.31$), BioASQ ($+0.21$), and DROP ($+0.09$) improve under almost any source prompt, while MNLI ($-0.08$), GSM8K ($-0.06$), and near-ceiling SST-2 ($-0.02$) do not.
+\item \textbf{\emph{Where it backfires.}} The strongest negative cells sit in the classification rows and the MNLI column; MNLI is the most corrosive source (mean $-0.06$; MNLI$\rightarrow$DROP $-0.21$). The snap analysis (\cref{sec:exp_snap}) shows why: a classification prompt collapses into a label-word enforcer (SST-2 to \texttt{positive}/\texttt{negative}, MNLI to its class names) that snaps a generative target's output to those labels, whereas QA prompts encode a portable format. The pooled \texttt{mixed} prompt is the exception---the only source with net-positive transfer to every task family (even $+0.03$ on MNLI).
 \end{itemize}
 
 
-% CROSS-DATASET TRANSFER MATRIX (Qwen3-4B, full 6x10) 
-% Cells: Î” BERTScore-F1 = trained/<eval>/bert_score_f1 âˆ’ baseline/<eval>/bert_score_f1,
-%        mean over seeds {0,1}. Rows: 6 training datasets; cols: 10 eval datasets.
-% Diagonal cells (train==eval, first six columns) outlined in black.
+% CROSS-DATASET TRANSFER MATRIX (Qwen3-8B, 7x8)
+% Cells: Delta BERTScore-F1 = trained/<eval>/bert_score_f1 - baseline_no_sp/<eval>/bert_score_f1,
+%        mean over seeds {0,1,2}. Rows: 7 Qwen3-8B sources + 2 cross-arch mixed rows.
+%        cols: 9 eval datasets (incl. mixed). Diagonals outlined; mixed col holds 3 diagonals.
+% >>> REVIEW [body/appendix figure swap]: the body figure now shows Qwen3-8B
+% (transfer_matrix_8b); the 4B matrix moved to the supplementary material. Confirm
+% this layout swap (default per the promotion of 8B to the primary sweep). <<<
 
 \begin{figure*}[tbp]
   \centering
-  \includegraphics[width=0.9\textwidth]{figures/transfer_matrix}
-  \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds $\{0,1\}$, baseline-rescaled BERTScore-F1, as defined in the experimental setup). Rows are the six training datasets, columns the ten evaluation datasets; each cell reports $\Delta$ between the trained soft prompt and the same-run untrained baseline. The rightmost column is each row's mean over its nine \emph{off-diagonal} cells (transfer to other datasets); by this measure the QA prompts lead, TriviaQA highest at $+0.29$. Diagonal cells (train${=}$eval) are outlined. The standout is the GSM8K diagonal ($+0.97$): the frozen model's zero-shot output is format-mismatched against the gold chain-of-thought, so its baseline scores at or below the rescaled floor ($\le 0$; \cref{eq:rescale}, \cref{fig:headroom}). The large $\Delta$ is thus maximal headroom, not task difficulty, and is style/format, not accuracy---only $+0.27$ under exact match
-           (\cref{sec:exp_snap}).}
+  \includegraphics[width=0.82\textwidth]{figures/transfer_matrix_8b}
+  \caption{Cross-dataset transfer matrix. Top block: Qwen3-8B, its seven training sources (incl.\ pooled \texttt{mixed}). Bottom block: two other architectures (Mistral-7B, Phi-3.5-mini) trained \emph{only} on \texttt{mixed}, one transfer row each (\cref{sec:exp_cross_arch}). Cells are $\Delta$ BERTScore-F1 vs.\ each model's \emph{own} no-SP baseline (mean over seeds $\{0,1,2\}$), so cells are comparable as \emph{gains}, not absolute scores. Diagonals (train${=}$eval) are outlined; the \texttt{mixed} column (right of the rule) holds the three \texttt{mixed}-prompt diagonals---a direct cross-architecture comparison (Qwen $+0.27$, Mistral $+0.40$, Phi $+0.43$). Rightmost column: each row's off-diagonal mean over the eight non-\texttt{mixed} columns. Among Qwen sources the pooled \texttt{mixed} prompt leads ($+0.18$) and classification prompts do not generalize; the two other architectures transfer their \texttt{mixed} prompt more strongly ($+0.40$/$+0.35$). Gains are format, not accuracy (\cref{sec:exp_snap}); the near-ceiling MNLI diagonal and the Phi XSUM cell are seed-unstable.}
   \label{fig:transfer_matrix}
 \end{figure*}
 
 \paragraph{\textbf{Robustness across metrics.}}
-The transfer story is not a semantic-metric artifact: re-scoring the 4B off-diagonal row-means under token-F1 and exact-match preserves every source's sign and ranking (QA prompts lead, classification prompts net-negative under every metric; supplementary material). What shifts is the \emph{same-dataset} magnitude on generative tasks: GSM8K's BERTScore gain (4B ${+}0.97$) shrinks to $\Delta_{\text{EM}}{=}{+}0.27$ (0.6B BERT ${+}0.94$ vs.\ EM ${+}0.01$). As GSM8K targets are full chain-of-thought solutions, this is a feature: the prompt mimics solution \emph{form} off-manifold, adding no reasoning to the frozen model. SQuAD is the opposite (EM $+0.93$ \emph{exceeds} BERT $+0.68$ at 4B), so extractive-QA gains are most metric-robust while the GSM8K headline is semantic-similarity, not arithmetic-accuracy.
+At 4B the transfer ranking is metric-invariant (token-F1 and exact-match preserve every source's sign and ranking); at 8B it is \emph{BERTScore-driven}---only the pooled \texttt{mixed} (and weakly DROP) prompt stays positive under the lexical metrics (\texttt{mixed} $+0.18$/$+0.03$/$+0.08$ BERT/tok/EM), while single-task QA sources are BERTScore-positive but lexically flat-to-negative (supplementary material). This reinforces the format-not-function thesis: single-task cross-transfer is off-manifold formatting that does not survive lexical scoring.% >>> REVIEW [metric-robustness reframed]: the 4B "transfer is metric-invariant" claim does NOT hold at 8B (BERTScore-only for single-task sources; tab:transfer_metric rebuilt for 8B). Confirm keeping 4B invariance as scale-specific and adopting the 8B metric-dependent framing. <<<
+\review{8B cross-transfer is BERTScore-driven, not metric-invariant (unlike 4B)}
 
 \paragraph{\textbf{Scaling with model size.}}
-The same-dataset gain is scale-invariant wherever headroom exists (SQuAD $+0.59$/$+0.66$/$+0.60$, GSM8K $+0.93$/$+0.97$/$+0.88$, TriviaQA $+0.21$/$+0.27$/$+0.22$ across 0.6B/4B/8B); only the classification gain shrinks as its baseline saturates (SST-2 $0.13\!\to\!0.02\!\to\!0.01$), which drags the mean $\Delta$ down at 8B as a baseline artifact, not a loss of efficacy. Cross-dataset transfer instead \emph{strengthens} with scale (off-diagonal mean $+0.11\!\to\!+0.11\!\to\!+0.15$), driven by the QA and numeric prompts (SQuAD $0.13\!\to\!0.23\!\to\!0.27$); the 8B mean is over five usable rows (MNLI omitted, as discussed above).
+Restricting comparison to the sources shared by all scales (SST-2, MNLI, SQuAD, TriviaQA), the same-dataset gain is scale-invariant wherever headroom exists (SQuAD $+0.59$/$+0.66$/$+0.58$ across 0.6B/4B/8B); the classification gain shrinks as its baseline saturates (SST-2 $0.13\!\to\!0.02\!\to\!0.01$), and TriviaQA is smaller and seed-unstable at 8B ($+0.21$/$+0.27$/$+0.10$; \review{8B TriviaQA lexically unstable: BERT $+0.10$ but token-F1 $\approx 0$}). At 8B the newly-trained high-headroom sources gain the most (BioASQ $+0.44$, DROP $+0.45$, SQuAD $+0.58$). Cross-dataset transfer does \emph{not} strengthen with scale (8B off-diagonal $+0.06$ vs.\ 4B $+0.11$, but eval sets differ; see above).
 
 \paragraph{\textbf{Semantic auxiliary loss.}}
 A semantic auxiliary loss (Sentence-Transformer~\cite{reimers2019sentence} similarity) gave no BERTScore-F1 gain at $40$--$50\%$ added cost, so we disable it ($\lambda{=}0$) throughout.
@@ -398,31 +418,38 @@ These findings are consistent with \citet{xiao2024streaming}'s sink behavior in 
 \subsection{Continuous-to-Discrete Gap}
 \label{sec:exp_snap}
 
-At convergence we re-evaluate each trained prompt after \emph{snapping} it (replacing every soft embedding with its nearest real vocabulary token, \cref{eq:snap}) and report the same-dataset gap $\Delta_\text{snap}$, the drop in BERTScore-F1 from the continuous prompt to its snapped version. Once snapped, the prompt falls almost exactly back to the untrained baseline: across the $18$ usable cells the snapped score differs from the same-run baseline by a mean of just $+0.006$ and lands within $0.05$ of it in $16$ of $18$ (the exceptions are TriviaQA at 8B, $+0.12$, and 4B, $-0.05$). Snapping to discrete tokens thus recovers almost none of the gain.
+At convergence we re-evaluate each trained prompt after \emph{snapping} it (replacing every soft embedding with its nearest real vocabulary token, \cref{eq:snap}) and report the same-dataset gap $\Delta_\text{snap}$, the drop in BERTScore-F1 from the continuous prompt to its snapped version. Once snapped, the prompt falls almost exactly back to the untrained baseline: across the $19$ same-dataset diagonals the snapped score differs from the same-run baseline by a mean of just $-0.008$ and lands within $0.05$ of it in $16$ of $19$ (the exceptions are TriviaQA at 4B, $-0.05$, and the two new 8B extractive-QA sources BioASQ, $-0.05$, and DROP, $-0.06$). Snapping to discrete tokens thus recovers almost none of the gain.
 
 
 \begin{table*}[tbp]
   \centering
-  {\small
-\begin{tabular}{lcccccc}
+  {\scriptsize
+  \setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccccccc}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM \\
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM & BioASQ & DROP & mixed \\
     \midrule
     Qwen3-0.6B
       & $+0.14\,(0.03)$ & $+0.23\,(0.02)$ & $+0.60\,(0.02)$
-      & $+0.21\,(0.02)$ & $+0.91\,(0.01)$ & $+0.11\,(0.00)$ \\
+      & $+0.21\,(0.02)$ & $+0.91\,(0.01)$ & $+0.11\,(0.00)$
+      & --- & --- & --- \\
     Qwen3-4B
       & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.65\,(0.01)$
-      & $+0.32\,(0.01)$ & $+0.96\,(0.02)$ & $+0.16\,(0.00)$ \\
+      & $+0.32\,(0.01)$ & $+0.96\,(0.02)$ & $+0.16\,(0.00)$
+      & --- & --- & --- \\
     Qwen3-8B
-      & $+0.01\,(0.00)$ & $-0.03\,(0.00)$ & $+0.58\,(0.02)$
-      & $+0.09\,(0.03)$ & $+0.88\,(0.01)$ & $+0.14\,(0.04)$ \\
+      & $+0.00\,(0.00)$ & $+0.02\,(0.01)$ & $+0.59\,(0.01)$
+      & $+0.10\,(0.03)$ & --- & ---
+      & $+0.50\,(0.02)$ & $+0.51\,(0.04)$ & $+0.28\,(0.00)$ \\
     \bottomrule
   \end{tabular}}
   \caption{Same-dataset snap gap $\Delta_\text{snap}$
   (trained minus same-run snapped BERTScore-F1) at convergence,
-  mean (std) over seeds $\{0,1\}$. Larger values mean more of the trained gain
-  lives off the token manifold.}
+  mean (std) over seeds ($\{0,1\}$ for 0.6B/4B, $\{0,1,2\}$ for 8B). Larger values
+  mean more of the trained gain lives off the token manifold. Dashes mark sources
+  not trained at that scale (GSM8K/XSUM are eval-only at 8B; BioASQ/DROP/\texttt{mixed}
+  are 8B-only). The 8B MNLI entry is near-ceiling and seed-unstable
+  (\review{8B MNLI snap gap seed-unstable; no reliable effect}).}
   \label{tab:snap_gap}
 \end{table*}
 
@@ -432,7 +459,7 @@ At convergence we re-evaluate each trained prompt after \emph{snapping} it (repl
 The recovered token strings are not human-readable but are not random: they are mostly fragments of the training task's \emph{answer space} (what \texttt{mean\_embeds\_answer} seeds), consistent across all six sets (verbatim snap strings and a geometric illustration are in the supplementary material). Each prompt snaps to tokens that mirror its task's answer format under nearest-token projection (\cref{eq:snap}): SST-2 to label words, MNLI to its three class names, GSM8K to bare digits, and SQuAD to proper nouns, months, and numbers. XSUM is the telling contrast: it snaps to generic function words, matching its small gain and small snap gap. The soft prompt encodes the answer \emph{format} as invalid language---GSM8K's bare digits cannot hold its off-manifold formatting, so snapping collapses the gain---hence the large $\Delta_\text{snap}$ on the high-headroom tasks.
 
 \paragraph{\textbf{Discussion.}}
-The snap gap tracks the same-dataset gain (0.6B/4B/8B): GSM8K ($0.91$/$0.96$/$0.88$) and SQuAD ($0.60$/$0.65$/$0.58$) lose the most, saturated SST-2 ($0.14$/$0.02$/$0.01$) the least---the same-dataset signature of the off-manifold behaviour (\cref{sec:exp_attention}): on high-headroom tasks the prompt moves into word-free regions (SQuAD nearest-token similarity $0.60$--$0.68$) and snapping forces it back onto real tokens, throwing the advantage away, whereas SST-2's prompt never leaves the manifold and snaps back losslessly. The gain thus lives off the token manifold; cosine-nearest single-token snapping recovers almost none of it---two further rules on SQuAD (Qwen3-0.6B), second-nearest token and gradient-directed top-$k$, recover no more ($0.24$ vs.\ baseline $0.24$, trained $0.81$), so the collapse is location-, not projection-rule, dependent.
+The snap gap tracks the same-dataset gain: the high-headroom sources lose the most---GSM8K ($0.91$/$0.96$ at 0.6B/4B) and SQuAD ($0.60$/$0.65$/$0.59$), plus BioASQ ($0.50$) and DROP ($0.51$) at 8B---while saturated SST-2 ($0.14$/$0.02$/$0.00$) loses the least. This is the same-dataset signature of the off-manifold behaviour (\cref{sec:exp_attention}): on high-headroom tasks the prompt moves into word-free regions (SQuAD nearest-token similarity $0.60$--$0.68$) and snapping forces it back onto real tokens, throwing the advantage away, whereas SST-2's prompt never leaves the manifold and snaps back losslessly. The gain thus lives off the token manifold; cosine-nearest single-token snapping recovers almost none of it---two further rules on SQuAD (Qwen3-0.6B), second-nearest token and gradient-directed top-$k$, recover no more ($0.24$ vs.\ baseline $0.24$, trained $0.81$), so the collapse is location-, not projection-rule, dependent.
 
 
 \subsection{Cross-Architecture Generalizability}
@@ -462,7 +489,7 @@ The snap gap tracks the same-dataset gain (0.6B/4B/8B): GSM8K ($0.91$/$0.96$/$0.
   \label{tab:cross_arch}
 \end{table}
 
-This replication is intentionally bounded to the two classification tasks (SST-2, MNLI) to establish a structural baseline across families; cross-architecture \emph{generative} evaluation---and any claim that the snap gap holds universally---is left to future work. Within that scope, the cross-architecture sweep ($6{\times}2{\times}2 = 24$ runs) tests whether the in-domain gain, snap gap, and classification-transfer pattern recur across families or are quirks of Qwen3, repeating the procedure on the six models above (\cref{tab:cross_arch}). Qwen3-4B bridges to \cref{sec:exp_main}, reproducing the main sweep (SST-2 $\Delta$BERT $+0.019$; MNLI $+0.374$ vs.\ $+0.394$, within its seed variance).
+We probe cross-architecture generalizability two ways: an in-domain \emph{classification} replication across six families (\cref{tab:cross_arch}), and a \emph{generative-transfer} sensitivity check on two of them (\cref{fig:transfer_matrix}, bottom rows). The classification sweep ($6{\times}2{\times}2 = 24$ runs) tests whether the in-domain gain, snap gap, and classification-transfer pattern recur across families or are quirks of Qwen3, repeating the procedure on the six models above. Qwen3-4B bridges to \cref{sec:exp_main}, reproducing the main sweep (SST-2 $\Delta$BERT $+0.019$; MNLI $+0.374$ vs.\ $+0.394$, within its seed variance). Any claim that the snap gap holds universally is still left to future work.
 
 \paragraph{\textbf{In-domain performance.}}
 Soft-prompt training gives a positive in-domain $\Delta$ on $11$ of $12$ (architecture, dataset) cells in both EM and BERTScore-F1 (\cref{tab:cross_arch}), the exception a near-ceiling no-op (Phi-3.5-mini on MNLI, $0.85$ baseline). As on Qwen3 the gain scales with headroom: Llama-3.2-3B (lowest MNLI baseline, $0.17$) gains most ($\Delta$BERT $+0.62$), near-saturated SST-2 barely moves, and Qwen3-4B sits mid-pack---the method is not specific to it.
@@ -472,6 +499,10 @@ The snap gap also replicates: snapping each converged prompt drops BERTScore-F1 
 
 \paragraph{\textbf{Cross-task transfer.}}
 The classification-hurts-classification pattern replicates too: of $11$ usable cross-task transfers, $9$ are negative and MNLI$\rightarrow$SST-2 is negative on all five models ($-0.05$ to $-0.36$)---training one classification task tends to degrade the other across architectures.
+
+\paragraph{\textbf{Generative transfer across architectures.}}
+Holding the Qwen setup fixed (\texttt{mean\_embeds\_answer}, $L{=}16$) and swapping only the backbone, we train a single \texttt{mixed} prompt on Mistral-7B and Phi-3.5-mini (three seeds each, one transfer row apiece; \cref{fig:transfer_matrix}, bottom). Both transfer their \texttt{mixed} prompt to the QA/reasoning block far more strongly than Qwen3-8B does---off-diagonal mean $+0.40$ (Mistral) and $+0.35$ (Phi) vs.\ $+0.18$ for the Qwen \texttt{mixed} row---so some architectures are markedly more sensitive to soft-prompt fine-tuning than others. The two differ in profile: Mistral lifts GSM8K sharply ($+0.77$) where Phi is modest ($+0.24$), while Phi tops the extractive targets (SQuAD $+0.80$, DROP $+0.85$). Both stay near zero on the classification and summarization targets (SST-2 $+0.02$/$+0.01$, XSUM $+0.03$/$+0.01$; Phi MNLI $-0.03$), consistent with the format-not-function pattern. This is a \texttt{mixed}-only probe (one row per architecture, $n{=}3$ seeds), not a full per-source cross-architecture matrix; the Phi XSUM cell is seed-unstable (\review{Phi XSUM $+0.01$ sign-flips $-0.005/+0.008/+0.019$: no reliable effect}).% >>> REVIEW [``only on classification'' reconciliation]: this new generative cross-arch evidence weakens the abstract/conclusion clause that the cross-architecture sweep replicates ``but only on classification.'' Author: decide whether to qualify that claim (generative transfer now shown on 2 further families, mixed-only) or keep it scoped to the snap-gap/in-domain replication. <<<
+\review{reconcile with abstract/conclusion ``only on classification'' clause}
 
 % [fig:cross_arch_gains moved to supplementary material -- see sections/appendix.tex]
 
@@ -485,10 +516,16 @@ Several questions remain open: whether the position-$0$ sink is \emph{causal} (s
 \section{Conclusion}
 \label{sec:conclusion}
 
-We optimize soft system prompts on frozen models with a BERTScore-F1 early-stopping signal, analysed through cross-dataset evaluation, attention profiling, and snap validation. Our primary contribution is a \emph{format-vs-function} dichotomy: the prompt encodes a task's answer \emph{format}, not its function (QA prompts port broadly, the classification pair mutually harmful), and the gain is \emph{largely off-manifold}: snapping to nearest tokens reverts it to the no-SP baseline on $16$ of $18$ cells. Soft-prompting reliably buys format/style steering on $17$ of $18$ cells where headroom exists, but adds no exact-answer accuracy on generative tasks and no portability as a discrete artifact. This separates input- from weight-space adaptation: the gain lives where no token sits, so---unlike a weight-space update such as LoRA~\cite{hu2022lora}, whose adapter can be saved and reapplied to any copy of the base model---it cannot be reused as a discrete artifact. A cross-architecture sweep reproduces the in-domain gain, negative classification transfer, and near-total snap gap across six models from five families, but only on classification; soft-prompt optimization is thus most useful for format/style steering where headroom exists, and least useful when new reasoning, exact-answer accuracy, or portability is the goal.
+We optimize soft system prompts on frozen models with a validation-metric early-stopping signal,% >>> REVIEW [early-stopping conflict]: original read "a BERTScore-F1 early-stopping signal". The primary 8B main sweep restores-best on token-F1; reconcile per \S\ref{sec:exp_setup}. <<<
+\review{early-stopping signal: reconcile BERTScore-F1 vs token-F1 (8B) --- \S\ref{sec:exp_setup}}
+analysed through cross-dataset evaluation, attention profiling, and snap validation. Our primary contribution is a \emph{format-vs-function} dichotomy: the prompt encodes a task's answer \emph{format}, not its function (QA and pooled prompts port broadly, the classification pair mutually harmful), and the gain is \emph{largely off-manifold}: snapping to nearest tokens reverts it to the no-SP baseline on $16$ of $19$ same-dataset diagonals. Soft-prompting reliably buys format/style steering on $18$ of $19$ diagonals where headroom exists, but adds no exact-answer accuracy on generative tasks and no portability as a discrete artifact. This separates input- from weight-space adaptation: the gain lives where no token sits, so---unlike a weight-space update such as LoRA~\cite{hu2022lora}, whose adapter can be saved and reapplied to any copy of the base model---it cannot be reused as a discrete artifact. A cross-architecture sweep reproduces the in-domain gain, negative classification transfer, and near-total snap gap across six models from five families, but only on classification;% >>> REVIEW [``only on classification'' reconciliation]: a follow-up mixed-prompt probe (\S\ref{sec:exp_cross_arch}, \cref{fig:transfer_matrix}) now shows generative transfer on two further architectures (Mistral-7B, Phi-3.5). Decide whether to qualify this clause or keep it scoped to the in-domain/snap-gap replication. Do NOT silently rewrite. <<<
+\review{``only on classification'' now partly contradicted by the mixed generative-transfer probe --- \S\ref{sec:exp_cross_arch}}
+soft-prompt optimization is thus most useful for format/style steering where headroom exists, and least useful when new reasoning, exact-answer accuracy, or portability is the goal.
 
 \paragraph{Limitations.}
-All main sweeps use Qwen3; the cross-architecture sweep (\cref{sec:exp_cross_arch}) covers only classification, leaving other tasks, backbones, and encoder--decoder models untested. The five sweeps total $108$ runs ($\approx\!206$ GPU-hours) on a single A40, bounding the breadth we could cover. Input-only optimization cannot change content-token relations. BERTScore-F1 is both stopping signal and primary metric, so generative gains (especially GSM8K) may inflate, though rankings hold under EM and token-F1. Snapping is single-token (three rules tested; no phrase-level recovery), and text-only: cross-modal relevance is argued from the shared mechanism, not measured.
+All main sweeps use Qwen3; the cross-architecture in-domain replication (\cref{sec:exp_cross_arch}) covers only classification, and the generative cross-architecture probe is a \texttt{mixed}-only sensitivity check on two further families, leaving a full per-source cross-architecture matrix, other backbones, and encoder--decoder models untested. The six sweeps total $123$ runs on a single A40, bounding the breadth we could cover; the Qwen3-8B main sweep alone is ${\approx}83$ GPU-hours ($21$ runs) and the cross-arch (mixed) sweep ${\approx}54$ ($6$ runs).% >>> REVIEW [GPU-hours]: the previously-reported ~207 GPU-h bundled all three scales of the old 36-run main sweep; the 8B arm is now 21 runs (~83 GPU-h) and the new cross-arch (mixed) sweep adds ~54 GPU-h, both from logged runtimes. A single clean grand total is not recoverable without the 0.6B/4B main-sweep runtimes (logs not local). Reported per-component in the reproducibility statement. <<<
+\review{combined GPU-hour total not cleanly decomposable; 8B arm ${\approx}83$, cross-arch (mixed) ${\approx}54$ GPU-h}
+Input-only optimization cannot change content-token relations. The primary metric is BERTScore-F1 (also the stopping signal for the 0.6B/4B sweeps), so generative gains (especially GSM8K) may inflate, though rankings hold under EM and token-F1. Snapping is single-token (three rules tested; no phrase-level recovery), and text-only: cross-modal relevance is argued from the shared mechanism, not measured.
 % ===== end inlined sections/conclusion.tex =====
 
 \bibliography{references}

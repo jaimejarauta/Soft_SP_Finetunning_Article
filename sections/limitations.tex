@@ -3,20 +3,28 @@
 
 
 \textbf{Model family:} the main, init, attention, and length sweeps use only Qwen3
-(0.6B/4B/8B); the cross-architecture sweep (\cref{sec:exp_cross_arch}) extends the
-in-domain, snap-gap, and transfer findings to six models from five families but
-only on the two classification tasks, leaving extractive-QA and numeric behaviour
-on other backbones, and encoder--decoder models, untested.
+(0.6B/4B/8B); the cross-architecture classification sweep (\cref{sec:exp_cross_arch})
+extends the in-domain, snap-gap, and transfer findings to six models from five
+families on the two classification tasks, and a \texttt{mixed}-only probe adds
+generative-transfer evidence on two of them (Mistral-7B, Phi-3.5). A full per-source
+cross-architecture transfer matrix, other backbones, and encoder--decoder models
+remain untested.
 \textbf{Expressiveness ceiling:} the prompt can redirect attention onto itself but
 cannot change how the model relates content tokens to each
 other~\cite{petrov2024prompting}.
 \textbf{Benchmark scope:} task families beyond classification, NLI, QA, numeric
 reasoning, and summarization (code, dialogue, multi-step reasoning) are not
 evaluated.
-\textbf{Metric alignment:} BERTScore-F1 is both the early-stopping signal and the
-primary metric, so same-dataset gains on generative tasks (especially GSM8K) may
-inflate relative to lexical metrics, though transfer rankings hold under EM and
-token-F1 (\cref{tab:transfer_metric}).
+% NOTE: this file is not \input by main.tex or supplementary.tex (the compiled
+% limitations text lives inline in the conclusion). Kept in sync for reference.
+% >>> REVIEW [early-stopping conflict + 8B metric-dependence]: see \S\ref{sec:exp_setup}. <<<
+\textbf{Metric alignment:} BERTScore-F1 is the primary metric (and the
+early-stopping signal for the 0.6B/4B and cross-architecture sweeps; the 8B main
+sweep restores-best on token-F1), so same-dataset gains on generative tasks
+(especially GSM8K) may inflate relative to lexical metrics. Same-dataset rankings
+hold under EM and token-F1, and 4B cross-dataset transfer is metric-invariant; at
+8B, cross-dataset transfer is BERTScore-driven (only the pooled \texttt{mixed}
+prompt transfers positively under lexical metrics; \cref{tab:transfer_metric}).
 \textbf{Snap projection:} only cosine-nearest single-token projection is used;
 top-$k$, codebooks, or PEZ-style iterative projection might close the gap further.
 \textbf{Modality:} all experiments are text-only. The relevance to vision

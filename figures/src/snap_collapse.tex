@@ -2,14 +2,17 @@
 \begin{document}
   \begin{tikzpicture}
     \begin{axis}[
-        ybar=1pt, bar width=3pt, area legend,
-        width=8.4cm, height=6cm,
+        ybar=0.6pt, bar width=2.4pt, area legend,
+        width=8.8cm, height=6cm,
         ymin=-0.1, ymax=1.1,
         ylabel={$\Delta$BERTScore-F1 vs.\ untrained baseline},
-        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K,XSUM},
-        xtick=data,
+        % Union of same-dataset diagonals across scales: shared {SST-2,MNLI,SQuAD,
+        % TriviaQA}, then 0.6B/4B-only {GSM8K,XSUM}, then 8B-only {BioASQ,DROP,mixed}.
+        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K,XSUM,BioASQ,DROP,mixed},
+        xtick={SST-2,MNLI,SQuAD,TriviaQA,GSM8K,XSUM,BioASQ,DROP,mixed},
+        x tick label style={rotate=35, anchor=east, font=\scriptsize},
         ytick={0,0.25,0.5,0.75,1.0},
-        enlarge x limits=0.10,
+        enlarge x limits=0.06,
         grid=both, grid style={dashed, gray!20},
         label style={font=\footnotesize}, tick label style={font=\scriptsize},
         legend style={at={(0.5,1.04)}, anchor=south, legend columns=3,
@@ -17,8 +20,10 @@
         legend cell align=left,
         nodes near coords style={font=\scriptsize}, clip=false,
     ]
-      \draw[gray!55, thick] (axis cs:SST-2,0) -- (axis cs:XSUM,0);
-      % trained = same-dataset Δ vs baseline ; snapped = snapped Δ vs baseline (~0)
+      \draw[gray!55, thick] (axis cs:SST-2,0) -- (axis cs:mixed,0);
+      % trained = same-dataset Δ vs baseline ; snapped = snapped Δ vs baseline (~0).
+      % 0.6B/4B unchanged; 8B rebuilt for the 7-source design (GSM8K/XSUM eval-only,
+      % BioASQ/DROP/mixed newly trained). Values from Tabs. main_indomain and snap_gap.
       \addplot[draw=green!55!black, fill=green!45!white]
         coordinates {(SST-2,0.135)(MNLI,0.232)(SQuAD,0.588)(TriviaQA,0.210)(GSM8K,0.929)(XSUM,0.105)};
       \addplot[draw=green!55!black, fill=green!12!white]
@@ -28,9 +33,9 @@
       \addplot[draw=blue!55!black, fill=blue!12!white]
         coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.011)(TriviaQA,-0.051)(GSM8K,0.015)(XSUM,-0.003)};
       \addplot[draw=orange!75!black, fill=orange!40!white]
-        coordinates {(SST-2,0.010)(MNLI,-0.033)(SQuAD,0.598)(TriviaQA,0.218)(GSM8K,0.879)(XSUM,0.135)};
+        coordinates {(SST-2,0.010)(MNLI,0.020)(SQuAD,0.570)(TriviaQA,0.100)(BioASQ,0.440)(DROP,0.450)(mixed,0.270)};
       \addplot[draw=orange!75!black, fill=orange!12!white]
-        coordinates {(SST-2,0.000)(MNLI,0.000)(SQuAD,0.015)(TriviaQA,0.125)(GSM8K,-0.000)(XSUM,-0.005)};
+        coordinates {(SST-2,0.000)(MNLI,0.010)(SQuAD,-0.010)(TriviaQA,0.010)(BioASQ,-0.050)(DROP,-0.060)(mixed,-0.010)};
       \legend{0.6B trained, 0.6B snapped, 4B trained, 4B snapped, 8B trained, 8B snapped}
     \end{axis}
   \end{tikzpicture}
