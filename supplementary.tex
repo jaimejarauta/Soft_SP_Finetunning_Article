@@ -334,6 +334,21 @@ transfer ranking is metric-invariant.
   \label{fig:transfer_matrix_8b}
 \end{figure}
 
+\section{Training Details}
+\label{app:training_details}
+
+\paragraph{\textbf{Batching.}}
+Each ``batch'' is a per-model DataLoader grouping ($4$ examples for Qwen3-0.6B,
+$2$ otherwise), not tensor-batched: every forward pass runs at batch
+dimension~$1$ and gradients accumulate over all $50{\times}$batch-size examples
+before one optimizer step. The attention sweep uses $100$ such batches.
+
+\paragraph{\textbf{Seeding and determinism.}}
+A single \texttt{set\_global\_seed} call seeds Python, NumPy, and PyTorch (CPU and
+CUDA), fixing batch-shuffle order and the randomized init modes ($K$-means
+restarts, random-vocab and question-starter draws). Generation is greedy
+(seed-independent); we do not enforce full CUDA determinism
+(\texttt{cudnn.benchmark} on), so runs are statistically but not bit-reproducible.
 
 \section{Figures and Tables Moved from the Main Text}
 \label{app:moved_floats}
