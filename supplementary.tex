@@ -156,6 +156,9 @@ Aggregated companions to \S\ref{sec:exp_init} and \S\ref{sec:exp_length}.
 Table~\ref{tab:init_ablation} reports the init-mode ablation; the spread across the
 four modes ($\le0.020$) is within seed noise, and the informed
 \texttt{mean\_embeds\_answer} converges faster but not higher.
+Table~\ref{tab:init_control} is the 8B initialization \emph{control} that
+de-confounds the starting tokens' semantics (\texttt{text} vs.\ semantics-free
+\texttt{random\_vocab}).
 Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
 across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
 seed spread at $L{=}1$.
@@ -182,6 +185,37 @@ seed spread at $L{=}1$.
   mean $\pm$ std over seeds $\{0,1\}$. Best per column in bold. The full spread
   across modes ($\le0.020$) is within seed noise.}
   \label{tab:init_ablation}
+\end{table}
+
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & no-SP & \multicolumn{2}{c}{Trained (init mode)} \\
+    \cmidrule(lr){3-4}
+    Dataset & baseline & \texttt{text} & \texttt{random\_vocab} \\
+    \midrule
+    SST-2 & $0.922$ & $0.942 \pm 0.001$ & $0.949 \pm 0.002$ \\
+    MNLI  & $0.805$ & $0.841 \pm 0.018$ & $0.828 \pm 0.043$ \\
+    SQuAD & $0.113$ & $0.879 \pm 0.005$ & $0.905 \pm 0.006$ \\
+    GSM8K & --- & \multicolumn{2}{c}{\emph{pending}} \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Initialization \textbf{control} on \textbf{Qwen3-8B} (sweep
+  \texttt{final-h5-init-control-8b}): final exact-match after training from
+  \texttt{text} vs.\ \texttt{random\_vocab} initialization, mean $\pm$ std over seeds
+  $\{0,1\}$, against the shared no-SP baseline (identical across init modes, as it
+  must be). Both inits are non-answer-seeded; \texttt{random\_vocab} carries no task
+  or label semantics, yet trains up to \texttt{text} on all three usable
+  datasets---marginally above it where headroom exists (SST-2, SQuAD; rand$-$text
+  $+0.007$/$+0.026$), and within seed noise on the near-ceiling, seed-unstable 8B
+  MNLI (rand seeds $0.797$/$0.858$). The equivalence also holds under token-F1 and
+  BERTScore-F1. So the gain comes from continuous optimization of the embeddings,
+  not the semantics of the initial tokens. GSM8K is pending: its \texttt{text} runs
+  crashed mid-eval and its \texttt{random\_vocab} arm is not yet dispatched.}
+  \label{tab:init_control}
 \end{table}
 
 \begin{table}[tbp]
@@ -316,21 +350,19 @@ exact-match and BERTScore-F1 side by side, exposing where the two metrics diverg
   \includegraphics[width=\textheight]{figures/transfer_matrix_dual}
   \caption{\textbf{Dual-metric cross-dataset transfer, scored two ways.}
   The Qwen3-8B main sweep (top block, seven training sources) and the two
-  cross-architecture \texttt{mixed} rows (bottom), evaluated under
-  \emph{exact-match} (left) and \emph{BERTScore-F1} (right). Each cell shows
-  $\Delta$ over the row-model's \emph{own} no-SP baseline (large) with that baseline
-  beneath it (small, gray); diagonals (train${=}$eval, and the \texttt{mixed}
-  column) are outlined, and the rightmost column is the off-diagonal mean over the
-  eight non-\texttt{mixed} columns. In each panel a column label is \textbf{dark}
-  when that metric reflects task success for the dataset and light grey when it is a
-  blind spot. The two panels expose each metric's blind spots: exact-match is
-  identically zero on XSUM (summaries are never verbatim) while BERTScore captures
-  its small gain, whereas BERTScore \emph{masks} GSM8K's exact-answer collapse---as
-  a transfer target, cross-task prompts drop GSM8K exact-match by $-0.36$ to $-0.65$
-  (the prompt suppresses chain-of-thought) yet move BERTScore only ${\approx}{-}0.05$;
-  the same split recurs on Phi-3.5 (GSM8K $\Delta_{\text{EM}}{=}{-}0.24$ vs.\
-  $\Delta_{\text{BERT}}{=}{+}0.24$). Extractive gains are metric-robust (SQuAD
-  $+0.77$ EM vs.\ $+0.57$ BERT).
+  cross-architecture \texttt{mixed} rows (bottom, labelled \texttt{(mixed)}),
+  evaluated under \emph{exact-match} (left) and \emph{BERTScore-F1} (right). Each
+  cell shows $\Delta$ over the row-model's \emph{own} no-SP baseline (large) with
+  that baseline beneath it (small, gray); diagonals (train${=}$eval, and the
+  \texttt{mixed} column) are outlined, and the rightmost column is the off-diagonal
+  mean over the six non-\texttt{mixed} columns. In each panel a column label is
+  \textbf{dark} when that metric reflects task success for the dataset and light grey
+  when it is a blind spot. The panels expose where the metrics diverge: extractive
+  gains \emph{exceed} their BERTScore counterparts under exact-match (SQuAD $+0.77$
+  EM vs.\ $+0.57$ BERT), while the pooled \texttt{mixed} prompt transfers positively
+  under \emph{both} metrics on all three backbones (off-diagonal EM $+0.21$ Qwen,
+  $+0.42$ Mistral, $+0.37$ Phi) whereas the single-task classification sources
+  shrink toward zero or negative under exact-match.
   \review{DUPLICATE: the same content is now in the main body as two upright charts (\cref{fig:transfer_matrix} BERT + \cref{fig:transfer_matrix_em} EM). Keep this landscape combined version OR the body pair, not both. Also: the per-dataset dark/light assignment is a judgement call --- adjust as needed.}}
   \label{fig:transfer_dual}
 \end{sidewaysfigure*}
@@ -343,27 +375,29 @@ exact-match and BERTScore-F1 side by side, exposing where the two metrics diverg
     \toprule
     Trained on & $\Delta$BERT & $\Delta$token-F1 & $\Delta$EM \\
     \midrule
-    SST-2    & $+0.01$ & $-0.09$ & $-0.07$ \\
-    MNLI     & $-0.06$ & $-0.12$ & $-0.12$ \\
-    SQuAD    & $+0.08$ & $-0.08$ & $-0.05$ \\
-    TriviaQA & $+0.05$ & $-0.06$ & $-0.02$ \\
-    BioASQ   & $+0.03$ & $-0.05$ & $-0.03$ \\
-    DROP     & $+0.12$ & $-0.01$ & $+0.03$ \\
-    mixed    & $+0.18$ & $+0.03$ & $+0.08$ \\
+    SST-2    & $+0.02$ & $-0.04$ & $-0.02$ \\
+    MNLI     & $-0.08$ & $-0.10$ & $-0.10$ \\
+    SQuAD    & $+0.12$ & $+0.02$ & $+0.06$ \\
+    TriviaQA & $+0.09$ & $+0.01$ & $+0.06$ \\
+    BioASQ   & $+0.05$ & $+0.03$ & $+0.05$ \\
+    DROP     & $+0.17$ & $+0.11$ & $+0.17$ \\
+    mixed    & $+0.24$ & $+0.14$ & $+0.21$ \\
     \midrule
     \multicolumn{4}{@{}l}{\emph{Other architectures, trained on \texttt{mixed}:}}\\
-    Mistral-7B & $+0.40$ & $+0.28$ & $+0.32$ \\
-    Phi-3.5    & $+0.35$ & $+0.23$ & $+0.24$ \\
+    Mistral-7B & $+0.39$ & $+0.37$ & $+0.42$ \\
+    Phi-3.5    & $+0.42$ & $+0.36$ & $+0.37$ \\
     \bottomrule
   \end{tabular}}
   \caption{At 8B, cross-dataset transfer is metric-\emph{dependent}. Off-diagonal
-  row-mean $\Delta$ (transfer to the other eval datasets) under BERTScore-F1,
-  token-F1, and exact-match, mean over seeds $\{0,1,2\}$. Among Qwen3-8B sources
-  only the pooled \texttt{mixed} (and weakly DROP) transfers positively under the
-  lexical metrics; single-task QA sources are BERTScore-positive but lexically
-  flat-to-negative---off-manifold format, not content (\review{differs from the 4B metric-invariant result}). The two other architectures' \texttt{mixed} prompts,
-  by contrast, transfer positively under \emph{all three} metrics (EM $+0.32$/$+0.24$),
-  so their pooled-prompt transfer carries real exact-answer content.}
+  row-mean $\Delta$ (transfer to the other six single-task eval datasets) under
+  BERTScore-F1, token-F1, and exact-match, mean over seeds $\{0,1,2\}$. Among
+  Qwen3-8B sources the pooled \texttt{mixed} prompt (and DROP) transfers positively
+  under all three metrics, while the single-task QA sources are strongly
+  BERTScore-positive but shrink toward zero under the lexical metrics---off-manifold
+  format, not content (\review{differs from the 4B metric-invariant result}). The
+  two other architectures' \texttt{mixed} prompts transfer positively under
+  \emph{all three} metrics (EM $+0.42$/$+0.37$), so their pooled-prompt transfer
+  carries real exact-answer content.}
   \label{tab:transfer_metric}
 \end{table}
 
