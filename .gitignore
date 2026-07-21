@@ -64,3 +64,6 @@ Final Text Sweep Logs/
 
 # Generated submission archives (built by tools/make_submission_zip.sh)
 submission/
+
+# Internal sweep -> paper provenance map (working note, not part of the paper)
+SWEEP_PAPER_MAP.md
