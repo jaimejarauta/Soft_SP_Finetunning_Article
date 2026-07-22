@@ -1,7 +1,7 @@
 \input{_preamble}
 \begin{document}
 \begin{tikzpicture}[
-    cell/.style={draw=gray!50, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, thick, inner sep=0pt},
+    cell/.style={draw=gray!30, minimum width=1.05cm, minimum height=0.62cm, text centered, font=\scriptsize, line width=0.4pt, inner sep=0pt},
     lbl/.style={font=\scriptsize\bfseries, color=gray!70!black},
     diag/.style={draw=black, line width=0.8pt},
   ]
@@ -25,11 +25,11 @@
   \node[cell, fill=green!37!white] at (1.05, 5.58) {$+0.46$};
   \node[cell, fill=green!19!white] at (2.10, 5.58) {$+0.24$};
   \node[cell, fill=green!18!white] at (3.15, 5.58) {$+0.22$};
-  \node[cell, fill=red!21!white] at (4.20, 5.58) {$-0.14$};
+  \node[cell, fill=red!22!white] at (4.20, 5.58) {$-0.14$};
   \node[cell, fill=green!4!white] at (5.25, 5.58) {$+0.05$};
   \node[cell, fill=green!10!white] at (6.30, 5.58) {$+0.12$};
   \node[cell, fill=green!4!white] at (7.35, 5.58) {$+0.05$};
-  \node[cell, fill=red!57!white] at (0.00, 4.96) {$-0.38$};
+  \node[cell, fill=red!59!white] at (0.00, 4.96) {$-0.38$};
   \node[cell, fill=green!22!white, diag] at (1.05, 4.96) {$+0.28$};
   \node[cell, fill=green!10!white] at (2.10, 4.96) {$+0.13$};
   \node[cell, fill=green!3!white] at (3.15, 4.96) {$+0.04$};
@@ -38,7 +38,7 @@
   \node[cell, fill=green!4!white] at (6.30, 4.96) {$+0.05$};
   \node[cell, fill=green!4!white] at (7.35, 4.96) {$+0.05$};
   \node[cell, fill=red!8!white] at (0.00, 4.34) {$-0.05$};
-  \node[cell, fill=red!30!white] at (1.05, 4.34) {$-0.20$};
+  \node[cell, fill=red!31!white] at (1.05, 4.34) {$-0.20$};
   \node[cell, fill=green!49!white, diag] at (2.10, 4.34) {$+0.61$};
   \node[cell, fill=green!11!white] at (3.15, 4.34) {$+0.14$};
   \node[cell, fill=green!66!white] at (4.20, 4.34) {$+0.83$};
@@ -71,20 +71,20 @@
   \node[cell, fill=green!16!white] at (7.35, 2.48) {$+0.20$};
   \foreach \cx/\cy in {0.00/5.58,1.05/4.96,2.10/4.34,3.15/3.72,4.20/3.10,5.25/2.48}
     \draw[black, line width=1pt] (\cx,\cy) ++(-0.525,-0.31) rectangle ++(1.05,0.62);
-  \node[lbl, anchor=south, align=center] at (8.95, 6.13) {Off-diag\\mean};
-  \node[lbl, anchor=south, align=center] at (10.10, 6.13) {Off-diag\\NHG};
-  \node[cell, fill=gray!10] at (8.95, 5.58) {$+0.14$};
-  \node[cell, fill=gray!10] at (10.10, 5.58) {$+12\%$};
-  \node[cell, fill=gray!10] at (8.95, 4.96) {$+0.06$};
-  \node[cell, fill=gray!10] at (10.10, 4.96) {$+7\%$};
-  \node[cell, fill=gray!10] at (8.95, 4.34) {$+0.14$};
-  \node[cell, fill=gray!10] at (10.10, 4.34) {$+12\%$};
-  \node[cell, fill=gray!10] at (8.95, 3.72) {$+0.21$};
-  \node[cell, fill=gray!10] at (10.10, 3.72) {$+23\%$};
-  \node[cell, fill=gray!10] at (8.95, 3.10) {$+0.04$};
-  \node[cell, fill=gray!10] at (10.10, 3.10) {$+5\%$};
-  \node[cell, fill=gray!10] at (8.95, 2.48) {$+0.13$};
-  \node[cell, fill=gray!10] at (10.10, 2.48) {$+13\%$};
+  \node[lbl, anchor=south, align=center] at (8.95, 6.13) {Off-diag mean\\(raw $\Delta$)};
+  \node[lbl, anchor=south, align=center] at (10.10, 6.13) {Off-diag\\\% of\\headroom};
+  \node[cell, fill=blue!12!white] at (8.95, 5.58) {$+0.14$};
+  \node[cell, fill=blue!9!white] at (10.10, 5.58) {$+12\%$};
+  \node[cell, fill=blue!7!white] at (8.95, 4.96) {$+0.06$};
+  \node[cell, fill=blue!7!white] at (10.10, 4.96) {$+7\%$};
+  \node[cell, fill=blue!12!white] at (8.95, 4.34) {$+0.14$};
+  \node[cell, fill=blue!9!white] at (10.10, 4.34) {$+12\%$};
+  \node[cell, fill=blue!16!white] at (8.95, 3.72) {$+0.21$};
+  \node[cell, fill=blue!14!white] at (10.10, 3.72) {$+23\%$};
+  \node[cell, fill=blue!6!white] at (8.95, 3.10) {$+0.04$};
+  \node[cell, fill=blue!6!white] at (10.10, 3.10) {$+5\%$};
+  \node[cell, fill=blue!12!white] at (8.95, 2.48) {$+0.13$};
+  \node[cell, fill=blue!10!white] at (10.10, 2.48) {$+13\%$};
   \begin{scope}[yshift=1.5cm, xshift=2.23cm]
     \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$BERTScore-F1:};
     \shade[left color=red!75, right color=green!75] (-0.1, -0.15) rectangle (5.0, 0.15);
@@ -92,6 +92,6 @@
     \node[font=\scriptsize, anchor=north] at (-0.1, -0.18) {$-0.50$};
     \node[font=\scriptsize, anchor=north] at (5.0, -0.18) {$+1.00$};
   \end{scope}
-  \node[font=\scriptsize, anchor=north west, text width=11.6cm, align=left] at (-1.6, 0.95) {\textbf{Off-diag NHG}: the same off-diagonal cells, each $\Delta$ divided by the room available to move --- $1-b$ for gains, $b-f$ for drops, where $b$ is that cell's own baseline and $f=-0.5$ the floor of the colour scale. A $+0.01$ gain on a $0.98$ baseline reads $+50\%$; a $+0.05$ gain on a $0.10$ baseline reads $+6\%$.};
+  \node[font=\scriptsize, anchor=north west, text width=11.6cm, align=left] at (-1.6, 0.95) {\textbf{Off-diag \% of headroom} (how much of the available room the prompt actually moved): the same off-diagonal cells, each $\Delta$ divided by the room available to move --- $1-b$ for gains, $b-f$ for drops, where $b$ is that cell's own baseline and $f=-0.5$ the floor of the colour scale. A $+0.01$ gain on a $0.98$ baseline reads $+50\%$; a $+0.05$ gain on a $0.10$ baseline reads $+6\%$.};
 \end{tikzpicture}
 \end{document}

@@ -371,12 +371,12 @@ exact-match and BERTScore-F1 side by side, exposing where the two metrics diverg
   that baseline beneath it (small, gray); diagonals (train${=}$eval, and the
   \texttt{mixed} column) are outlined, and the rightmost two columns of each panel are
   the off-diagonal mean over the six non-\texttt{mixed} columns, raw and then
-  headroom-normalized (\emph{NHG}: each $\Delta$ divided by the room available to
+  headroom-normalized (\emph{\% of headroom}: each $\Delta$ divided by the room available to
   move---$1-b$ for gains, $b-f$ for drops, $b$ the cell's own baseline and $f$ the
   metric floor, $0$ for EM and $-0.5$ for BERTScore-F1---so a small gain on a
-  saturated target is not read as a small effect). In each panel a column label is
-  \textbf{dark} when that metric reflects task success for the dataset and light grey
-  when it is a blind spot. The panels expose where the metrics diverge: extractive
+  saturated target is not read as a small effect). In each panel, columns where the metric is a blind spot for
+  the dataset are greyed out---light label, grey cells, no red/green fill---and their
+  values are printed for completeness only, not to be read as gains or losses. The panels expose where the metrics diverge: extractive
   gains \emph{exceed} their BERTScore counterparts under exact-match (SQuAD $+0.77$
   EM vs.\ $+0.57$ BERT), while the pooled \texttt{mixed} prompt transfers positively
   under \emph{both} metrics on all three backbones (off-diagonal EM $+0.21$ Qwen,
@@ -416,8 +416,10 @@ exact-match and BERTScore-F1 side by side, exposing where the two metrics diverg
   format, not content. This differs from the 4B result, where the transfer ranking
   is metric-invariant. The
   two other architectures' \texttt{mixed} prompts transfer positively under
-  \emph{all three} metrics (EM $+0.42$/$+0.37$), so their pooled-prompt transfer
-  carries real exact-answer content.}
+  \emph{all three} metrics (EM $+0.42$/$+0.37$); as \S\ref{sec:exp_cross_arch} and
+  Table~\ref{tab:format_content} show, this too is format compliance rather than
+  recovered content---their off-diagonal answer containment \emph{falls}
+  ($-0.02$/$-0.09$).}
   \label{tab:transfer_metric}
 \end{table}
 
@@ -427,7 +429,7 @@ exact-match and BERTScore-F1 side by side, exposing where the two metrics diverg
   \caption{Cross-dataset transfer matrix for Qwen3-0.6B (mean over seeds
            $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
            evaluation datasets). Same construction as Figure~\ref{fig:transfer_matrix},
-           including the headroom-normalized off-diagonal column (NHG).}
+           including the off-diagonal column expressed as a \% of headroom.}
   \label{fig:transfer_matrix_0p6b}
 \end{figure}
 
@@ -437,8 +439,8 @@ exact-match and BERTScore-F1 side by side, exposing where the two metrics diverg
   \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
            $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
            evaluation datasets). Same construction as
-           Figure~\ref{fig:transfer_matrix}, including the headroom-normalized
-           off-diagonal column (NHG). This 4B matrix was the body figure in
+           Figure~\ref{fig:transfer_matrix}, including the off-diagonal
+           column expressed as a \% of headroom. This 4B matrix was the body figure in
            the prior version; it moves here now that Qwen3-8B is the primary sweep.}
   \label{fig:transfer_matrix_4b}
 \end{figure}
@@ -461,7 +463,10 @@ restarts, random-vocab and question-starter draws). Generation is greedy
 
 \section{Figures and Tables Moved from the Main Text}
 \label{app:moved_floats}
-The following floats are referenced from the main text and reproduced here in the supplementary material.
+The following floats supplement the main text and are reproduced here; those that
+illustrate the method rather than a result (the training forward pass, the six
+initialization modes, the validation pipeline) are not cross-referenced from the
+body.
 
 \begin{figure}[tb]
   \centering
@@ -742,7 +747,8 @@ recovered format.
         ${\approx}47$ ($24$ runs), cross-arch (\texttt{mixed}) ${\approx}54$ ($6$),
         SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}40$
         ($22$), attention ${\approx}24$ ($12$), and the initialization ablation
-        ${\approx}21$ ($16$). The $12$-run 8B initialization control adds a further
+        ${\approx}21$ ($16$); the per-sweep figures are rounded independently and
+        so sum to one hour more than the total. The $12$-run 8B initialization control adds a further
         ${\approx}63$ GPU-hours, and the superseded 8B rows of the original
         three-scale main sweep a further ${\approx}22$.
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;
