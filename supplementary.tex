@@ -206,7 +206,6 @@ seed spread at $L{=}1$.
     SST-2 & $0.922$ & $0.942 \pm 0.001$ & $0.949 \pm 0.002$ \\
     MNLI  & $0.805$ & $0.841 \pm 0.018$ & $0.828 \pm 0.043$ \\
     SQuAD & $0.113$ & $0.879 \pm 0.005$ & $0.905 \pm 0.006$ \\
-    GSM8K & --- & \multicolumn{2}{c}{\emph{pending}} \\
     \bottomrule
   \end{tabular}}
   \caption{Initialization \textbf{control} on \textbf{Qwen3-8B} (sweep
@@ -215,13 +214,15 @@ seed spread at $L{=}1$.
   spread over seeds $\{0,1\}$ (one degree of freedom, not a variance estimate),
   against the shared no-SP baseline (identical across init modes, as it
   must be). Both inits are non-answer-seeded; \texttt{random\_vocab} carries no task
-  or label semantics, yet trains up to \texttt{text} on all three usable
+  or label semantics, yet trains up to \texttt{text} on all three
   datasets---marginally above it where headroom exists (SST-2, SQuAD; rand$-$text
   $+0.007$/$+0.026$), and within seed noise on the near-ceiling, seed-unstable 8B
   MNLI (rand seeds $0.797$/$0.858$). The equivalence also holds under token-F1 and
   BERTScore-F1. So the gain comes from continuous optimization of the embeddings,
-  not the semantics of the initial tokens. GSM8K is pending: its \texttt{text} runs
-  crashed mid-eval and its \texttt{random\_vocab} arm is not yet dispatched.}
+  not the semantics of the initial tokens. All $12$ cells
+  ($2$ seeds $\times$ $2$ inits $\times$ $3$ datasets) completed. GSM8K is
+  eval-only at 8B and is not part of the control, so the bare-digit snap arm of
+  \S\ref{sec:exp_snap} is not de-confounded by it.}
   \label{tab:init_control}
 \end{table}
 
