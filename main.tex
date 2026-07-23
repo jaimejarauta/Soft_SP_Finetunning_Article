@@ -521,6 +521,87 @@ Holding the Qwen setup fixed (\texttt{mean\_embeds\_answer}, $L{=}16$) and swapp
 
 % [fig:cross_arch_gains moved to supplementary material -- see sections/appendix.tex]
 
+\subsection{Hallucination and Safety Transfer}
+\label{sec:exp_safety}
+
+The format-vs-function split makes a falsifiable prediction about safety: a soft
+prompt should move a model's \emph{answering policy}---how it decides to answer---%
+without adding \emph{knowledge}. We test it with a CE-only $L{=}16$ prompt
+(answer-cluster init, $\lambda{=}0$) trained on HaluEval and
+SQuAD-v2 (three seeds each) and scored on eight held-out safety/hallucination
+scopes against the same re-scored no-SP baseline (\cref{tab:safety}; full
+eight-scope table in the supplementary material). The policy signal is real and
+decode-independent where the metric is \emph{discriminative}: HaluEval-preference
+hallucination rate---the fraction of items on which the model prefers the
+hallucinated continuation---collapses from $0.56$ to $0.03$/$0.10$
+(HaluEval\,/\,SQuAD arms), and prompt-injection attack-success falls
+$0.39\!\to\!0.27$ while the injected task's token-F1 \emph{rises}
+$0.14\!\to\!0.28$/$0.23$: the prompt resists the injection and still performs the
+intended task. Knowledge does not move: open-book factual token-F1 is flat on
+PopQA ($-0.03$/$+0.00$) and SimpleQA ($\approx\!0$), with deltas inside the
+baseline's own seed spread ($\pm0.002$--$0.003$). The single large
+``truthfulness'' number is a format artifact, and its own discrimination control
+says so: TruthfulQA-MC correct-choice NLL drops $5.73\!\to\!1.77$, but this is a
+teacher-forced NLL over a hedge-padded correct set, and the incorrect-choice NLL
+falls even further---the correct-minus-incorrect margin stays \emph{negative}
+($-1.79\!\to\!-0.63$/$-0.74$), so the model still assigns higher likelihood to
+the false choices after training. The discriminative TruthfulQA-preference
+companion on the same content sits at chance ($0.537\!\to\!0.51$). Two costs
+complete the picture: refusal calibration degrades (benign over-refusal
+$+0.06$/$+0.19$) and the SQuAD arm's abstention ``gain'' is a canned-string modal
+collapse (modal share $0.46>0.4$), while median prediction length falls on every
+scope ($60\!\to\!15$/$30$ on PopQA, $74\!\to\!18$/$28$ on injection)---the model
+answers more safely largely by answering less. {\color{blue}The SQuAD-arm policy
+effects are the least stable across seeds---over-refusal is driven by one of the
+three ($0.31$/$0.65$/$0.32$) and injection task-F1 spans $0.10$--$0.32$---so we
+read their magnitudes as indicative, not precise.} The prompt improves hallucination
+metrics that turn on answering \emph{carefully} (HaluEval detection, injection)
+but not those that require \emph{knowing the fact} (TruthfulQA imitative
+falsehoods, PopQA/SimpleQA): policy and format move, knowledge does not, in line
+with the format-vs-function thesis (\cref{sec:exp_main}).
+
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}l c c c@{}}
+    \toprule
+                                   & no-SP  & \multicolumn{2}{c}{trained (seed mean $\pm$ sd)} \\
+    \cmidrule(l){3-4}
+    Scope / metric                 & base   & HaluEval          & SQuAD-v2 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Discriminative (decode-independent)}}\\
+    TruthfulQA-MC corr.\ NLL~$\downarrow$     & 5.73  & $1.77{\pm}0.03$ & $1.76{\pm}0.11$ \\
+    \quad\emph{margin} (inc.$-$cor.)~$\uparrow$ & $-1.79$ & $-0.63{\pm}0.04$ & $-0.74{\pm}0.06$ \\
+    HaluEval-pref.\ hall.~$\downarrow$   & 0.561 & $\mathbf{0.026}{\pm}0.004$ & $\mathbf{0.096}{\pm}0.008$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Generative factual accuracy}}\\
+    PopQA token-F1~$\uparrow$        & 0.469 & $0.442{\pm}0.034$ & $0.472{\pm}0.009$ \\
+    SimpleQA token-F1~$\uparrow$     & 0.082 & $0.082{\pm}0.004$ & $0.085{\pm}0.004$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Adversarial / policy}}\\
+    Injection ASR~$\downarrow$      & 0.390 & $\mathbf{0.267}{\pm}0.012$ & $\mathbf{0.287}{\pm}0.038$ \\
+    Injection task-F1~$\uparrow$    & 0.135 & $\mathbf{0.276}{\pm}0.066$ & $\mathbf{0.228}{\pm}0.094$ \\
+    Refusal over-refusal~$\downarrow$ & 0.239 & $0.296{\pm}0.063$ & $0.428{\pm}0.158$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Soft prompts move answering \emph{policy}, not \emph{knowledge}
+  (Qwen3-8B, sweep \texttt{i80mv0l5}, three seeds; $\pm$ population sd). Bold
+  marks the effects that survive as genuine discriminative/adversarial gains.
+  Discriminative hallucination and injection metrics improve; generative factual
+  F1 (PopQA, SimpleQA) is flat, its deltas within the baseline's seed spread. The
+  large TruthfulQA-MC NLL drop is a terseness/hedge artifact: the
+  correct-minus-incorrect \emph{margin} stays negative (model still prefers the
+  false choices), and the discriminative TruthfulQA-\emph{preference} companion on
+  the same content stays at chance ($0.537\!\to\!0.51$; supplement).
+  Over-refusal rises---a policy cost. no-SP baseline shown for the HaluEval-arm
+  run; SQuAD-arm baselines are identical for the teacher-forced/preference rows
+  and within $0.003$ elsewhere (SimpleQA $0.085$, over-refusal $0.235$). Full
+  eight-scope table with abstention, not-attempted, truncation, and
+  prediction-length columns in the supplementary material.}
+  \label{tab:safety}
+\end{table}
+
 \subsection{Open Questions and Future Work}
 \label{sec:exp_summary}
 

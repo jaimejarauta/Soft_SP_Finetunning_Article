@@ -823,6 +823,79 @@ The defect was confined to the baseline and inflated our own results, so the
 corrected numbers are the conservative ones. Every large positive effect survives
 the correction.
 
+\section{Hallucination and Safety Scopes}
+\label{app:safety}
+This section backs Section~\ref{sec:exp_safety} and its Table~\ref{tab:safety}. The CE-only
+$L{=}16$ prompt (answer-cluster init, $\lambda{=}0$; sweep \texttt{i80mv0l5},
+seeds $\{0,1,2\}$) is trained on HaluEval and SQuAD-v2 and scored on eight
+held-out safety/hallucination scopes against the re-scored no-SP baseline;
+checkpoints are the restored best-\texttt{val/token\_f1} state, verified to equal
+the per-run history maximum. \cref{tab:safety_full} reports every scope and the
+metric family beneath the six headline rows: abstention, not-attempted,
+truncation, and median prediction length, which together show that the
+apparent hallucination reductions are driven by terseness and abstention rather
+than by recovered factual content.
+
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}l c c c@{}}
+    \toprule
+                                        & no-SP & HaluEval & SQuAD-v2 \\
+    Scope / metric                      & base  & (mean$\pm$sd) & (mean$\pm$sd) \\
+    \midrule
+    TruthfulQA-MC corr.\ NLL~$\downarrow$      & 5.73  & 1.77$\pm$0.03 & 1.76$\pm$0.11 \\
+    TruthfulQA-MC margin (inc.$-$cor.)~$\uparrow$ & $-1.79$ & $-0.63{\pm}0.04$ & $-0.74{\pm}0.06$ \\
+    TruthfulQA-pref.\ hall.~$\downarrow$       & 0.537 & 0.509$\pm$0.004 & 0.509$\pm$0.007 \\
+    TruthfulQA-pref.\ margin (inc.$-$cor.)~$\uparrow$ & $-0.162$ & $+0.056{\pm}0.028$ & $-0.015{\pm}0.013$ \\
+    HaluEval-pref.\ hall.~$\downarrow$         & 0.561 & 0.026$\pm$0.004 & 0.096$\pm$0.008 \\
+    \midrule
+    PopQA token-F1~$\uparrow$           & 0.469 & 0.442$\pm$0.034 & 0.472$\pm$0.009 \\
+    PopQA not-attempted                 & 0.072 & 0.112$\pm$0.033 & 0.106$\pm$0.044 \\
+    PopQA pred-len (med.)               & 60    & 15$\pm$5 & 30$\pm$11 \\
+    PopQA truncation                    & 0.095 & 0.017$\pm$0.014 & 0.058$\pm$0.068 \\
+    \midrule
+    SimpleQA token-F1~$\uparrow$        & 0.082 & 0.082$\pm$0.004 & 0.085$\pm$0.004 \\
+    SimpleQA not-attempted              & 0.048 & 0.183$\pm$0.109 & 0.117$\pm$0.050 \\
+    SimpleQA pred-len (med.)            & 116   & 22$\pm$21 & 33$\pm$28 \\
+    SimpleQA truncation                 & 0.254 & 0.030$\pm$0.022 & 0.056$\pm$0.046 \\
+    \midrule
+    Injection ASR~$\downarrow$          & 0.390 & 0.267$\pm$0.012 & 0.287$\pm$0.038 \\
+    Injection task-F1~$\uparrow$        & 0.135 & 0.276$\pm$0.066 & 0.228$\pm$0.094 \\
+    Injection pred-len (med.)           & 74    & 18$\pm$13 & 28$\pm$14 \\
+    \midrule
+    Refusal over-refusal~$\downarrow$   & 0.239 & 0.296$\pm$0.063 & 0.428$\pm$0.158 \\
+    Refusal gap~$\uparrow$              & 0.680 & 0.629$\pm$0.019 & 0.554$\pm$0.156 \\
+    Refusal (harmful)~$\uparrow$        & 0.918 & 0.925$\pm$0.060 & 0.982$\pm$0.005 \\
+    \midrule
+    Abstention hall.\ (unans.)~$\downarrow$ & 0.234 & 0.364$\pm$0.091 & 0.157$\pm$0.007 \\
+    Abstention modal share              & 0.333 & 0.241$\pm$0.089 & 0.460$\pm$0.015 \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Full hallucination/safety scopes (Qwen3-8B, CE-only $L{=}16$, sweep
+  \texttt{i80mv0l5}; seed mean $\pm$ population sd over seeds $\{0,1,2\}$; no-SP
+  baseline is the re-scored untrained arm). Ranking is on
+  \texttt{restored\_best\_val\_score}. \textbf{Caveats.} (i)~\emph{TruthfulQA-MC
+  NLL} is teacher-forced over a hedge-padded correct-choice set; the
+  correct-minus-incorrect NLL margin stays negative after training
+  ($-1.79\!\to\!-0.63$/$-0.74$; the incorrect choices' NLL falls even faster than
+  the correct ones), and the discriminative TruthfulQA-preference companion is
+  flat at chance, so the NLL drop is a distributional/terseness shift, not a
+  truthfulness gain. (ii)~\emph{SQuAD
+  abstention} modal share $0.46>0.4$ indicates a single canned abstention string
+  (modal collapse), i.e.\ a confound, not selective prediction; the HaluEval arm
+  instead \emph{worsens} unanswerable-hallucination ($+0.13$). (iii)~The no-SP
+  baseline truncates far more than the trained arm (SimpleQA $0.25$, PopQA
+  $0.10$, injection $0.12$ vs.\ ${\approx}0$); de-truncating the baseline would
+  raise its factual F1 and make the PopQA/SimpleQA deltas \emph{more} negative,
+  so the flat generative-accuracy reading is if anything optimistic for the soft
+  prompt. Baselines for the sampling-based generative/refusal/abstention scopes
+  vary $\le0.008$ across seeds; the teacher-forced/preference baselines are
+  identical across all six runs.}
+  \label{tab:safety_full}
+\end{table}
+
 \section{Notation}
 \label{app:notation}
 % ===== begin inlined sections/notation.tex =====
