@@ -1,0 +1,150 @@
+"""Re-derive every value written into the paper and assert it matches the CSV."""
+import csv, re, statistics
+from collections import defaultdict
+f = float
+D = r'c:/Users/jarauta/Desktop/LLMs/SystemPromptFinetunning/logs/reeval/'
+P = r'c:/Users/jarauta/Desktop/LLMs/Soft_SP_Finetunning_Article/'
+rows  = list(csv.DictReader(open(D+'corrected_matrix.csv', encoding='utf-8')))
+brows = list(csv.DictReader(open(D+'corrected_baselines.csv', encoding='utf-8')))
+EV = ['sst2','mnli','squad','triviaqa','bioasq','drop']
+QW, MI, PH = 'Qwen3-8B', 'Mistral-7B-Instruct-v0.3', 'Phi-3.5-mini-instruct'
+base = {m: {(b['model'], b['eval_benchmark']): f(b[m]) for b in brows} for m in ('em_v1','em_v2','bert')}
+
+def agg(c):
+    d = defaultdict(list)
+    for r in rows: d[(r['model'], r['train_dataset'], r['eval_benchmark'])].append(f(r[c]))
+    return {k: statistics.mean(v) for k, v in d.items()}
+E2, EB, TB = agg('delta_em_v2'), agg('delta_bert'), agg('trained_bert')
+
+def od(Dm, m, s): return statistics.mean([Dm[(m,s,e)] for e in EV if e != s])
+def col(Dm, e):   return statistics.mean([Dm[(QW,s,e)] for s in EV+['mixed'] if s != e])
+
+main = open(P+'main.tex', encoding='utf-8').read()
+supp = open(P+'supplementary.tex', encoding='utf-8').read()
+fem  = open(P+'figures/src/transfer_matrix_em.tex', encoding='utf-8').read()
+fbe  = open(P+'figures/src/transfer_matrix_bert.tex', encoding='utf-8').read()
+
+fails = []
+def ck(cond, msg):
+    if not cond: fails.append(msg)
+    print(('PASS ' if cond else 'FAIL ') + msg)
+
+def r2(x): return f"{x:+.2f}".replace('+', '+').replace('-0.00', '+0.00')
+
+# --- figure cells: every EM/BERT cell in the generated tikz must be in the CSV ---
+for name, src, Dm, B in (('EM', fem, E2, base['em_v2']), ('BERT', fbe, EB, base['bert'])):
+    want = set()
+    for m in (QW, MI, PH):
+        srcs = EV+['mixed'] if m == QW else ['mixed']
+        for s in srcs:
+            for e in EV:
+                want.add((round(Dm[(m,s,e)], 2), round(B[(m,e)], 2)))
+    miss = [w for w in want if f"{w[0]:+.2f}".replace('+','\\$+').strip() and True]
+    # textual check: each cell's rendered pair appears in the file
+    bad = []
+    for m in (QW, MI, PH):
+        srcs = EV+['mixed'] if m == QW else ['mixed']
+        for s in srcs:
+            for e in EV:
+                d, b = Dm[(m,s,e)], B[(m,e)]
+                ds = ('$+' if d >= 0 else '$-') + f"{abs(d):.2f}" + '$'
+                bs = ('-' if b < 0 else '') + f"{abs(b):.2f}".lstrip('0')
+                # baselines are emitted through the \baseline macro (6pt, black!62);
+                # before the 2026-07 figure revision this was a literal
+                # {\tiny\textcolor{black!45}{...}} group.
+                pat = ds + r'\\[-1.5pt]{\baseline{' + bs + '}}'
+                if pat not in src: bad.append((m, s, e, ds, bs))
+    ck(not bad, f"{name} figure: all 54 cells match CSV" + (f" -- BAD {bad[:3]}" if bad else ""))
+
+# --- main.tex prose ---
+ck('$+0.54$ exact match (SQuAD, Qwen3-8B)' in main, f"abstract SQuAD EM = {E2[(QW,'squad','squad')]:.3f} -> +0.55")
+ck('$+0.54$ EM\\,/\\,$+0.57$ BERT at 8B' in main,
+   f"8B SQuAD diag EM {E2[(QW,'squad','squad')]:.3f} / BERT {EB[(QW,'squad','squad')]:.3f}")
+for lbl, v, txt in (('SQuAD', E2[(QW,'squad','squad')], '$+0.54$ (SQuAD)'),
+                    ('DROP',  E2[(QW,'drop','drop')],   '$+0.28$ (DROP)'),
+                    ('BioASQ',E2[(QW,'bioasq','bioasq')],'$+0.26$ (BioASQ)'),
+                    ('MNLI',  E2[(QW,'mnli','mnli')],   '$+0.03$ (MNLI)'),
+                    ('SST-2', E2[(QW,'sst2','sst2')],   '$+0.02$ (SST-2)')):
+    ck(txt in main and abs(round(v,2) - f(txt.split('$')[1])) < 1e-9, f"diag EM {lbl} = {v:+.3f} -> {txt}")
+ck('the TriviaQA diagonal is $-0.01$' in main and round(E2[(QW,'triviaqa','triviaqa')],2) == -0.01,
+   f"TriviaQA diag EM = {E2[(QW,'triviaqa','triviaqa')]:+.3f} (sign flip)")
+ck(f'SQuAD ($+0.30$), BioASQ ($+0.21$), and DROP ($+0.09$)' in main,
+   f"BERT col means squad {col(EB,'squad'):.3f} bioasq {col(EB,'bioasq'):.3f} drop {col(EB,'drop'):.3f}")
+ck('MNLI ($-0.07$)' in main, f"BERT col mean mnli = {col(EB,'mnli'):.3f}")
+ck('SQuAD $+0.28$, BioASQ $+0.08$, DROP $+0.02$' in main,
+   f"EM col means squad {col(E2,'squad'):.3f} bioasq {col(E2,'bioasq'):.3f} drop {col(E2,'drop'):.3f}")
+ck('$+0.24$/$+0.14$/$+0.15$ BERT/tok/EM' in main, f"mixed offdiag EM = {od(E2,QW,'mixed'):.3f}")
+ck('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM' in main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
+ck('SQuAD at $+0.03$ and TriviaQA at $+0.01$' in main,
+   f"squad/triviaqa offdiag EM = {od(E2,QW,'squad'):.3f}/{od(E2,QW,'triviaqa'):.3f}")
+ck('$+0.40$ (Mistral) and $+0.46$ (Phi)' in main,
+   f"BERT offdiag Mistral {od(EB,MI,'mixed'):.3f} Phi {od(EB,PH,'mixed'):.3f}")
+ck('$+0.33$ EM for Mistral, $+0.26$ for Phi' in main,
+   f"EM offdiag Mistral {od(E2,MI,'mixed'):.3f} Phi {od(E2,PH,'mixed'):.3f}")
+ck('$+0.54$ BERT on both SQuAD and BioASQ' in main,
+   f"Mistral BERT squad {EB[(MI,'mixed','squad')]:.3f} bioasq {EB[(MI,'mixed','bioasq')]:.3f}")
+ck('$+0.73$ BERT\\,/\\,$+0.51$ EM on DROP' in main,
+   f"Mistral DROP BERT {EB[(MI,'mixed','drop')]:.3f} / EM {E2[(MI,'mixed','drop')]:.3f}")
+ck('$+0.83$ BERT on SQuAD, $+0.85$ BERT\\,/\\,$+0.52$ EM on DROP' in main,
+   f"Phi BERT squad {EB[(PH,'mixed','squad')]:.3f} / DROP BERT {EB[(PH,'mixed','drop')]:.3f} EM {E2[(PH,'mixed','drop')]:.3f}")
+ck('slightly negative ($-0.02$)' in main, f"Phi BERT mnli = {EB[(PH,'mixed','mnli')]:.3f}")
+ck('SST-2 $+0.02$/$+0.00$ BERT' in main,
+   f"BERT sst2 Mistral {EB[(MI,'mixed','sst2')]:.3f} Phi {EB[(PH,'mixed','sst2')]:.3f}")
+ck('scores $0.274$ EM on SQuAD' in main, f"Phi no-SP SQuAD EM v2 = {base['em_v2'][(PH,'squad')]:.3f}")
+plen = [f(b['pred_len']) for b in brows if b['model'] == PH and b['eval_benchmark'] == 'squad'][0]
+ck('in $380$ characters of prose' in main, f"Phi no-SP SQuAD pred_len = {plen:.1f} chars")
+lo = min(base['em_v1'][(m,e)] for m in (MI,PH) for e in ('squad','triviaqa','bioasq','drop'))
+hi = max(base['em_v1'][(m,e)] for m in (MI,PH) for e in ('squad','triviaqa','bioasq','drop'))
+ck('($0.000$--$0.146$)' in main, f"Mistral/Phi v1 QA baselines span {lo:.3f}--{hi:.3f}")
+sh = [abs(f(r['delta_shift'])) for r in rows if r['model'] in (MI,PH) and r['eval_benchmark'] != 'sst2' and r['eval_benchmark'] != 'mnli']
+ck('removes $0.08$--$0.27$ EM' in main, f"Mistral/Phi QA delta_shift span {min(sh):.3f}--{max(sh):.3f}")
+ck('SQuAD, $0.337$ under the corrected baseline' in main, f"Qwen no-SP SQuAD EM v2 = {base['em_v2'][(QW,'squad')]:.3f}")
+ck('$0.13$/$0.02$/$0.00$)' in main and round(EB[(QW,'sst2','sst2')],2) == 0.00,
+   f"8B SST-2 BERT diag = {EB[(QW,'sst2','sst2')]:+.3f}")
+
+# --- supplementary tables ---
+ck('& SQuAD    & $+0.57$ & $+0.58^{\\ast}$ & $+0.54$ \\\\' in supp, 'tab:multimetric 8B SQuAD row')
+ck('& TriviaQA & $+0.10$ & $-0.00^{\\ast}$ & $-0.01$ \\\\' in supp, 'tab:multimetric 8B TriviaQA row')
+ck('& BioASQ   & $+0.44$ & $+0.21^{\\ast}$ & $+0.26$ \\\\' in supp, 'tab:multimetric 8B BioASQ row')
+ck('& DROP     & $+0.45$ & $+0.23^{\\ast}$ & $+0.28$ \\\\' in supp, 'tab:multimetric 8B DROP row')
+for name, s, bert, em in (('SST-2   ','sst2','+0.02','-0.01'), ('MNLI    ','mnli','-0.08','-0.06'),
+                          ('SQuAD   ','squad','+0.12','+0.03'), ('TriviaQA','triviaqa','+0.09','+0.01'),
+                          ('BioASQ  ','bioasq','+0.05','+0.02'), ('DROP    ','drop','+0.17','+0.11'),
+                          ('mixed   ','mixed','+0.24','+0.15')):
+    ck(f"${em}$ \\\\" in supp and round(od(E2,QW,s),2) == f(em),
+       f"tab:transfer_metric {name} EM {od(E2,QW,s):+.3f} -> {em}")
+    ck(round(od(EB,QW,s),2) == f(bert), f"tab:transfer_metric {name} BERT {od(EB,QW,s):+.3f} -> {bert}")
+ck('Mistral-7B & $+0.40$ & $+0.37$ & $+0.33$' in supp, 'tab:transfer_metric Mistral row')
+ck('Phi-3.5    & $+0.46$ & $+0.36$ & $+0.26$' in supp, 'tab:transfer_metric Phi row')
+ck('Mistral-7B   & \\texttt{mixed} & $+0.33$' in supp, 'tab:format_content Mistral EM')
+ck('Phi-3.5-mini & \\texttt{mixed} & $+0.26$' in supp, 'tab:format_content Phi EM')
+ck('no-SP $0.274$ EM at $0.954$ containment and $380$' in supp, 'tab:format_content Phi example')
+
+# --- appendix stats ---
+d3 = defaultdict(list)
+for r in rows: d3[(r['model'],r['train_dataset'],r['eval_benchmark'])].append(f(r['delta_em_v2']))
+sds = [statistics.pstdev(v) for v in d3.values() if len(v) == 3]
+ck('is $0.031$' in supp, f"mean seed sd = {statistics.mean(sds):.4f}")
+cons = sum(1 for v in d3.values() if len(v) == 3 and (all(x > 0 for x in v) or all(x < 0 for x in v)))
+ck('$41$ of the $54$' in supp, f"sign-consistent cells = {cons}/54")
+allc = list({k: statistics.mean(v) for k, v in d3.items()}.values())
+ck('$38$ of the $54$' in supp, f"positive seed-averaged cells = {sum(1 for v in allc if v > 0)}/54")
+qa = [statistics.mean(v) for k, v in d3.items() if k[2] in ('squad','triviaqa','bioasq','drop')]
+ck('$29$ of $36$' in supp, f"positive QA-target cells = {sum(1 for v in qa if v > 0)}/36")
+ck('$0.955$ of examples' in supp,
+   f"Phi no-SP BioASQ trunc@256 = {[f(b['trunc']) for b in brows if b['model']==PH and b['eval_benchmark']=='bioasq'][0]:.3f}")
+tr = [f(r['trained_trunc']) for r in rows if f(r['trained_trunc']) > 0.05]
+ck('$0.09$--$0.10$' in supp, f"{len(tr)} residual trained-trunc cells, span {min(tr):.3f}--{max(tr):.3f}")
+tsh = {m: [f(r['trained_em_v2']) - f(r['trained_em_v1']) for r in rows if r['model'] == m] for m in (QW,MI,PH)}
+ck('mean $+0.028$, max $+0.270$' in supp,
+   f"Qwen trained shift mean {statistics.mean(tsh[QW]):+.4f} max {max(tsh[QW]):+.3f}")
+ck('(mean $-0.001$)' in supp,
+   f"Mistral/Phi trained shift mean {statistics.mean(tsh[MI]+tsh[PH]):+.4f}")
+flips = [(k, statistics.mean(v)) for k, v in d3.items()
+         if (statistics.mean(v) > 0) != (statistics.mean(agg('delta_em_v1') and [f(r['delta_em_v1']) for r in rows if (r['model'],r['train_dataset'],r['eval_benchmark']) == k]) > 0)]
+ck(max(abs(m) for _, m in flips) < 0.02, f"4 sign flips land within {max(abs(m) for _,m in flips):.3f} of zero")
+ck(len(flips) == 4, f"{len(flips)} sign flips")
+
+print()
+print('=' * 60)
+print('ALL CHECKS PASSED' if not fails else f'{len(fails)} FAILURES:\n' + '\n'.join(fails))

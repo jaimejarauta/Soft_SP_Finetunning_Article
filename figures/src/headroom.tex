@@ -17,13 +17,15 @@
       % linear guide: least-squares fit over the 19 usable points (corr -0.70).
       % 0.6B (green) and 4B (blue) diagonals unchanged; 8B (orange) rebuilt for the
       % new 7-source design {SST-2,MNLI,SQuAD,TriviaQA,BioASQ,DROP,mixed}.
+      % 8B points are (baseline, Delta) from logs/reeval/corrected_*.csv; the
+      % mixed point is carried over (not part of the baseline re-evaluation).
       \addplot[gray!60, thick, dashed, domain=-0.35:1.0, forget plot] {0.54 - 0.58*x};
       \addplot[only marks, mark=*, mark size=2pt, green!55!black]
         coordinates {(0.84,0.13)(0.46,0.23)(0.28,0.59)(0.01,0.21)(-0.24,0.93)(0.26,0.10)};
       \addplot[only marks, mark=square*, mark size=2pt, blue!55!black]
         coordinates {(0.97,0.02)(0.44,0.39)(0.22,0.66)(0.00,0.27)(-0.16,0.97)(0.30,0.15)};
       \addplot[only marks, mark=triangle*, mark size=2.4pt, orange!80!black]
-        coordinates {(0.98,0.01)(0.83,0.02)(0.32,0.57)(0.21,0.10)(0.07,0.44)(0.32,0.45)(0.43,0.27)};
+        coordinates {(0.99,0.00)(0.83,0.02)(0.32,0.57)(0.21,0.10)(0.07,0.44)(0.32,0.45)(0.43,0.27)};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.15,1.00) {GSM8K};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:0.25,0.7) {SQuAD};
       \node[font=\scriptsize, color=gray!60!black, anchor=west] at (axis cs:-0.05,0.47) {BioASQ};
