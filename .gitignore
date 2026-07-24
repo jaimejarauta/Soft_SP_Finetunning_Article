@@ -67,3 +67,6 @@ submission/
 
 # Internal sweep -> paper provenance map (working note, not part of the paper)
 SWEEP_PAPER_MAP.md
+
+# Working brief for the length pass (instructions to a tool, not part of the paper)
+TRIM_PROMPT.md
