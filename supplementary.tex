@@ -466,7 +466,7 @@ Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
     Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & $22$ \\
     Cross-arch (mixed)  & architecture ($\times2$) & Mistral-7B, Phi-3.5 & \texttt{mixed}  & $6$ \\
     Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $12$ \\
-    Weight space (LoRA) & train set ($\times4$)   & Qwen3-8B       & 4 train, eval 6  & $10$ \\
+    Weight space (LoRA) & train set ($\times7$)   & Qwen3-8B       & 7 train, eval 6  & $21$ \\
     \bottomrule
   \end{tabular}}
   \caption{The seven sweeps; each fixes the \S\ref{sec:exp_setup} configuration
@@ -476,8 +476,7 @@ Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
   cells, as neither seed of Gemma-2-9B/MNLI did
   (Table~\ref{tab:cross_arch_full}). The LoRA arm (\S\ref{sec:exp_lora})
   replaces the soft prompt with a rank-$8$ adapter and holds everything else
-  fixed; it has run four of the seven training sources, with DROP at seed~$0$
-  only ($10$ of its $12$ dispatched runs complete). Each secondary sweep uses a
+  fixed; it covers all seven training sources at three seeds. Each secondary sweep uses a
   pair spanning its regime---broad-QA vs.\ numeric (init: SQuAD, GSM8K),
   headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).}
   \label{tab:sweep_overview}
@@ -815,12 +814,9 @@ directly comparable to the soft-prompt cells of
 Figure~\ref{fig:transfer_matrix}.
 
 \paragraph{\textbf{Coverage.}}
-Four of the seven training sources have run, each to all three seeds
-$\{0,1,2\}$: SQuAD, BioASQ, DROP, and the pooled \texttt{mixed} source, for
-twelve completed runs. The SST-2, MNLI, and TriviaQA sources are dispatched to a
-separate completion sweep that has not finished, and appear nowhere in this
-paper. Compute is ${\approx}24$ GPU-hours on the same A40 across the twelve
-completed runs (${\approx}1.5$\,h per run after the one-time baseline pass).
+All seven training sources have run, each to all three seeds $\{0,1,2\}$, for
+twenty-one completed runs. Compute is ${\approx}38$ GPU-hours on the same A40
+across those runs (${\approx}1.5$\,h per run after the one-time baseline pass).
 
 \begin{table*}[tbp]
   \centering
@@ -835,16 +831,16 @@ completed runs (${\approx}1.5$\,h per run after the one-time baseline pass).
     DROP & $+0.00$ / $+0.00$ & $-0.03$ / $-0.03$ & $+0.50$ / $+0.54$ & $+0.06$ / $+0.09$ & $+0.14$ / $+0.36$ & $\mathbf{+0.44}$ / $\mathbf{+0.52}$ & $+0.14$ / $+0.19$ \\
     \texttt{mixed} & $+0.02$ / $+0.00$ & $+0.04$ / $+0.03$ & $+0.54$ / $+0.57$ & $-0.02$ / $+0.10$ & $+0.33$ / $+0.50$ & $+0.37$ / $+0.49$ & $+0.21$ / $+0.28$ \\
     \midrule
-    SST-2 & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
-    MNLI & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
-    TriviaQA & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
+    SST-2 & $\mathbf{+0.03}$ / $\mathbf{+0.01}$ & $-0.01$ / $-0.01$ & $+0.50$ / $+0.55$ & $+0.05$ / $+0.09$ & $+0.17$ / $+0.38$ & $+0.16$ / $+0.33$ & $+0.17$ / $+0.27$ \\
+    MNLI & $+0.00$ / $+0.00$ & $\mathbf{+0.07}$ / $\mathbf{+0.06}$ & $+0.46$ / $+0.53$ & $+0.05$ / $+0.08$ & $+0.12$ / $+0.32$ & $+0.12$ / $+0.29$ & $+0.15$ / $+0.24$ \\
+    TriviaQA & $+0.01$ / $+0.00$ & $-0.11$ / $-0.10$ & $+0.41$ / $+0.47$ & $\mathbf{+0.03}$ / $\mathbf{+0.12}$ & $+0.12$ / $+0.33$ & $+0.16$ / $+0.39$ & $+0.12$ / $+0.22$ \\
     \bottomrule
   \end{tabular}}
   \caption{Full LoRA transfer matrix, Qwen3-8B: $\Delta$exact-match\,/\,$\Delta$BERTScore-F1
-  against the same no-SP baseline, seed mean. Diagonals in bold. All four rows
-  are complete three-seed means over $\{0,1,2\}$. \textsc{x} marks the three
-  source rows whose runs have not finished---no value is claimed for them
-  anywhere in this paper. The
+  against the same no-SP baseline, seed mean. Diagonals in bold. All seven rows
+  are complete three-seed means over $\{0,1,2\}$; the three below the rule
+  completed after the soft-prompt analysis and are reported here for the first
+  time. The
   off-diagonal mean is over the five non-diagonal columns (all six for
   \texttt{mixed}, which has no diagonal). Unlike the soft-prompt matrix, this arm
   has no \texttt{mixed} \emph{evaluation} column.}
@@ -1118,16 +1114,15 @@ than by recovered factual content.
         (\S\ref{app:reeval}), which is the setting those numbers reflect.
   \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
         on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
-        Budget from logged per-run wall-clock, over the $133$ completed runs of
-        the seven sweeps: ${\approx}341$ GPU-hours in total, of which the Qwen3-8B
+        Budget from logged per-run wall-clock, over the $142$ completed runs of
+        the seven sweeps: ${\approx}355$ GPU-hours in total, of which the Qwen3-8B
         main-sweep arm is ${\approx}83$ ($21$ runs), the 0.6B/4B main-sweep arm
         ${\approx}47$ ($24$ runs), cross-arch (\texttt{mixed}) ${\approx}54$ ($6$),
         SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}40$
         ($22$), attention ${\approx}24$ ($12$), the initialization ablation
-        ${\approx}21$ ($16$), and the weight-space LoRA arm ${\approx}24$ ($12$;
+        ${\approx}21$ ($16$), and the weight-space LoRA arm ${\approx}38$ ($21$;
         \S\ref{app:lora}); the per-sweep figures are rounded independently and
-        so sum to one hour more than the total. The unfinished LoRA completion
-        sweep is excluded from both counts. The $12$-run 8B initialization control adds a further
+        so sum to one hour more than the total. The $12$-run 8B initialization control adds a further
         ${\approx}63$ GPU-hours, and the superseded 8B rows of the original
         three-scale main sweep a further ${\approx}22$.
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;

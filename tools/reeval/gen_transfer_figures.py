@@ -31,10 +31,9 @@ EV  = ['sst2','mnli','squad','triviaqa','bioasq','drop']
 SRC = ['sst2','mnli','squad','triviaqa','bioasq','drop','mixed']
 QW, MI, PH = 'Qwen3-8B', 'Mistral-7B-Instruct-v0.3', 'Phi-3.5-mini-instruct'
 LO = 'Qwen3-8B-LoRA-qv_r8'
-# LoRA sources with completed runs, in figure order. All four are complete
-# three-seed means; the sst2/mnli/triviaqa LoRA sources have not finished and
-# get no row.
-LORA_SRC = ['squad','bioasq','drop','mixed']
+# LoRA sources, in figure order -- all seven, each a complete three-seed mean.
+# Same order as the soft-prompt block so the two arms read row-for-row.
+LORA_SRC = list(SRC)
 LABEL = {'sst2':'SST-2','mnli':'MNLI','squad':'SQuAD','triviaqa':'TriviaQA',
          'bioasq':'BioASQ','drop':'DROP'}
 

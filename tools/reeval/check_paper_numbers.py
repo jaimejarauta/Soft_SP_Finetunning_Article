@@ -207,13 +207,14 @@ def lod(D, src):
 
 
 for src, dia, off in (('squad', '+0.57', '+0.08'), ('bioasq', '+0.53', '+0.08'),
-                      ('drop', '+0.44', '+0.14')):
+                      ('drop', '+0.44', '+0.14'), ('sst2', '+0.03', '+0.17'),
+                      ('mnli', '+0.07', '+0.15'), ('triviaqa', '+0.03', '+0.12')):
     ck(f"${dia}$" in main, f"LoRA {src} diagonal EM = {statistics.mean(LE[(src,src)]):+.3f}")
     ck(abs(lod(LE, src) - float(off)) < 5e-3,
        f"LoRA {src} off-diag EM = {lod(LE,src):+.3f} (paper {off})")
 ck(abs(lod(LE, 'mixed') - 0.21) < 5e-3, f"LoRA mixed off-diag EM = {lod(LE,'mixed'):+.3f}")
 nruns = len(set((r['train_dataset'], r['seed']) for r in lrows))
-ck(nruns == 12, f"LoRA completed runs = {nruns} (paper says 12)")
+ck(nruns == 21, f"LoRA completed runs = {nruns} (paper says 21)")
 # Every LoRA row the paper typesets must be a full three-seed mean; the paper no
 # longer carries a provisional row, so a short row here is a real error.
 short = {s: len(set(r['seed'] for r in lrows if r['train_dataset'] == s))
