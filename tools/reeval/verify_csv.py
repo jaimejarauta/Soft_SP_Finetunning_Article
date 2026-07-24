@@ -1,7 +1,7 @@
 import csv, statistics
 from collections import defaultdict
 f = float
-BASE = r'c:/Users/jarauta/Desktop/LLMs/SystemPromptFinetunning/'
+BASE = r'c:/dev/SystemPromptFinetunning/'
 rows  = list(csv.DictReader(open(BASE+'logs/reeval/corrected_matrix.csv', encoding='utf-8')))
 brows = list(csv.DictReader(open(BASE+'logs/reeval/corrected_baselines.csv', encoding='utf-8')))
 

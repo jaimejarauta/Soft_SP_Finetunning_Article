@@ -2,8 +2,8 @@
 import csv, re, statistics
 from collections import defaultdict
 f = float
-D = r'c:/Users/jarauta/Desktop/LLMs/SystemPromptFinetunning/logs/reeval/'
-P = r'c:/Users/jarauta/Desktop/LLMs/Soft_SP_Finetunning_Article/'
+D = r'c:/dev/SystemPromptFinetunning/logs/reeval/'
+P = r'c:/dev/Soft_SP_Finetunning_Article/'
 rows  = list(csv.DictReader(open(D+'corrected_matrix.csv', encoding='utf-8')))
 brows = list(csv.DictReader(open(D+'corrected_baselines.csv', encoding='utf-8')))
 EV = ['sst2','mnli','squad','triviaqa','bioasq','drop']
@@ -75,7 +75,7 @@ ck('SQuAD $+0.28$, BioASQ $+0.08$, DROP $+0.02$' in main,
    f"EM col means squad {col(E2,'squad'):.3f} bioasq {col(E2,'bioasq'):.3f} drop {col(E2,'drop'):.3f}")
 ck('$+0.24$/$+0.14$/$+0.15$ BERT/tok/EM' in main, f"mixed offdiag EM = {od(E2,QW,'mixed'):.3f}")
 ck('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM' in main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
-ck('SQuAD at $+0.03$ and TriviaQA at $+0.01$' in main,
+ck('(SQuAD $+0.03$, TriviaQA $+0.01$)' in main,
    f"squad/triviaqa offdiag EM = {od(E2,QW,'squad'):.3f}/{od(E2,QW,'triviaqa'):.3f}")
 ck('$+0.40$ (Mistral) and $+0.46$ (Phi)' in main,
    f"BERT offdiag Mistral {od(EB,MI,'mixed'):.3f} Phi {od(EB,PH,'mixed'):.3f}")
@@ -144,6 +144,53 @@ flips = [(k, statistics.mean(v)) for k, v in d3.items()
          if (statistics.mean(v) > 0) != (statistics.mean(agg('delta_em_v1') and [f(r['delta_em_v1']) for r in rows if (r['model'],r['train_dataset'],r['eval_benchmark']) == k]) > 0)]
 ck(max(abs(m) for _, m in flips) < 0.02, f"4 sign flips land within {max(abs(m) for _,m in flips):.3f} of zero")
 ck(len(flips) == 4, f"{len(flips)} sign flips")
+
+# ---------------------------------------------------------------- LoRA arm
+# Weight-space arm (Sec. 4.9 / App. S8). Same convention as above: every value
+# printed in the paper is recomputed from lora_matrix.csv, which is itself a
+# straight dump of the W&B sweep. The LoRA baseline must equal the published
+# corrected baseline, or the two arms are not comparable and nothing else here
+# is meaningful.
+import os
+lrows = list(csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                              'lora_matrix.csv'), encoding='utf-8')))
+EV6 = ['sst2', 'mnli', 'squad', 'triviaqa', 'bioasq', 'drop']
+
+
+def lagg(col):
+    dd = defaultdict(list)
+    for r in lrows:
+        dd[(r['train_dataset'], r['eval_benchmark'])].append(f(r[col]))
+    return dd
+
+
+LE, LB = lagg('delta_em_v2'), lagg('delta_bert')
+lbase = defaultdict(list)
+for r in lrows:
+    lbase[r['eval_benchmark']].append(f(r['baseline_em_v2']))
+worst = max(abs(statistics.mean(v) - [f(b['em_v2']) for b in brows
+                                      if b['model'] == QW and b['eval_benchmark'] == k][0])
+            for k, v in lbase.items())
+ck(worst < 5e-4, f"LoRA baseline vs published corrected baseline: max dev {worst:.6f}")
+
+
+def lod(D, src):
+    return statistics.mean([statistics.mean(D[(src, e)]) for e in EV6 if e != src])
+
+
+for src, dia, off in (('squad', '+0.57', '+0.08'), ('bioasq', '+0.53', '+0.08'),
+                      ('drop', '+0.45', '+0.14')):
+    ck(f"${dia}$" in main, f"LoRA {src} diagonal EM = {statistics.mean(LE[(src,src)]):+.3f}")
+    ck(abs(lod(LE, src) - float(off)) < 5e-3,
+       f"LoRA {src} off-diag EM = {lod(LE,src):+.3f} (paper {off})")
+ck(abs(lod(LE, 'mixed') - 0.21) < 5e-3, f"LoRA mixed off-diag EM = {lod(LE,'mixed'):+.3f}")
+ck(len(set((r['train_dataset'], r['seed']) for r in lrows)) == 10,
+   f"LoRA completed runs = {len(set((r['train_dataset'],r['seed']) for r in lrows))} (paper says 10)")
+ck(len(set(r['seed'] for r in lrows if r['train_dataset'] == 'drop')) == 1,
+   "DROP LoRA row must be n=1 (paper marks it provisional)")
+plen = sorted(f(r['trained_pred_len']) for r in lrows
+              if r['train_dataset'] == 'squad' and r['eval_benchmark'] == 'squad')
+ck('$12.1$/$12.3$/$11.6$' in supp, f"LoRA SQuAD pred_len = {'/'.join(f'{v:.1f}' for v in plen)}")
 
 print()
 print('=' * 60)

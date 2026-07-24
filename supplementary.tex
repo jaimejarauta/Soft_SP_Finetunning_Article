@@ -724,6 +724,121 @@ content from recovered format.
 \end{table}
 % ===== end inlined sections/appendix.tex =====
 
+\section{Weight-Space Arm: LoRA}
+\label{app:lora}
+
+This section backs Section~\ref{sec:exp_lora} and the bottom block of
+Figure~\ref{fig:transfer_matrix}.
+
+\paragraph{\textbf{Configuration.}}
+The arm replaces the soft prompt with a LoRA adapter (HuggingFace \texttt{peft},
+\texttt{LoraConfig}) on Qwen3-8B, arm \texttt{qv\_r8}: rank $r{=}8$,
+$\alpha{=}16$ (so $\alpha/r = 2$), applied to \texttt{q\_proj} and
+\texttt{v\_proj} in all $36$ layers, \texttt{lora\_dropout}${=}0.0$,
+\texttt{bias}${=}$\texttt{"none"}. This yields $3{,}833{,}856$ trainable
+parameters against $8{,}194{,}569{,}216$ total ($0.0468\%$), which is
+$58.5\times$ the soft prompt's $L{\times}d = 16{\times}4096 = 65{,}536$. The arm
+is therefore \emph{not} parameter-matched, and no claim in this paper is made per
+parameter; a rank-$1$ arm ($7.3\times$) exists in the configuration but was not
+run. Base weights stay frozen and were verified bitwise unchanged, and
+\texttt{lora\_B} is zero-initialised, so an untrained adapter is an exact no-op.
+
+\paragraph{\textbf{Protocol.}}
+Training is identical to the soft-prompt arm: teacher-forced cross-entropy on
+answer tokens only, $\eta{=}10^{-3}$, $150$ iterations of $50$ accumulated
+batches at batch size $2$, gradient checkpointing, three seeds $\{0,1,2\}$,
+restore-best on \texttt{val/token\_f1} with patience $0$, validation every $25$
+iterations on $100$ samples at a $64$-token decode budget. Evaluation is
+identical too: the same six benchmarks, $1000$ samples at offset $100$ ($224$ for
+BioASQ, its full split), a $256$-token decode budget, and the same v2 answer
+extractor. Checkpoints are selected on \texttt{restored\_best\_val\_score}, not
+on the W\&B summary \texttt{val/*} fields, which hold the last value rather than
+the best.
+
+\paragraph{\textbf{Baseline equivalence.}}
+The arm's baseline pass disables the adapter, which gives the bare model---the
+same no-SP baseline as the soft-prompt arm. This was checked rather than assumed:
+across all ten runs the recomputed baseline reproduces the published corrected
+baseline (\S\ref{app:reeval}) exactly on all six benchmarks (SST-2 $0.927$, MNLI
+$0.804$, SQuAD $0.337$, TriviaQA $0.430$, BioASQ $0.170$, DROP $0.327$ EM;
+BERTScore-F1 $0.986$/$0.827$/$0.319$/$0.210$/$0.067$/$0.322$), with a maximum
+deviation of $0.000$ to three decimals. Every $\Delta$ below is therefore
+directly comparable to the soft-prompt cells of
+Figure~\ref{fig:transfer_matrix}.
+
+\paragraph{\textbf{Coverage.}}
+Four of the seven training sources have run. The SST-2, MNLI, and TriviaQA
+sources are dispatched but not started (nine runs, a separate completion sweep)
+and appear nowhere in this paper. The DROP source
+has completed seed~$0$ only; its row is marked provisional throughout and must
+not be read as a three-seed mean. Compute is ${\approx}21$ GPU-hours on the same
+A40 across the ten completed runs (${\approx}1.5$\,h per run after the one-time
+baseline pass).
+
+\begin{table*}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Trained on & SST-2 & MNLI & SQuAD & TriviaQA & BioASQ & DROP & Off-diag.\ mean \\
+    \midrule
+    SQuAD & $+0.01$ / $+0.00$ & $-0.02$ / $-0.01$ & $\mathbf{+0.57}$ / $\mathbf{+0.58}$ & $+0.08$ / $+0.09$ & $+0.12$ / $+0.35$ & $+0.22$ / $+0.34$ & $+0.08$ / $+0.15$ \\
+    BioASQ & $-0.03$ / $-0.01$ & $-0.12$ / $-0.11$ & $+0.48$ / $+0.53$ & $+0.03$ / $+0.08$ & $\mathbf{+0.53}$ / $\mathbf{+0.60}$ & $+0.03$ / $+0.26$ & $+0.08$ / $+0.15$ \\
+    DROP$^{*}$ & $-0.00$ / $-0.00$ & $-0.01$ / $-0.01$ & $+0.50$ / $+0.55$ & $+0.05$ / $+0.08$ & $+0.16$ / $+0.37$ & $\mathbf{+0.45}$ / $\mathbf{+0.53}$ & $+0.14$ / $+0.20$ \\
+    \texttt{mixed} & $+0.02$ / $+0.00$ & $+0.04$ / $+0.03$ & $+0.54$ / $+0.57$ & $-0.02$ / $+0.10$ & $+0.33$ / $+0.50$ & $+0.37$ / $+0.49$ & $+0.21$ / $+0.28$ \\
+    \midrule
+    SST-2 & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
+    MNLI & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
+    TriviaQA & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Full LoRA transfer matrix, Qwen3-8B: $\Delta$exact-match\,/\,$\Delta$BERTScore-F1
+  against the same no-SP baseline, seed mean. Diagonals in bold.
+  $^{*}$The DROP row is seed~$0$ only ($n{=}1$) and provisional, so its
+  off-diagonal mean is provisional too; all other rows are complete three-seed
+  means over $\{0,1,2\}$. \textsc{x} marks the three source rows whose runs have
+  not been started---no value is claimed for them anywhere in this paper. The
+  off-diagonal mean is over the five non-diagonal columns (all six for
+  \texttt{mixed}, which has no diagonal). Unlike the soft-prompt matrix, this arm
+  has no \texttt{mixed} \emph{evaluation} column.}
+  \label{tab:lora_matrix}
+\end{table*}
+
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Same-dataset $\Delta$EM} & \multicolumn{3}{c}{Off-diagonal $\Delta$EM} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Trained on & s0 & s1 & s2 & s0 & s1 & s2 \\
+    \midrule
+    SQuAD          & $+0.568$ & $+0.556$ & $+0.574$ & $+0.100$ & $+0.064$ & $+0.083$ \\
+    BioASQ         & $+0.509$ & $+0.527$ & $+0.549$ & $+0.107$ & $+0.057$ & $+0.072$ \\
+    DROP           & $+0.452$ & ---      & ---      & $+0.140$ & ---      & ---      \\
+    \texttt{mixed} & ---      & ---      & ---      & $+0.222$ & $+0.210$ & $+0.205$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Per-seed LoRA exact-match deltas behind
+  Table~\ref{tab:lora_matrix}. Dashes on the DROP row are the two seeds still
+  running; dashes on the \texttt{mixed} row mark the absent diagonal. Seed
+  dispersion on the diagonals is small (population sd $0.009$ on SQuAD, $0.020$
+  on BioASQ), so the head-to-head gaps in
+  Table~\ref{tab:lora_vs_sp}---especially BioASQ, where LoRA leads the soft
+  prompt by $0.27$ EM---are far outside seed noise.}
+  \label{tab:lora_per_seed}
+\end{table}
+
+\paragraph{\textbf{Matched output format.}}
+The comparison in Section~\ref{sec:exp_lora} holds output form fixed. On the
+SQuAD diagonal the mean trained prediction length is $12.1$/$12.3$/$11.6$
+characters across seeds for LoRA and $12.3$/$13.3$/$12.6$ for the soft prompt,
+against $92.0$ characters for the untrained model. Both arms therefore collapse
+the response to the same bare span, and the accuracy difference between them is
+not a difference in verbosity or in how much of the answer's context survives.
+
 \section{Re-evaluation of the Untrained Baseline}
 \label{app:reeval}
 
@@ -958,14 +1073,16 @@ than by recovered factual content.
         (\S\ref{app:reeval}), which is the setting those numbers reflect.
   \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
         on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
-        Budget from logged per-run wall-clock, over the $121$ completed runs of
-        the six sweeps: ${\approx}317$ GPU-hours in total, of which the Qwen3-8B
+        Budget from logged per-run wall-clock, over the $131$ completed runs of
+        the seven sweeps: ${\approx}338$ GPU-hours in total, of which the Qwen3-8B
         main-sweep arm is ${\approx}83$ ($21$ runs), the 0.6B/4B main-sweep arm
         ${\approx}47$ ($24$ runs), cross-arch (\texttt{mixed}) ${\approx}54$ ($6$),
         SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}40$
-        ($22$), attention ${\approx}24$ ($12$), and the initialization ablation
-        ${\approx}21$ ($16$); the per-sweep figures are rounded independently and
-        so sum to one hour more than the total. The $12$-run 8B initialization control adds a further
+        ($22$), attention ${\approx}24$ ($12$), the initialization ablation
+        ${\approx}21$ ($16$), and the weight-space LoRA arm ${\approx}21$ ($10$;
+        \S\ref{app:lora}); the per-sweep figures are rounded independently and
+        so sum to one hour more than the total. The nine dispatched-but-unstarted
+        LoRA runs are excluded from both counts. The $12$-run 8B initialization control adds a further
         ${\approx}63$ GPU-hours, and the superseded 8B rows of the original
         three-scale main sweep a further ${\approx}22$.
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;
@@ -978,7 +1095,7 @@ than by recovered factual content.
 \item \textbf{Logging.} All training, validation, snap, and attention
         scalars stream to Weights \& Biases; raw per-prediction JSON dumps
         are written under \texttt{logs/training/}. Per-sweep W\&B sweep IDs for
-        the six sweeps of \cref{tab:sweep_overview} are withheld for anonymous
+        the seven sweeps of \cref{tab:sweep_overview} are withheld for anonymous
         review and will be released with the code on acceptance.
         gemma-2-9b/MNLI did not complete: its seed-$0$ run crashed after training
         but before final evaluation, and seed~$1$ was never dispatched, leaving

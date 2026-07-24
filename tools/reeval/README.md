@@ -1,11 +1,20 @@
 # Baseline re-evaluation tooling
 
 Scripts backing App. S8 ("Re-evaluation of the Untrained Baseline"). All read
-`../../../SystemPromptFinetunning/logs/reeval/corrected_{matrix,baselines}.csv`,
+`c:/dev/SystemPromptFinetunning/logs/reeval/corrected_{matrix,baselines}.csv`,
 which are the authoritative source for every Qwen3-8B and cross-architecture
 (`mixed`) number in the paper.
 
-Run from the `SystemPromptFinetunning` directory with `uv run python <script>`.
+`lora_matrix.csv` (in this directory) is the weight-space arm behind Sec. 4.9
+and App. S8 — a per-run, per-benchmark dump of W&B sweep `22x4c7er`
+(`trained/<bench>/{exact_match_v2,bert_score_f1}` minus the
+`baseline_no_sp/<bench>/*` counterparts). It covers the 10 completed runs only;
+the DROP source is seed 0 alone, and the sst2/mnli/triviaqa sources are absent
+because those runs have not started. Its baseline columns reproduce
+`corrected_baselines.csv` exactly, which is what makes the two arms comparable —
+`check_paper_numbers.py` asserts this first and everything else downstream of it.
+
+Run with `python <script>` from this repository root.
 
 | Script | Purpose |
 |---|---|

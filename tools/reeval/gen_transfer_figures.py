@@ -8,31 +8,48 @@ are carried over verbatim from the previous figures and flagged with a dagger.
 import csv, statistics
 from collections import defaultdict
 
+import os
 f = float
-DATA = r'c:/Users/jarauta/Desktop/LLMs/SystemPromptFinetunning/logs/reeval/'
-OUT  = r'c:/Users/jarauta/Desktop/LLMs/Soft_SP_Finetunning_Article/figures/src/'
+_HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = r'c:/dev/SystemPromptFinetunning/logs/reeval/'
+OUT  = os.path.join(_HERE, '..', '..', 'figures', 'src') + os.sep
+# Weight-space (LoRA) arm: pulled from W&B sweep 22x4c7er and kept alongside this
+# script, since it is not part of the soft-prompt re-evaluation CSVs.
+LORA = os.path.join(_HERE, 'lora_matrix.csv')
 
 rows  = list(csv.DictReader(open(DATA+'corrected_matrix.csv', encoding='utf-8')))
 brows = list(csv.DictReader(open(DATA+'corrected_baselines.csv', encoding='utf-8')))
+lrows = list(csv.DictReader(open(LORA, encoding='utf-8')))
 
 EV  = ['sst2','mnli','squad','triviaqa','bioasq','drop']
 SRC = ['sst2','mnli','squad','triviaqa','bioasq','drop','mixed']
 QW, MI, PH = 'Qwen3-8B', 'Mistral-7B-Instruct-v0.3', 'Phi-3.5-mini-instruct'
+LO = 'Qwen3-8B-LoRA-qv_r8'
+# LoRA sources with completed runs, in figure order. `drop` is seed 0 only; the
+# sst2/mnli/triviaqa LoRA sources have not been run and get no row.
+LORA_SRC = ['squad','bioasq','drop','mixed']
 LABEL = {'sst2':'SST-2','mnli':'MNLI','squad':'SQuAD','triviaqa':'TriviaQA',
          'bioasq':'BioASQ','drop':'DROP'}
 
 base = {m: {(b['model'], b['eval_benchmark']): f(b[m]) for b in brows}
         for m in ('em_v2','bert')}
+# The LoRA arm disables the adapter for its baseline pass, so its no-SP baseline
+# is the same bare Qwen3-8B; verified to reproduce corrected_baselines.csv exactly.
+for m in ('em_v2','bert'):
+    for e in EV:
+        base[m][(LO, e)] = base[m][(QW, e)]
 
 
-def agg(col):
+def agg(col, src=None):
     d = defaultdict(list)
-    for r in rows:
+    for r in (rows if src is None else src):
         d[(r['model'], r['train_dataset'], r['eval_benchmark'])].append(f(r[col]))
     return {k: statistics.mean(v) for k, v in d.items()}
 
 
 DELTA = {'em_v2': agg('delta_em_v2'), 'bert': agg('delta_bert')}
+for m, c in (('em_v2','delta_em_v2'), ('bert','delta_bert')):
+    DELTA[m].update(agg(c, lrows))
 
 # `mixed` eval column: not re-scored -> carried over from the previous figures.
 MIXED_COL = {
@@ -46,18 +63,34 @@ MIXED_COL = {
 MIXED_BASE = {'em_v2': {QW: .43, MI: .27, PH: .28},
               'bert':  {QW: .43, MI: .31, PH: .26}}
 
-MATRIX_ROWS = [(QW, s) for s in SRC] + [(MI,'mixed'), (PH,'mixed')]
+MATRIX_ROWS = ([(QW, s) for s in SRC] + [(MI,'mixed'), (PH,'mixed')]
+               + [(LO, s) for s in LORA_SRC])
+BLOCKS = (7, 2, len(LORA_SRC))   # Qwen3-8B soft prompt | cross-arch | Qwen3-8B LoRA
 DX = 1.20          # column pitch (cm)
 CH = 0.92          # row pitch / cell height (cm); DX/CH is the cell aspect ratio
 ASPECT = DX / CH   # 1.304 -- preserved when the grid is narrowed
-GAPX = 0.40        # extra space between the Qwen block and the cross-arch block
+GAPX = 0.40        # extra space between blocks
 
 
 def ys_for(h=CH, top=8.00):
-    """Row centres: seven Qwen rows, a gap, then the two cross-arch rows."""
-    rows = [top - k*h for k in range(7)]
-    rows += [rows[-1] - (h + GAPX) - k*h for k in range(2)]
+    """Row centres: seven Qwen rows, the two cross-arch rows, the LoRA rows.
+
+    Blocks are separated by GAPX and, in `panel`, by a dashed rule drawn at the
+    midpoint of each gap.
+    """
+    rows = [top - k*h for k in range(BLOCKS[0])]
+    for n in BLOCKS[1:]:
+        rows += [rows[-1] - (h + GAPX) - k*h for k in range(n)]
     return rows
+
+
+def block_splits():
+    """Indices of the first row of each block after the first."""
+    out, k = [], 0
+    for n in BLOCKS[:-1]:
+        k += n
+        out.append(k)
+    return out
 
 
 YS = ys_for()
@@ -149,6 +182,10 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
         elif model == QW:
             nm = r'\texttt{mixed}' if src == 'mixed' else LABEL[src]
             A(rf'  \node[lbldark, anchor=east] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}}};')
+        elif model == LO:
+            nm = r'\texttt{mixed}' if src == 'mixed' else LABEL[src]
+            tag = r'(LoRA, $n{=}1$)' if src == 'drop' else '(LoRA)'
+            A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\{tag}}};')
         else:
             nm = 'Mistral-7B' if model == MI else 'Phi-3.5'
             A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\(mixed)}};')
@@ -159,24 +196,33 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
                 style += ', diag'
             A(rf'  \node[cell, {style}] at ({xs[e]:.2f}, {y:.2f}) '
               rf'{{\shortstack{{{num(d)}\\[-1.5pt]{{\baseline{{{small(b)}}}}}}}}};')
-        dm, bm = MIXED_COL[metric][(model, src)], MIXED_BASE[metric][model]
-        # Carried over at the original decode budget: coloured on the same scale
-        # as the re-scored cells, but ruled off with a dashed border and flagged
-        # with the header dagger so it is never mistaken for a corrected value.
-        style = cellfill(dm) + (', diag' if src == 'mixed' else ', stalemark')
-        A(rf'  \node[cell, {style}] at ({xmix:.2f}, {y:.2f}) '
-          rf'{{\shortstack{{{num(dm)}\\[-1.5pt]{{\baseline{{{small(bm)}}}}}}}}};')
+        if model == LO:
+            # The LoRA arm evaluates on the six single-task benchmarks only; the
+            # carried-over `mixed` column has no weight-space counterpart.
+            A(rf'  \node[cell, blind, stalemark] at ({xmix:.2f}, {y:.2f}) {{---}};')
+        else:
+            dm, bm = MIXED_COL[metric][(model, src)], MIXED_BASE[metric][model]
+            # Carried over at the original decode budget: coloured on the same scale
+            # as the re-scored cells, but ruled off with a dashed border and flagged
+            # with the header dagger so it is never mistaken for a corrected value.
+            style = cellfill(dm) + (', diag' if src == 'mixed' else ', stalemark')
+            A(rf'  \node[cell, {style}] at ({xmix:.2f}, {y:.2f}) '
+              rf'{{\shortstack{{{num(dm)}\\[-1.5pt]{{\baseline{{{small(bm)}}}}}}}}};')
         od, hp = offdiag(metric, model, src), headroom_pct(metric, model, src)
         A(rf'  \node[cell, {sumfill(od)}] at ({xoff:.2f}, {y:.2f}) {{{num(od)}}};')
         A(rf'  \node[cell, {pctfill(hp)}] at ({xpct:.2f}, {y:.2f}) '
           rf'{{${"+" if hp >= 0 else "-"}{abs(hp):.0f}\%$}};')
 
     A(rf'  \draw[gray!55, thick] ({x0+5.5*dx:.2f},{top:.2f}) -- ({x0+5.5*dx:.2f},{bot:.2f});')
+    # The LoRA `mixed` row has no mixed-column cell, so it gets no diagonal box.
     diag_xy = [f'{(xmix if src == "mixed" else xs[src]):.2f}/{y:.2f}'
-               for (model, src), y in zip(MATRIX_ROWS, ys)]
+               for (model, src), y in zip(MATRIX_ROWS, ys)
+               if not (model == LO and src == 'mixed')]
     A(r'  \foreach \cx/\cy in {' + ','.join(diag_xy) + '}')
     A(rf'    \draw[black, line width=1pt] (\cx,\cy) ++({-hw:.3f},{-hh:.3f}) rectangle ++({dx:.3f},{h:.3f});')
-    A(rf'  \draw[gray!70, line width=0.9pt, dashed] ({x0-0.8333*dx:.2f},{(ys[6]+ys[7])/2:.2f}) -- ({x0+9.0333*dx:.2f},{(ys[6]+ys[7])/2:.2f});')
+    for k in block_splits():
+        A(rf'  \draw[gray!70, line width=0.9pt, dashed] ({x0-0.8333*dx:.2f},{(ys[k-1]+ys[k])/2:.2f})'
+          rf' -- ({x0+9.0333*dx:.2f},{(ys[k-1]+ys[k])/2:.2f});')
     return L
 
 
@@ -217,12 +263,26 @@ LEGEND = [
 # two summary columns) is stated in the LaTeX caption instead.
 
 
+BLOCK_NAMES = ['Qwen3-8B', 'Other arch.', 'LoRA (8B)']
+
+
+def block_axis_labels(x, h=CH):
+    """Rotated block captions, centred on each block; grows with the row count."""
+    ys, out, k = ys_for(h), [], 0
+    for name, n in zip(BLOCK_NAMES, BLOCKS):
+        mid = (ys[k] + ys[k+n-1]) / 2
+        out.append(rf'  \node[lbl, rotate=90, anchor=south, font=\scriptsize\bfseries,'
+                   rf' align=center] at ({x:.2f}, {mid:.2f}) {{{name}}};')
+        k += n
+    return out
+
+
 def build_single(metric, fname):
+    ys = ys_for()
+    mid = (ys[0] + ys[-1]) / 2
     L = [r'\input{_preamble}', r'\begin{document}'] + STYLES + panel(metric, 0.00) + [
-        r'  \node[lbl, rotate=90, anchor=south] at (-2.80, 4.12) {Trained on $\downarrow$};',
-        r'  \node[lbl, rotate=90, anchor=south, font=\scriptsize\bfseries] at (-2.22, 5.24) {Qwen3-8B};',
-        r'  \node[lbl, rotate=90, anchor=south, font=\scriptsize\bfseries, align=center] at (-2.22, 0.70) {Other arch.};',
-    ] + LEGEND + [r'\end{tikzpicture}', r'\end{document}']
+        rf'  \node[lbl, rotate=90, anchor=south] at (-2.80, {mid:.2f}) {{Trained on $\downarrow$}};',
+    ] + block_axis_labels(-2.22) + LEGEND + [r'\end{tikzpicture}', r'\end{document}']
     open(OUT + fname, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
     print('wrote', fname)
 
@@ -269,12 +329,13 @@ def build_dual(fname):
     L.append(r'  \begin{scope}[xshift=1.7cm]')
     L += panel('bert', 12.54)
     L.append(r'  \end{scope}')
+    ys = ys_for()
+    mid = (ys[0] + ys[-1]) / 2
     L += [
-        r'  \node[lbl, rotate=90, anchor=south] at (-3.2, 4.12) {Trained on $\downarrow$};',
-        r'  \node[lbl, rotate=90, anchor=south, font=\scriptsize\bfseries] at (-2.6, 5.24) {Qwen3-8B};',
-        r'  \node[lbl, rotate=90, anchor=south, font=\scriptsize\bfseries, align=center] at (-2.6, 0.70) {Other arch.};',
+        rf'  \node[lbl, rotate=90, anchor=south] at (-3.2, {mid:.2f}) {{Trained on $\downarrow$}};',
+    ] + block_axis_labels(-2.6) + [
         # As in build_single: no explanatory text inside the picture.
-        r'  \begin{scope}[shift={(15.54,-1.10)}]',
+        rf'  \begin{{scope}}[shift={{(15.54,{ys[-1]-CH/2-0.75:.2f})}}]',
         r'    \node[lbl, anchor=east] at (-0.3, 0) {$\Delta$ vs.\ own no-SP baseline:};',
         r'    \shade[left color=red!75, right color=green!75] (-0.1,-0.15) rectangle (5.0,0.15);',
         r'    \draw[gray!50] (-0.1,-0.15) rectangle (5.0,0.15);',
