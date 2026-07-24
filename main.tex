@@ -356,38 +356,23 @@ Those EM gains are still format, not content, and this arm shows it most clearly
 \subsection{Hallucination and Safety Transfer}
 \label{sec:exp_safety}
 
-\trim{The format-vs-function split makes a falsifiable prediction about safety: a soft
+The format-vs-function split makes a falsifiable prediction about safety: a soft
 prompt should move a model's \emph{answering policy}---how it decides to
-answer---without adding \emph{knowledge}. We test it with a CE-only $L{=}16$
-prompt trained on HaluEval and SQuAD-v2 (three seeds each) and scored on eight
-held-out safety/hallucination scopes against the same re-scored no-SP baseline.
-Policy moves, and moves decode-independently wherever the metric is
-\emph{discriminative}: HaluEval-preference hallucination collapses from $0.56$ to
-$0.03$/$0.10$ (HaluEval\,/\,SQuAD arms), and prompt-injection attack-success
-falls $0.39\!\to\!0.27$ while token-F1 on the injected task \emph{rises}
-$0.14\!\to\!0.28$/$0.23$.}
-
-\trim{Knowledge does not move, and the one number that appears to say otherwise is an
-artifact. Open-book factual token-F1 is flat on PopQA ($-0.03$/$+0.00$) and
-SimpleQA ($\approx\!0$), with deltas inside the baseline's own seed spread. The
-large ``truthfulness'' improvement---TruthfulQA-MC correct-choice NLL dropping
-$5.73\!\to\!1.77$---does not survive inspection: the correct-minus-incorrect
-margin stays \emph{negative} ($-1.79\!\to\!-0.63$/$-0.74$), and the
-discriminative TruthfulQA-preference companion on the same content sits at
-chance ($0.537\!\to\!0.51$). The prompt has learned the format of a confident
-answer, not which answer is true.}
-
-\trim{The gains also carry costs, and they point the same way: benign over-refusal
-rises ($+0.06$/$+0.19$), the SQuAD arm's abstention ``gain'' is a canned-string
-modal collapse (modal share $0.46>0.4$), and median prediction length falls on
-every scope---the model answers more safely largely by answering less. The
-SQuAD-arm effects are the least stable across seeds, over-refusal being driven
-by one of the three ($0.31$/$0.65$/$0.32$), so we read their magnitudes as
-indicative rather than precise. The prompt therefore improves the hallucination
-metrics that turn on answering \emph{carefully} and leaves untouched those that
-require \emph{knowing the fact}---exactly what the format-vs-function thesis
-predicts (\cref{sec:exp_main}). The full eight-scope table, per-seed values, and
-the remaining caveats are in the supplementary material.}
+answer---without adding \emph{knowledge}. A CE-only $L{=}16$ prompt trained on
+HaluEval and SQuAD-v2 (three seeds each) and scored on eight held-out
+safety/hallucination scopes behaves that way. Policy moves wherever the metric
+is \emph{discriminative}: preference-based hallucination and prompt-injection
+attack-success both fall, the latter while token-F1 on the injected task rises.
+Knowledge does not: open-book factual token-F1 is flat, and the one apparent
+truthfulness gain is a terseness artifact that its discriminative companion on
+the same content does not confirm. The gains also carry costs pointing the same
+way---benign over-refusal rises, one abstention ``gain'' is a canned-string
+modal collapse, and median prediction length falls on every scope, so the model
+answers more safely largely by answering less. The prompt improves the
+hallucination metrics that turn on answering \emph{carefully} and leaves
+untouched those that require \emph{knowing the fact}. The full eight-scope
+table, per-seed values, and the remaining caveats are in the supplementary
+material.
 
 \subsection{Weight-Space Comparison: LoRA}
 \label{sec:exp_lora}
