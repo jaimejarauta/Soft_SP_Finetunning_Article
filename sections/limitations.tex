@@ -11,8 +11,8 @@ cross-architecture transfer matrix, other backbones, and encoder--decoder models
 remain untested.
 \textbf{Weight-space arm:} the LoRA comparison (\cref{sec:exp_lora}) is Qwen3-8B
 only, so the cross-architecture rows have no weight-space counterpart; it covers
-four of the seven training sources (DROP at one seed, provisional; SST-2, MNLI
-and TriviaQA not run); it is not parameter-matched ($58.5\times$ the soft
+four of the seven training sources at three seeds each (SST-2, MNLI and
+TriviaQA unfinished); it is not parameter-matched ($58.5\times$ the soft
 prompt's trainable parameters, so no per-parameter claim is made, and the
 parameter-matched rank-$1$ arm was not run); and it was not put through the snap
 or attention diagnostics, so nothing here bears on those findings.

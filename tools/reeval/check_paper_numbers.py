@@ -3,6 +3,16 @@ import csv, re, statistics
 from collections import defaultdict
 f = float
 D = r'c:/dev/SystemPromptFinetunning/logs/reeval/'
+# The two corrected_*.csv files are produced in the training repo under logs/,
+# which is gitignored there -- they were deleted once and had to be rebuilt from
+# the surviving W&B re-eval runs. A verified copy is therefore kept in this
+# directory and tracked; prefer the training repo when it is present, fall back
+# to the copy when it is not.
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__)) + _os.sep
+if not _os.path.exists(D + 'corrected_matrix.csv'):
+    D = _HERE
+
 P = r'c:/dev/Soft_SP_Finetunning_Article/'
 rows  = list(csv.DictReader(open(D+'corrected_matrix.csv', encoding='utf-8')))
 brows = list(csv.DictReader(open(D+'corrected_baselines.csv', encoding='utf-8')))
@@ -197,15 +207,24 @@ def lod(D, src):
 
 
 for src, dia, off in (('squad', '+0.57', '+0.08'), ('bioasq', '+0.53', '+0.08'),
-                      ('drop', '+0.45', '+0.14')):
+                      ('drop', '+0.44', '+0.14')):
     ck(f"${dia}$" in main, f"LoRA {src} diagonal EM = {statistics.mean(LE[(src,src)]):+.3f}")
     ck(abs(lod(LE, src) - float(off)) < 5e-3,
        f"LoRA {src} off-diag EM = {lod(LE,src):+.3f} (paper {off})")
 ck(abs(lod(LE, 'mixed') - 0.21) < 5e-3, f"LoRA mixed off-diag EM = {lod(LE,'mixed'):+.3f}")
-ck(len(set((r['train_dataset'], r['seed']) for r in lrows)) == 10,
-   f"LoRA completed runs = {len(set((r['train_dataset'],r['seed']) for r in lrows))} (paper says 10)")
-ck(len(set(r['seed'] for r in lrows if r['train_dataset'] == 'drop')) == 1,
-   "DROP LoRA row must be n=1 (paper marks it provisional)")
+nruns = len(set((r['train_dataset'], r['seed']) for r in lrows))
+ck(nruns == 12, f"LoRA completed runs = {nruns} (paper says 12)")
+# Every LoRA row the paper typesets must be a full three-seed mean; the paper no
+# longer carries a provisional row, so a short row here is a real error.
+short = {s: len(set(r['seed'] for r in lrows if r['train_dataset'] == s))
+         for s in set(r['train_dataset'] for r in lrows)}
+ck(all(v == 3 for v in short.values()), f"all LoRA sources at 3 seeds: {short}")
+# Per-seed table in App. S8 quotes population sd, matching the paper convention.
+for s, want in (('squad', 0.007), ('bioasq', 0.016), ('drop', 0.006)):
+    v = [f(r['delta_em_v2']) for r in lrows
+         if r['train_dataset'] == s and r['eval_benchmark'] == s]
+    ck(abs(statistics.pstdev(v) - want) < 5e-4,
+       f"LoRA {s} diagonal population sd = {statistics.pstdev(v):.4f} (paper {want})")
 plen = sorted(f(r['trained_pred_len']) for r in lrows
               if r['train_dataset'] == 'squad' and r['eval_benchmark'] == 'squad')
 ck('$12.1$/$12.3$/$11.6$' in supp, f"LoRA SQuAD pred_len = {'/'.join(f'{v:.1f}' for v in plen)}")

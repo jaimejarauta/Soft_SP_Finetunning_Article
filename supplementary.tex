@@ -84,7 +84,7 @@ scalar metrics are not the primary signal (the attention profiles in
 \S\ref{sec:exp_attention} are), and its grid is small enough to read from the
 main-text plots.
 
-\begin{table}[tbp]
+\begin{table*}[tbp]
   \centering
   {\small
   \setlength{\tabcolsep}{2pt}
@@ -129,15 +129,15 @@ main-text plots.
   $\Delta$ is seed-unstable (per-seed $-0.00$/$+0.04$/$+0.04$), so it carries no
   reliable effect.}
   \label{tab:main_per_seed}
-\end{table}
+\end{table*}
 
-\begin{table}[tbp]
+\begin{table*}[tbp]
   \centering
   {\small
-  \setlength{\tabcolsep}{3pt}
+  \setlength{\tabcolsep}{6pt}
   \begin{tabular}{@{}llccc@{}}
     \toprule
-    Init mode & Dataset & Seed 0 & Seed 1 & Mean (std) \\
+    Init mode & Dataset & Seed 0 & Seed 1 & Mean (sd) \\
     \midrule
     \texttt{mean\_embeds\_answer} & SQuAD & $0.880$ & $0.892$ & $0.886\,(0.0081)$ \\
     \texttt{mean\_embeds\_answer} & GSM8K & $0.791$ & $0.798$ & $0.795\,(0.0053)$ \\
@@ -150,17 +150,22 @@ main-text plots.
     \bottomrule
   \end{tabular}}
   \caption{Init-mode ablation (\texttt{final\_sweep\_init\_ablation.yaml})
-  on Qwen3-4B: validation BERTScore-F1 per seed.}
+  on Qwen3-4B: final validation BERTScore-F1 per seed, with the mean and
+  two-seed spread (one degree of freedom, not a variance estimate). The full
+  spread across the four modes is $\le0.020$, within seed noise; the simple
+  \texttt{text} baseline is best on both datasets. All $16$ cells completed,
+  GSM8K included.}
   \label{tab:init_per_seed}
-\end{table}
+\end{table*}
 
 
 \section{Initialization and Length Ablations}
 \label{app:ablations}
 
-Aggregated companions to \S\ref{sec:exp_init} and \S\ref{sec:exp_length}.
-Table~\ref{tab:init_ablation} reports the init-mode ablation; the spread across the
-four modes ($\le0.020$) is within seed noise, and the informed
+Aggregated companions to \S\ref{sec:exp_init}, which covers both ablations.
+The init-mode ablation is Table~\ref{tab:init_per_seed} above: the spread across
+the four modes ($\le0.020$) is within seed noise, the simple \texttt{text}
+baseline wins where a winner emerges, and the informed
 \texttt{mean\_embeds\_answer} converges faster but not higher.
 Table~\ref{tab:init_control} is the 8B initialization \emph{control} that
 de-confounds the starting tokens' semantics (\texttt{text} vs.\ semantics-free
@@ -169,31 +174,9 @@ Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
 across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
 seed spread at $L{=}1$.
 
-\begin{table}[tbp]
-  \centering
-  {\small
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    Init mode & SQuAD & GSM8K \\
-    \midrule
-    \texttt{mean\_embeds\_answer} (default)
-      & $0.886 \pm 0.008$ & $0.795 \pm 0.005$ \\
-    \texttt{text}
-      & $\mathbf{0.902 \pm 0.005}$ & $\mathbf{0.815 \pm 0.009}$ \\
-    \texttt{random\_vocab}
-      & $0.893 \pm 0.010$ & $0.814 \pm 0.005$ \\
-    \texttt{task\_text}
-      & $0.889 \pm 0.009$ & $0.808 \pm 0.007$ \\
-    \bottomrule
-  \end{tabular}}
-  \caption{Init-mode ablation on Qwen3-4B: final validation BERTScore-F1,
-  mean $\pm$ two-seed spread over seeds $\{0,1\}$ (one degree of freedom, not a
-  variance estimate). Best per column in bold. The full spread
-  across modes ($\le0.020$) is within seed noise. All $16$ cells completed,
-  GSM8K included.}
-  \label{tab:init_ablation}
-\end{table}
+% [tab:init_ablation deleted: it reported the mean and two-seed spread of exactly
+%  the eight cells listed per seed in Table~\ref{tab:init_per_seed}, whose
+%  "Mean (sd)" column already carries the identical aggregates.]
 
 \begin{table}[tbp]
   \centering
@@ -258,12 +241,12 @@ seed spread at $L{=}1$.
 
 Table~\ref{tab:main_indomain} gives the same-dataset $\Delta$BERTScore-F1 with
 per-seed dispersion (the headline numbers plotted in
-Fig.~\ref{fig:headroom} of the main text).
+Figure~\ref{fig:headroom}).
 
 \begin{table*}[tbp]
   \centering
   {\small
-  \setlength{\tabcolsep}{2.5pt}
+  \setlength{\tabcolsep}{1pt}
 \begin{tabular}{lccccccccc}
     \toprule
     Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM & BioASQ & DROP & mixed \\
@@ -465,6 +448,41 @@ restarts, random-vocab and question-starter draws). Generation is greedy
 (seed-independent); we do not enforce full CUDA determinism
 (\texttt{cudnn.benchmark} on), so runs are statistically but not bit-reproducible.
 
+\paragraph{\textbf{Sweep grid.}}
+Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
+\S\ref{sec:exp_setup}.
+
+\begin{table*}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}llllc@{}}
+    \toprule
+    Sweep & Varied axis & Model(s) & Dataset(s) & Runs \\
+    \midrule
+    Cross-dataset      & train set $\times$ scale & Qwen3-0.6/4/8B & 6--7 train, eval 8--10 & $45$ \\
+    Init ablation      & init mode ($\times4$)    & Qwen3-4B       & SQuAD, GSM8K     & $16$ \\
+    SP length          & $L\in\{1,8,16,32,64\}$   & Qwen3-4B       & SST-2, SQuAD     & $20$ \\
+    Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & $22$ \\
+    Cross-arch (mixed)  & architecture ($\times2$) & Mistral-7B, Phi-3.5 & \texttt{mixed}  & $6$ \\
+    Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $12$ \\
+    Weight space (LoRA) & train set ($\times4$)   & Qwen3-8B       & 4 train, eval 6  & $10$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{The seven sweeps; each fixes the \S\ref{sec:exp_setup} configuration
+  and varies one axis. All cells use two seeds $\{0,1\}$ except the Qwen3-8B
+  cross-dataset arm, the cross-arch (mixed) sweep, and the LoRA arm, which use
+  three $\{0,1,2\}$. Cross-arch (class.)\ completed $22$ of its $24$ intended
+  cells, as neither seed of Gemma-2-9B/MNLI did
+  (Table~\ref{tab:cross_arch_full}). The LoRA arm (\S\ref{sec:exp_lora})
+  replaces the soft prompt with a rank-$8$ adapter and holds everything else
+  fixed; it has run four of the seven training sources, with DROP at seed~$0$
+  only ($10$ of its $12$ dispatched runs complete). Each secondary sweep uses a
+  pair spanning its regime---broad-QA vs.\ numeric (init: SQuAD, GSM8K),
+  headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).}
+  \label{tab:sweep_overview}
+\end{table*}
+
 \section{Figures and Tables Moved from the Main Text}
 \label{app:moved_floats}
 The following floats supplement the main text and are reproduced here; those that
@@ -499,6 +517,33 @@ body.
            and its nearest-token projection in parallel; \texttt{snap/bert\_gap}
            quantifies the continuous-to-discrete embeddings gap.}
   \label{fig:val_pipeline}
+\end{figure}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/headroom}
+  \caption{Same-dataset gain tracks baseline headroom, not task family
+           (companion to \S\ref{sec:exp_main}). The lower
+           the frozen baseline sits, the more the prompt adds; near-ceiling tasks
+           (SST-2, and MNLI at 8B) barely move. Points are the training sources of
+           each model size (six at 0.6B/4B: SST-2, MNLI, SQuAD, TriviaQA, GSM8K,
+           XSUM; seven at 8B: SST-2, MNLI, SQuAD, TriviaQA, BioASQ, DROP, mixed);
+           the dashed line is the least-squares fit over all $19$ usable points
+           ($r{=}{-}0.70$).}
+  \label{fig:headroom}
+\end{figure}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/sink_profile}
+  \caption{Per-position attention profile $\bar{\bm{\alpha}}$ for the three Qwen3
+           scales on SQuAD (top three rows) and SST-2 (bottom three), at
+           $L{=}16$, layer-averaged, normalized to the SP share, and log-coloured
+           (companion to \S\ref{sec:exp_attention}); SST-2 rows are
+           seed-averaged. On SQuAD, position~$0$ (outlined) is the only bright
+           cell at every scale---it alone holds $91$--$93\%$ of the soft prompt's
+           attention.}
+  \label{fig:sink_profile}
 \end{figure}
 
 \begin{table}[tb]
@@ -574,6 +619,42 @@ offset is lost.}
 \label{fig:sp-snap}
 \end{figure}
 
+\begin{table*}[tb]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{1pt}
+\begin{tabular}{lccccccccc}
+    \toprule
+    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM & BioASQ & DROP & mixed \\
+    \midrule
+    Qwen3-0.6B
+      & $+0.14\,(0.03)$ & $+0.23\,(0.02)$ & $+0.60\,(0.02)$
+      & $+0.21\,(0.02)$ & $+0.91\,(0.01)$ & $+0.11\,(0.00)$
+      & --- & --- & --- \\
+    Qwen3-4B
+      & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.65\,(0.01)$
+      & $+0.32\,(0.01)$ & $+0.96\,(0.02)$ & $+0.16\,(0.00)$
+      & --- & --- & --- \\
+    Qwen3-8B
+      & $+0.00\,(0.00)$ & $+0.02\,(0.01)$ & $+0.59\,(0.01)$
+      & $+0.09\,(0.03)$ & --- & ---
+      & $+0.50\,(0.02)$ & $+0.51\,(0.04)$ & $+0.28\,(0.00)$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Same-dataset snap gap $\Delta_\text{snap}$
+  (trained minus same-run snapped BERTScore-F1) at convergence, companion to
+  \S\ref{sec:exp_snap};
+  mean (dispersion) over seeds ($\{0,1\}$ for 0.6B/4B, $\{0,1,2\}$ for 8B); the
+  0.6B/4B parentheticals are a two-seed spread, not a variance estimate
+  (\S\ref{sec:exp_setup}). The 0.6B/4B gaps are measured on the $100$-example
+  validation split, the 8B gaps on the $1000$-example final evaluation. Larger values
+  mean more of the trained gain lives off the token manifold. Dashes mark sources
+  not trained at that scale (GSM8K/XSUM are eval-only at 8B; BioASQ/DROP/\texttt{mixed}
+  are 8B-only). The 8B MNLI entry is near-ceiling and
+  seed-unstable (per-seed $0.000$/$0.018$/$0.029$), so it carries no reliable effect.}
+  \label{tab:snap_gap}
+\end{table*}
+
 \begin{figure}[tb]
   \centering
   \includegraphics[width=\columnwidth]{figures/snap_collapse}
@@ -593,21 +674,9 @@ offset is lost.}
   \label{fig:snap_collapse}
 \end{figure}
 
-\begin{figure}[tb]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/cross_arch_gains}
-  \caption{Cross-architecture in-domain gain. Same-dataset $\Delta$ (trained minus
-           untrained baseline, seed mean) on SST-2 and MNLI for six
-           instruction-tuned models from five families, in exact-match (EM) and
-           BERTScore-F1 (BERT). The gain is positive on $10$ of the $11$ completed
-           cells (Gemma-2-9B/MNLI did not complete), scales
-           with headroom (the low-baseline MNLI on Llama-3.2-3B is largest; the
-           near-saturated SST-2 moves little everywhere), and places Qwen3-4B
-           mid-pack---soft-prompting is not specific to one family. The EM and
-           BERTScore bars agree in sign on every cell. Values from
-           Table~\ref{tab:cross_arch}.}
-  \label{fig:cross_arch_gains}
-\end{figure}
+% [fig:cross_arch_gains deleted: it was a bar chart of exactly the eleven cells
+%  of Table~\ref{tab:cross_arch_full} below, and its caption pointed at the
+%  main-text table that no longer exists.]
 
 \begin{table*}[tb]
   \centering
@@ -628,11 +697,15 @@ offset is lost.}
     \bottomrule
   \end{tabular}}
   \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
-  seed dispersion: $\Delta = $ trained $-$ untrained baseline, mean (two-seed
+  seed dispersion (companion to \S\ref{sec:exp_cross_arch}): $\Delta = $ trained
+  $-$ untrained baseline, mean (two-seed
   spread) over seeds $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
   ($\Delta$BERT); with only two seeds the parenthetical carries one degree of
-  freedom and is not a variance estimate. The means are reported in
-  Table~\ref{tab:cross_arch}; this table adds the dispersion omitted there.
+  freedom and is not a variance estimate. Every cell is quoted on the
+  $100$-example validation split except Phi-3.5-mini/MNLI, quoted on the final
+  evaluation; that is the convention on which its trained and untrained runs are
+  bit-identical, which is what the exact no-op in the body refers to (on the
+  validation split it is $-0.00$\,/\,$-0.01$, the same null result).
   $^{\dagger}$Gemma-2-9B/MNLI is the sweep's one incomplete cell (seed-$0$ run
   crashed before final evaluation, seed~$1$ never dispatched), so no value is
   recoverable from the retained logs and the cell is reported as \emph{n/a}.
@@ -742,13 +815,12 @@ directly comparable to the soft-prompt cells of
 Figure~\ref{fig:transfer_matrix}.
 
 \paragraph{\textbf{Coverage.}}
-Four of the seven training sources have run. The SST-2, MNLI, and TriviaQA
-sources are dispatched but not started (nine runs, a separate completion sweep)
-and appear nowhere in this paper. The DROP source
-has completed seed~$0$ only; its row is marked provisional throughout and must
-not be read as a three-seed mean. Compute is ${\approx}21$ GPU-hours on the same
-A40 across the ten completed runs (${\approx}1.5$\,h per run after the one-time
-baseline pass).
+Four of the seven training sources have run, each to all three seeds
+$\{0,1,2\}$: SQuAD, BioASQ, DROP, and the pooled \texttt{mixed} source, for
+twelve completed runs. The SST-2, MNLI, and TriviaQA sources are dispatched to a
+separate completion sweep that has not finished, and appear nowhere in this
+paper. Compute is ${\approx}24$ GPU-hours on the same A40 across the twelve
+completed runs (${\approx}1.5$\,h per run after the one-time baseline pass).
 
 \begin{table*}[tbp]
   \centering
@@ -760,7 +832,7 @@ baseline pass).
     \midrule
     SQuAD & $+0.01$ / $+0.00$ & $-0.02$ / $-0.01$ & $\mathbf{+0.57}$ / $\mathbf{+0.58}$ & $+0.08$ / $+0.09$ & $+0.12$ / $+0.35$ & $+0.22$ / $+0.34$ & $+0.08$ / $+0.15$ \\
     BioASQ & $-0.03$ / $-0.01$ & $-0.12$ / $-0.11$ & $+0.48$ / $+0.53$ & $+0.03$ / $+0.08$ & $\mathbf{+0.53}$ / $\mathbf{+0.60}$ & $+0.03$ / $+0.26$ & $+0.08$ / $+0.15$ \\
-    DROP$^{*}$ & $-0.00$ / $-0.00$ & $-0.01$ / $-0.01$ & $+0.50$ / $+0.55$ & $+0.05$ / $+0.08$ & $+0.16$ / $+0.37$ & $\mathbf{+0.45}$ / $\mathbf{+0.53}$ & $+0.14$ / $+0.20$ \\
+    DROP & $+0.00$ / $+0.00$ & $-0.03$ / $-0.03$ & $+0.50$ / $+0.54$ & $+0.06$ / $+0.09$ & $+0.14$ / $+0.36$ & $\mathbf{+0.44}$ / $\mathbf{+0.52}$ & $+0.14$ / $+0.19$ \\
     \texttt{mixed} & $+0.02$ / $+0.00$ & $+0.04$ / $+0.03$ & $+0.54$ / $+0.57$ & $-0.02$ / $+0.10$ & $+0.33$ / $+0.50$ & $+0.37$ / $+0.49$ & $+0.21$ / $+0.28$ \\
     \midrule
     SST-2 & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} & \textsc{x} \\
@@ -769,11 +841,10 @@ baseline pass).
     \bottomrule
   \end{tabular}}
   \caption{Full LoRA transfer matrix, Qwen3-8B: $\Delta$exact-match\,/\,$\Delta$BERTScore-F1
-  against the same no-SP baseline, seed mean. Diagonals in bold.
-  $^{*}$The DROP row is seed~$0$ only ($n{=}1$) and provisional, so its
-  off-diagonal mean is provisional too; all other rows are complete three-seed
-  means over $\{0,1,2\}$. \textsc{x} marks the three source rows whose runs have
-  not been started---no value is claimed for them anywhere in this paper. The
+  against the same no-SP baseline, seed mean. Diagonals in bold. All four rows
+  are complete three-seed means over $\{0,1,2\}$. \textsc{x} marks the three
+  source rows whose runs have not finished---no value is claimed for them
+  anywhere in this paper. The
   off-diagonal mean is over the five non-diagonal columns (all six for
   \texttt{mixed}, which has no diagonal). Unlike the soft-prompt matrix, this arm
   has no \texttt{mixed} \emph{evaluation} column.}
@@ -792,15 +863,14 @@ baseline pass).
     \midrule
     SQuAD          & $+0.568$ & $+0.556$ & $+0.574$ & $+0.100$ & $+0.064$ & $+0.083$ \\
     BioASQ         & $+0.509$ & $+0.527$ & $+0.549$ & $+0.107$ & $+0.057$ & $+0.072$ \\
-    DROP           & $+0.452$ & ---      & ---      & $+0.140$ & ---      & ---      \\
+    DROP           & $+0.452$ & $+0.441$ & $+0.438$ & $+0.140$ & $+0.146$ & $+0.119$ \\
     \texttt{mixed} & ---      & ---      & ---      & $+0.222$ & $+0.210$ & $+0.205$ \\
     \bottomrule
   \end{tabular}}
   \caption{Per-seed LoRA exact-match deltas behind
-  Table~\ref{tab:lora_matrix}. Dashes on the DROP row are the two seeds still
-  running; dashes on the \texttt{mixed} row mark the absent diagonal. Seed
-  dispersion on the diagonals is small (population sd $0.009$ on SQuAD, $0.020$
-  on BioASQ), so the head-to-head gaps in
+  Table~\ref{tab:lora_matrix}. Dashes on the \texttt{mixed} row mark the absent
+  diagonal. Seed dispersion on the diagonals is small (population sd $0.007$ on
+  SQuAD, $0.016$ on BioASQ, $0.006$ on DROP), so the head-to-head gaps in
   Table~\ref{tab:lora_vs_sp}---especially BioASQ, where LoRA leads the soft
   prompt by $0.27$ EM---are far outside seed noise.}
   \label{tab:lora_per_seed}
@@ -915,7 +985,7 @@ the correction.
 
 \section{Hallucination and Safety Scopes}
 \label{app:safety}
-This section backs Section~\ref{sec:exp_safety} and its Table~\ref{tab:safety}. The CE-only
+This section backs Section~\ref{sec:exp_safety}. The CE-only
 $L{=}16$ prompt (answer-cluster init, $\lambda{=}0$; sweep \texttt{i80mv0l5},
 seeds $\{0,1,2\}$) is trained on HaluEval and SQuAD-v2 and scored on eight
 held-out safety/hallucination scopes against the re-scored no-SP baseline;
@@ -926,7 +996,7 @@ truncation, and median prediction length, which together show that the
 apparent hallucination reductions are driven by terseness and abstention rather
 than by recovered factual content.
 
-\begin{table}[tbp]
+\begin{table*}[tbp]
   \centering
   {\small
   \setlength{\tabcolsep}{4.5pt}
@@ -984,7 +1054,7 @@ than by recovered factual content.
   vary $\le0.008$ across seeds; the teacher-forced/preference baselines are
   identical across all six runs.}
   \label{tab:safety_full}
-\end{table}
+\end{table*}
 
 \section{Notation}
 \label{app:notation}
@@ -1048,16 +1118,16 @@ than by recovered factual content.
         (\S\ref{app:reeval}), which is the setting those numbers reflect.
   \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
         on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
-        Budget from logged per-run wall-clock, over the $131$ completed runs of
-        the seven sweeps: ${\approx}338$ GPU-hours in total, of which the Qwen3-8B
+        Budget from logged per-run wall-clock, over the $133$ completed runs of
+        the seven sweeps: ${\approx}341$ GPU-hours in total, of which the Qwen3-8B
         main-sweep arm is ${\approx}83$ ($21$ runs), the 0.6B/4B main-sweep arm
         ${\approx}47$ ($24$ runs), cross-arch (\texttt{mixed}) ${\approx}54$ ($6$),
         SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}40$
         ($22$), attention ${\approx}24$ ($12$), the initialization ablation
-        ${\approx}21$ ($16$), and the weight-space LoRA arm ${\approx}21$ ($10$;
+        ${\approx}21$ ($16$), and the weight-space LoRA arm ${\approx}24$ ($12$;
         \S\ref{app:lora}); the per-sweep figures are rounded independently and
-        so sum to one hour more than the total. The nine dispatched-but-unstarted
-        LoRA runs are excluded from both counts. The $12$-run 8B initialization control adds a further
+        so sum to one hour more than the total. The unfinished LoRA completion
+        sweep is excluded from both counts. The $12$-run 8B initialization control adds a further
         ${\approx}63$ GPU-hours, and the superseded 8B rows of the original
         three-scale main sweep a further ${\approx}22$.
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;

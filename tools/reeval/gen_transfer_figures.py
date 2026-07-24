@@ -12,6 +12,12 @@ import os
 f = float
 _HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = r'c:/dev/SystemPromptFinetunning/logs/reeval/'
+# The corrected_*.csv files are produced in the training repo under logs/, which
+# is gitignored there -- they were deleted once and had to be rebuilt from the
+# surviving W&B re-eval runs. A verified copy is tracked in this directory;
+# prefer the training repo when present, fall back to the copy when not.
+if not os.path.exists(DATA + 'corrected_matrix.csv'):
+    DATA = _HERE + os.sep
 OUT  = os.path.join(_HERE, '..', '..', 'figures', 'src') + os.sep
 # Weight-space (LoRA) arm: pulled from W&B sweep 22x4c7er and kept alongside this
 # script, since it is not part of the soft-prompt re-evaluation CSVs.
@@ -25,8 +31,9 @@ EV  = ['sst2','mnli','squad','triviaqa','bioasq','drop']
 SRC = ['sst2','mnli','squad','triviaqa','bioasq','drop','mixed']
 QW, MI, PH = 'Qwen3-8B', 'Mistral-7B-Instruct-v0.3', 'Phi-3.5-mini-instruct'
 LO = 'Qwen3-8B-LoRA-qv_r8'
-# LoRA sources with completed runs, in figure order. `drop` is seed 0 only; the
-# sst2/mnli/triviaqa LoRA sources have not been run and get no row.
+# LoRA sources with completed runs, in figure order. All four are complete
+# three-seed means; the sst2/mnli/triviaqa LoRA sources have not finished and
+# get no row.
 LORA_SRC = ['squad','bioasq','drop','mixed']
 LABEL = {'sst2':'SST-2','mnli':'MNLI','squad':'SQuAD','triviaqa':'TriviaQA',
          'bioasq':'BioASQ','drop':'DROP'}
@@ -184,8 +191,7 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
             A(rf'  \node[lbldark, anchor=east] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}}};')
         elif model == LO:
             nm = r'\texttt{mixed}' if src == 'mixed' else LABEL[src]
-            tag = r'(LoRA, $n{=}1$)' if src == 'drop' else '(LoRA)'
-            A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\{tag}}};')
+            A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\(LoRA)}};')
         else:
             nm = 'Mistral-7B' if model == MI else 'Phi-3.5'
             A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\(mixed)}};')
