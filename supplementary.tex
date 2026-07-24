@@ -27,7 +27,9 @@
 \usepackage{amsmath,amssymb,bm}
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage{rotating}          % sidewaysfigure* for the landscape dual-metric matrix
+% \usepackage{rotating}        % was: sidewaysfigure* for the landscape dual-metric
+                               % matrix, removed (illegible at AAAI type sizes;
+                               % superseded by Fig. 2 of the main text)
 \usepackage[capitalize]{cleveref}
 
 \usepackage{xr}              % import labels from the main paper (no hyperref)
@@ -375,38 +377,11 @@ $\{0,1\}$ between the trained soft prompt and the same-run untrained baseline, r
 are the six training sources, and columns the eight evaluation datasets (the older
 ten-dataset design's two extra held-out targets are dropped for consistency with
 the 8B taxonomy; the retained cells are unchanged). Table~\ref{tab:transfer_metric}
-reports the 8B transfer ranking under the three metrics, and
-Figure~\ref{fig:transfer_dual} gives the full transfer matrix scored under both
-exact-match and BERTScore-F1 side by side, exposing where the two metrics diverge.
+reports the 8B transfer ranking under the three metrics; the full 8B matrix
+scored under both exact-match and BERTScore-F1 side by side, which is where the
+two metrics visibly diverge, is Figure~\ref{fig:transfer_matrix} of the main
+text.
 
-\begin{sidewaysfigure*}[p]
-  \centering
-  \includegraphics[width=\textheight]{figures/transfer_matrix_dual}
-  \caption{\textbf{Dual-metric cross-dataset transfer, scored two ways.}
-  The Qwen3-8B main sweep (top block, seven training sources) and the two
-  cross-architecture \texttt{mixed} rows (bottom, labelled \texttt{(mixed)}),
-  evaluated under \emph{exact-match} (left) and \emph{BERTScore-F1} (right). Each
-  cell shows $\Delta$ over the row-model's \emph{own} no-SP baseline (large) with
-  that baseline beneath it (small, gray); diagonals (train${=}$eval, and the
-  \texttt{mixed} column) are outlined, and the rightmost two columns of each panel are
-  the off-diagonal mean over the six non-\texttt{mixed} columns, raw and then
-  headroom-normalized (\emph{\% of headroom}: each $\Delta$ divided by the room available to
-  move---$1-b$ for gains, $b-f$ for drops, $b$ the cell's own baseline and $f$ the
-  metric floor, $0$ for EM and $-0.5$ for BERTScore-F1---so a small gain on a
-  saturated target is not read as a small effect). In each panel, columns where the metric is a blind spot for
-  the dataset are greyed out---light label, grey cells, no red/green fill---and their
-  values are printed for completeness only, not to be read as gains or losses. Both
-  panels are scored against the corrected untrained baseline (\S\ref{app:reeval}),
-  which the EM panel is the more sensitive to. The panels expose where the metrics
-  diverge: the extractive diagonals are comparable under the two metrics after the
-  correction (SQuAD $+0.54$ EM vs.\ $+0.57$ BERT), while the pooled \texttt{mixed}
-  prompt transfers positively under \emph{both} metrics on all three backbones
-  (off-diagonal EM $+0.15$ Qwen, $+0.33$ Mistral, $+0.26$ Phi) whereas the
-  single-task classification sources shrink toward zero or negative under
-  exact-match.
-  \review{DUPLICATE --- RECOMMENDATION: \textbf{keep the body figure (\cref{fig:transfer_matrix}, now a single side-by-side EM${+}$BERT float) and delete this one.} It carries no value the pair does not, and it is the only float in either document whose type is illegible at AAAI sizes. Measured: this picture is $820$\,pt wide natural (was $1032$\,pt---a footer node was missing a \texttt{text width} and set as one long line, which I fixed); scaled to \texttt{width=\textbackslash textheight} it renders cell values at $5.5$\,pt and the grey baselines at $4.0$\,pt, against AAAI's $6.5$\,pt floor for reduced type. The body pair renders the same values at $7.0$\,pt and $5.0$\,pt. There is no placement that fixes this: a side-by-side dual needs $18$ numeric columns across the page, which is ${\approx}4$\,pt type in a \texttt{figure*} and ${\approx}1.6$\,pt in one column. Making a side-by-side legible would mean dropping either the per-cell baselines or the \%-of-headroom column---a content cut I have not made. The dark/light assignment is now evidence-based (see \cref{fig:transfer_matrix} caption): BERTScore greys only SST-2/MNLI, and DROP is coloured.}}
-  \label{fig:transfer_dual}
-\end{sidewaysfigure*}
 
 \begin{table}[tbp]
   \centering

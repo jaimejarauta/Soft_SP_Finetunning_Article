@@ -24,10 +24,11 @@ reasoning, and summarization (code, dialogue, multi-step reasoning) are not
 evaluated.
 % NOTE: this file is not \input by main.tex or supplementary.tex (the compiled
 % limitations text lives inline in the conclusion). Kept in sync for reference.
-% >>> REVIEW [early-stopping conflict + 8B metric-dependence]: see \S\ref{sec:exp_setup}. <<<
-\textbf{Metric alignment:} BERTScore-F1 is the primary metric (and the
-early-stopping signal for the 0.6B/4B and cross-architecture sweeps; the 8B main
-sweep restores-best on token-F1), so same-dataset gains on generative tasks
+\textbf{Metric alignment:} BERTScore-F1 is the primary metric, and the
+early-stopping signal for the 0.6B/4B and cross-architecture (\texttt{mixed})
+sweeps; the 8B main sweep and the LoRA arm restore-best on token-F1, and the
+cross-architecture classification sweep stops on exact match
+(\cref{sec:exp_setup}). Same-dataset gains on generative tasks
 (especially GSM8K) may inflate relative to lexical metrics. Same-dataset rankings
 hold under EM and token-F1, and 4B cross-dataset transfer is metric-invariant; at
 8B, cross-dataset transfer is BERTScore-driven (only the pooled \texttt{mixed}
