@@ -88,14 +88,17 @@ for name, src, Dm, B in (('EM', fem, E2, base['em_v2']), ('BERT', fbe, EB, base[
 ck('$+0.54$ exact match (SQuAD, Qwen3-8B)' in main, f"abstract SQuAD EM = {E2[(QW,'squad','squad')]:.3f} -> +0.55")
 ck('$+0.54$ EM\\,/\\,$+0.57$ BERT at 8B' in main,
    f"8B SQuAD diag EM {E2[(QW,'squad','squad')]:.3f} / BERT {EB[(QW,'squad','squad')]:.3f}")
-for lbl, v, txt in (('SQuAD', E2[(QW,'squad','squad')], '$+0.54$ (SQuAD)'),
-                    ('DROP',  E2[(QW,'drop','drop')],   '$+0.28$ (DROP)'),
-                    ('BioASQ',E2[(QW,'bioasq','bioasq')],'$+0.26$ (BioASQ)'),
-                    ('MNLI',  E2[(QW,'mnli','mnli')],   '$+0.03$ (MNLI)'),
-                    ('SST-2', E2[(QW,'sst2','sst2')],   '$+0.02$ (SST-2)')):
+# The 2026-07 "claim-first" prose restructure reworded these quotes (e.g.
+# "$+0.54$ SQuAD" inside the headroom-ordering parenthesis instead of
+# "$+0.54$ (SQuAD)"); the patterns below track the current sentences.
+for lbl, v, txt in (('SQuAD', E2[(QW,'squad','squad')], '$+0.54$ SQuAD'),
+                    ('DROP',  E2[(QW,'drop','drop')],   '$+0.28$ DROP'),
+                    ('BioASQ',E2[(QW,'bioasq','bioasq')],'$+0.26$ BioASQ'),
+                    ('MNLI',  E2[(QW,'mnli','mnli')],   '$+0.03$ MNLI'),
+                    ('SST-2', E2[(QW,'sst2','sst2')],   '$+0.02$ SST-2')):
     ck(txt in main and abs(round(v,2) - f(txt.split('$')[1])) < 1e-9, f"diag EM {lbl} = {v:+.3f} -> {txt}")
-ck('the TriviaQA diagonal is $-0.01$' in main and round(E2[(QW,'triviaqa','triviaqa')],2) == -0.01,
-   f"TriviaQA diag EM = {E2[(QW,'triviaqa','triviaqa')]:+.3f} (sign flip)")
+ck('TriviaQA         & $-0.01$ & $+0.03$' in main and round(E2[(QW,'triviaqa','triviaqa')],2) == -0.01,
+   f"TriviaQA diag EM = {E2[(QW,'triviaqa','triviaqa')]:+.3f} (sign flip; quoted in tab:lora_vs_sp SP column)")
 ck(f'SQuAD ($+0.30$), BioASQ ($+0.21$), and DROP ($+0.09$)' in main,
    f"BERT col means squad {col(EB,'squad'):.3f} bioasq {col(EB,'bioasq'):.3f} drop {col(EB,'drop'):.3f}")
 ck('MNLI ($-0.07$)' in main, f"BERT col mean mnli = {col(EB,'mnli'):.3f}")
@@ -105,9 +108,9 @@ ck('$+0.24$/$+0.14$/$+0.15$ BERT/tok/EM' in main, f"mixed offdiag EM = {od(E2,QW
 ck('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM' in main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
 ck('(SQuAD $+0.03$, TriviaQA $+0.01$)' in main,
    f"squad/triviaqa offdiag EM = {od(E2,QW,'squad'):.3f}/{od(E2,QW,'triviaqa'):.3f}")
-ck('$+0.40$ (Mistral) and $+0.46$ (Phi)' in main,
+ck('$+0.40$ for Mistral and $+0.46$ for Phi' in main,
    f"BERT offdiag Mistral {od(EB,MI,'mixed'):.3f} Phi {od(EB,PH,'mixed'):.3f}")
-ck('$+0.33$ EM for Mistral, $+0.26$ for Phi' in main,
+ck('$+0.33$ and $+0.26$ EM off-diagonal' in main,
    f"EM offdiag Mistral {od(E2,MI,'mixed'):.3f} Phi {od(E2,PH,'mixed'):.3f}")
 ck_prose('$+0.54$ BERT on both SQuAD and BioASQ', main,
    f"Mistral BERT squad {EB[(MI,'mixed','squad')]:.3f} bioasq {EB[(MI,'mixed','bioasq')]:.3f}")
@@ -176,18 +179,23 @@ ck(len(flips) == 4, f"{len(flips)} sign flips")
 # ---------------------------------------------------------------- LoRA arm
 # Weight-space arm (Sec. 4.9 / App. S8). Same convention as above: every value
 # printed in the paper is recomputed from lora_matrix.csv, which is itself a
-# straight dump of the W&B sweep. The LoRA baseline must equal the published
-# corrected baseline, or the two arms are not comparable and nothing else here
-# is meaningful.
+# straight dump of W&B sweep eqwuao4y (the 21-run r=8 re-run that added the
+# `mixed` evaluation column; it supersedes 22x4c7er/iu849c7n as provenance).
+# Three of its runs (squad s0/s2, mixed s2) are marked "crashed" on W&B because
+# the logger lost its heartbeat after the final evaluation completed; their
+# trained_* values are recomputed from the logged per-sample prediction
+# artifacts (em/f1 exactly; bert from the synced run log at 4 dp). The LoRA
+# baseline must equal the published corrected baseline, or the two arms are not
+# comparable and nothing else here is meaningful.
 import os
 lrows = list(csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                               'lora_matrix.csv'), encoding='utf-8')))
 EV6 = ['sst2', 'mnli', 'squad', 'triviaqa', 'bioasq', 'drop']
 
 
-def lagg(col):
+def lagg(col, rows_=None):
     dd = defaultdict(list)
-    for r in lrows:
+    for r in (rows_ if rows_ is not None else lrows):
         dd[(r['train_dataset'], r['eval_benchmark'])].append(f(r[col]))
     return dd
 
@@ -195,7 +203,8 @@ def lagg(col):
 LE, LB = lagg('delta_em_v2'), lagg('delta_bert')
 lbase = defaultdict(list)
 for r in lrows:
-    lbase[r['eval_benchmark']].append(f(r['baseline_em_v2']))
+    if r['eval_benchmark'] != 'mixed':   # mixed has no published-baseline row; own anchor
+        lbase[r['eval_benchmark']].append(f(r['baseline_em_v2']))
 worst = max(abs(statistics.mean(v) - [f(b['em_v2']) for b in brows
                                       if b['model'] == QW and b['eval_benchmark'] == k][0])
             for k, v in lbase.items())
@@ -206,9 +215,9 @@ def lod(D, src):
     return statistics.mean([statistics.mean(D[(src, e)]) for e in EV6 if e != src])
 
 
-for src, dia, off in (('squad', '+0.57', '+0.08'), ('bioasq', '+0.53', '+0.08'),
-                      ('drop', '+0.44', '+0.14'), ('sst2', '+0.03', '+0.17'),
-                      ('mnli', '+0.07', '+0.15'), ('triviaqa', '+0.03', '+0.12')):
+for src, dia, off in (('squad', '+0.57', '+0.06'), ('bioasq', '+0.54', '+0.07'),
+                      ('drop', '+0.45', '+0.15'), ('sst2', '+0.03', '+0.17'),
+                      ('mnli', '+0.07', '+0.17'), ('triviaqa', '+0.03', '+0.12')):
     ck(f"${dia}$" in main, f"LoRA {src} diagonal EM = {statistics.mean(LE[(src,src)]):+.3f}")
     ck(abs(lod(LE, src) - float(off)) < 5e-3,
        f"LoRA {src} off-diag EM = {lod(LE,src):+.3f} (paper {off})")
@@ -221,14 +230,40 @@ short = {s: len(set(r['seed'] for r in lrows if r['train_dataset'] == s))
          for s in set(r['train_dataset'] for r in lrows)}
 ck(all(v == 3 for v in short.values()), f"all LoRA sources at 3 seeds: {short}")
 # Per-seed table in App. S8 quotes population sd, matching the paper convention.
-for s, want in (('squad', 0.007), ('bioasq', 0.016), ('drop', 0.006)):
+for s, want in (('squad', 0.010), ('bioasq', 0.009), ('drop', 0.003)):
     v = [f(r['delta_em_v2']) for r in lrows
          if r['train_dataset'] == s and r['eval_benchmark'] == s]
     ck(abs(statistics.pstdev(v) - want) < 5e-4,
        f"LoRA {s} diagonal population sd = {statistics.pstdev(v):.4f} (paper {want})")
-plen = sorted(f(r['trained_pred_len']) for r in lrows
-              if r['train_dataset'] == 'squad' and r['eval_benchmark'] == 'squad')
-ck('$12.1$/$12.3$/$11.6$' in supp, f"LoRA SQuAD pred_len = {'/'.join(f'{v:.1f}' for v in plen)}")
+plen = [f(r['trained_pred_len']) for r in sorted(
+        (r for r in lrows if r['train_dataset'] == 'squad' and r['eval_benchmark'] == 'squad'),
+        key=lambda r: r['seed'])]
+ck('$11.5$/$13.0$/$11.4$' in supp, f"LoRA SQuAD pred_len s0/s1/s2 = {'/'.join(f'{v:.1f}' for v in plen)}")
+
+# ------------------------------------------------------- LoRA rank-1 arm
+# Capacity-ladder companion (W&B sweep 6vh8txcv): qv_r1, 479,232 trainable
+# parameters (7.3x the soft prompt), 4 sources x 3 seeds, six-column eval only.
+l1rows = list(csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                               'lora_matrix_r1.csv'), encoding='utf-8')))
+L1 = lagg('delta_em_v2', l1rows)
+l1base = defaultdict(list)
+for r in l1rows:
+    l1base[r['eval_benchmark']].append(f(r['baseline_em_v2']))
+worst1 = max(abs(statistics.mean(v) - [f(b['em_v2']) for b in brows
+                                       if b['model'] == QW and b['eval_benchmark'] == k][0])
+             for k, v in l1base.items())
+ck(worst1 < 5e-4, f"LoRA r1 baseline vs published corrected baseline: max dev {worst1:.6f}")
+nruns1 = len(set((r['train_dataset'], r['seed']) for r in l1rows))
+ck(nruns1 == 12, f"LoRA r1 completed runs = {nruns1} (paper says 12)")
+for src, dia, off in (('squad', '+0.58', '+0.08'), ('bioasq', '+0.50', '+0.05'),
+                      ('drop', '+0.45', '+0.15')):
+    ck(abs(statistics.mean(L1[(src, src)]) - float(dia)) < 5e-3,
+       f"LoRA r1 {src} diagonal EM = {statistics.mean(L1[(src,src)]):+.3f} (paper {dia})")
+    ck(abs(lod(L1, src) - float(off)) < 5e-3,
+       f"LoRA r1 {src} off-diag EM = {lod(L1,src):+.3f} (paper {off})")
+ck(abs(lod(L1, 'mixed') - 0.20) < 5e-3, f"LoRA r1 mixed off-diag EM = {lod(L1,'mixed'):+.3f}")
+ck('$7.3\\times$' in main or '7.3$\\times$' in main, "main quotes the 7.3x rank-1 parameter ratio")
+ck('$479{,}232$' in supp, "supp quotes the rank-1 trainable-parameter count")
 
 print()
 print('=' * 60)

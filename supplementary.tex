@@ -14,13 +14,13 @@
 \frenchspacing  % DO NOT CHANGE THIS
 \setcounter{secnumdepth}{2}
 
-% Anonymize / clear PDF metadata at build time (Overleaf-safe, pure pdfTeX).
+% Anonymize PDF metadata at build time (Overleaf-safe, pure pdfTeX).
 \pdfinfoomitdate=1        % no CreationDate / ModDate timestamps
 \pdfsuppressptexinfo=-1   % no PTEX.Fullbanner in embedded objects
 \pdftrailerid{}           % deterministic /ID (reproducible, non-identifying)
+% Keep \pdfinfo exactly as the AAAI-27 author kit ships it -- do not add
+% /Creator, /Producer, /Title or /Author. (Mirrors main.tex.)
 \pdfinfo{
-/Creator ()
-/Producer ()
 /TemplateVersion (2027.1)
 }
 
@@ -53,11 +53,30 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
 
-% TEMPORARY author-review marker (remove before submission).
-\providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
+% ==== TEMPORARY DRAFTING MARKERS -- MUST BE NEUTRALIZED BEFORE SUBMISSION ====
+% AAAI-27 author kit: "you may not use color in the text". Mirrors main.tex --
+% flip to \draftmarkersfalse to ship. \wip is the former \trim (renamed: "\trim"
+% is in Table 1, "Commands that must not be used"); it is currently unused here
+% but defined so markup can move between the two documents freely.
+\newif\ifdraftmarkers
+\draftmarkerstrue        % <-- SET TO \draftmarkersfalse BEFORE SUBMITTING
+\ifdraftmarkers
+  \providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
+  \providecommand{\wip}[1]{{\normalfont\color{blue}#1}}
+  % Changed-text marker: red running text, mirrors main.tex (2026-07 final-sweep
+  % updates awaiting author review).
+  \providecommand{\rev}[1]{{\normalfont\color{red}#1}}
+\else
+  \providecommand{\review}[1]{}
+  \providecommand{\wip}[1]{#1}
+  \providecommand{\rev}[1]{#1}
+\fi
 
 \graphicspath{{figures/}{sections/}}
-\raggedbottom
+
+% REMOVED (AAAI-27 compliance): \raggedbottom -- it overrides the \flushbottom
+% set by aaai2027.sty, and the kit forbids any command "that alter[s] that
+% design, including [...] spacing, floats, margins".
 
 % Number supplementary sections/floats/equations with an "S" prefix so they are
 % unambiguous when cited from the main paper ("Supp. Tab. S2", "Supp. Fig. S1").
@@ -66,8 +85,29 @@
 \renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\theequation}{S\arabic{equation}}
 
-\title{Supplementary Material:\\Soft System Prompt Optimization and Analysis for
-  Instruction-Tuned Language Models}
+% ============ OPEN ISSUE: Overfull \vbox (37.6pt) on page 1 ============
+% Page 1 column 1 overruns the text block by 37.6pt and pushes aaai2027.sty's
+% anonymity slug into the bottom margin. AAAI: "You must fix any overflow into
+% the margin (that means no overfull boxes in LaTeX). Nothing is permitted to
+% intrude into the margin or gutter."
+%
+% Cause (isolated by compiling once with \nocopyright: overfull count 0 -> the
+% slug is the whole of it): the style file contributes the notice via a custom
+% \insert whose height the page builder does not reserve when column 1 of the
+% \twocolumn title page is filled edge-to-edge with body text. main.tex escapes
+% it only because its column-1 break happens to land ~40pt short; if main.tex is
+% trimmed further this can reappear there too -- tools/check_paper.sh gates on it.
+%
+% NOT fixable from here without one of:
+%   (a) modifying aaai2027.sty -- forbidden ("You must not make any changes to
+%       the aaai style file"), or
+%   (b) shortening page 1 column 1 by ~3 lines (S1/S2/S3 opening paragraphs).
+% (b) is a content call. Shortening the title from three lines to two below did
+% not release enough space on its own, but is kept as it is closer to the
+% main-paper title anyway.
+% =======================================================================
+\title{Supplementary Material: Soft System Prompt Optimization\\
+  and Analysis for Instruction-Tuned Language Models}
 \author{Anonymous Submission}
 \affiliations{}
 
@@ -173,6 +213,10 @@ de-confounds the starting tokens' semantics (\texttt{text} vs.\ semantics-free
 Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
 across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
 seed spread at $L{=}1$.
+\review{Table~\ref{tab:length} is to be replaced wholesale by the in-flight
+3-seed re-run of the whole ladder (see the note in the main text's
+Sec.~4.3); on SQuAD its $L{=}1$/seed-$1$ run diverged outright (best-val
+$0.246$), which the current two-seed table cannot show.}
 
 % [tab:init_ablation deleted: it reported the mean and two-seed spread of exactly
 %  the eight cells listed per seed in Table~\ref{tab:init_per_seed}, whose
@@ -410,19 +454,28 @@ text.
   \label{tab:transfer_metric}
 \end{table}
 
-\begin{figure}[tbp]
+% Promoted to figure* (both columns). At \columnwidth this 385.5pt-wide figure
+% was scaled DOWN x0.62, printing its \scriptsize labels at 4.3pt -- against
+% AAAI's "Labels and other text with the actual illustration must be at least
+% nine-point type." Across both columns it scales UP x1.31, so the same labels
+% print at ~9.2pt. It also relieves page 1, whose first column previously
+% overran the text block by 37.6pt (Overfull \vbox) and pushed the style file's
+% anonymity slug into the bottom margin.
+\begin{figure*}[tbp]
   \centering
-  \includegraphics[width=\columnwidth]{figures/transfer_matrix_0p6b}
+  \includegraphics[width=\textwidth]{figures/transfer_matrix_0p6b}
   \caption{Cross-dataset transfer matrix for Qwen3-0.6B (mean over seeds
            $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
            evaluation datasets). Same construction as Figure~\ref{fig:transfer_matrix},
            including the off-diagonal column expressed as a \% of headroom.}
   \label{fig:transfer_matrix_0p6b}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[tbp]
+% Promoted to figure* for the same reason as fig:transfer_matrix_0p6b above:
+% x0.62 down-scale (4.3pt labels) becomes x1.31 up-scale (~9.2pt labels).
+\begin{figure*}[tbp]
   \centering
-  \includegraphics[width=\columnwidth]{figures/transfer_matrix}
+  \includegraphics[width=\textwidth]{figures/transfer_matrix}
   \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
            $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
            evaluation datasets). Same construction as
@@ -430,25 +483,25 @@ text.
            column expressed as a \% of headroom. This 4B matrix was the body figure in
            the prior version; it moves here now that Qwen3-8B is the primary sweep.}
   \label{fig:transfer_matrix_4b}
-\end{figure}
+\end{figure*}
 
 \section{Training Details}
 \label{app:training_details}
 
-\paragraph{\textbf{Batching.}}
+\paragraph{Batching.}
 Each ``batch'' is a per-model DataLoader grouping ($4$ examples for Qwen3-0.6B,
 $1$ for Gemma-2-9B, $2$ otherwise), not tensor-batched: every forward pass runs at batch
 dimension~$1$ and gradients accumulate over all $50{\times}$batch-size examples
 before one optimizer step. The attention sweep uses $100$ such batches.
 
-\paragraph{\textbf{Seeding and determinism.}}
+\paragraph{Seeding and determinism.}
 A single \texttt{set\_global\_seed} call seeds Python, NumPy, and PyTorch (CPU and
 CUDA), fixing batch-shuffle order and the randomized init modes ($K$-means
 restarts, random-vocab and question-starter draws). Generation is greedy
 (seed-independent); we do not enforce full CUDA determinism
 (\texttt{cudnn.benchmark} on), so runs are statistically but not bit-reproducible.
 
-\paragraph{\textbf{Sweep grid.}}
+\paragraph{Sweep grid.}
 Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
 \S\ref{sec:exp_setup}.
 
@@ -463,20 +516,25 @@ Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
     Cross-dataset      & train set $\times$ scale & Qwen3-0.6/4/8B & 6--7 train, eval 8--10 & $45$ \\
     Init ablation      & init mode ($\times4$)    & Qwen3-4B       & SQuAD, GSM8K     & $16$ \\
     SP length          & $L\in\{1,8,16,32,64\}$   & Qwen3-4B       & SST-2, SQuAD     & $20$ \\
-    Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & $22$ \\
+    Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & \rev{$24$} \\
     Cross-arch (mixed)  & architecture ($\times2$) & Mistral-7B, Phi-3.5 & \texttt{mixed}  & $6$ \\
     Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $12$ \\
-    Weight space (LoRA) & train set ($\times7$)   & Qwen3-8B       & 7 train, eval 6  & $21$ \\
+    \rev{Hallucination/safety} & \rev{training scope ($\times2$)} & \rev{Qwen3-8B} & \rev{HaluEval, SQuAD-v2} & \rev{$6$} \\
+    Weight space (LoRA $r{=}8$) & train set ($\times7$)   & Qwen3-8B       & \rev{7 train, eval 7}  & $21$ \\
+    \rev{Weight space (LoRA $r{=}1$)} & \rev{train set ($\times4$)} & \rev{Qwen3-8B} & \rev{4 train, eval 6} & \rev{$12$} \\
     \bottomrule
   \end{tabular}}
-  \caption{The seven sweeps; each fixes the \S\ref{sec:exp_setup} configuration
-  and varies one axis. All cells use two seeds $\{0,1\}$ except the Qwen3-8B
-  cross-dataset arm, the cross-arch (mixed) sweep, and the LoRA arm, which use
-  three $\{0,1,2\}$. Cross-arch (class.)\ completed $22$ of its $24$ intended
-  cells, as neither seed of Gemma-2-9B/MNLI did
-  (Table~\ref{tab:cross_arch_full}). The LoRA arm (\S\ref{sec:exp_lora})
-  replaces the soft prompt with a rank-$8$ adapter and holds everything else
-  fixed; it covers all seven training sources at three seeds. Each secondary sweep uses a
+  \caption{\rev{The nine sweeps;} each fixes the \S\ref{sec:exp_setup} configuration
+  and varies one axis. All cells use two seeds $\{0,1\}$ except \rev{the Qwen3-8B
+  cross-dataset arm, the cross-arch (mixed) sweep, the hallucination/safety
+  sweep, and both LoRA arms, which use
+  three $\{0,1,2\}$. Cross-arch (class.)\ is complete at $24$ cells; the
+  Gemma-2-9B/MNLI pair was completed last, re-launched from the closest
+  surviving code revision (see the note at Table~\ref{tab:cross_arch_full}).
+  The LoRA arms (\S\ref{sec:exp_lora})
+  replace the soft prompt with a rank-$8$ or rank-$1$ adapter and hold
+  everything else fixed; rank $8$ covers all seven training sources, rank $1$
+  the four sources \{\texttt{mixed}, SQuAD, BioASQ, DROP\}.} Each secondary sweep uses a
   pair spanning its regime---broad-QA vs.\ numeric (init: SQuAD, GSM8K),
   headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).}
   \label{tab:sweep_overview}
@@ -692,7 +750,7 @@ offset is lost.}
     Qwen3-4B       & $+0.07\,(0.00)$ & $+0.02\,(0.01)$ & $+0.29\,(0.13)$ & $+0.37\,(0.19)$ \\
     Llama-3.2-3B   & $+0.24\,(0.01)$ & $+0.18\,(0.01)$ & $+0.61\,(0.01)$ & $+0.62\,(0.02)$ \\
     Llama-3.1-8B   & $+0.10\,(0.01)$ & $+0.07\,(0.00)$ & $+0.26\,(0.09)$ & $+0.21\,(0.08)$ \\
-    Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & n/a$^{\dagger}$ & n/a$^{\dagger}$ \\
+    Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & \rev{$+0.15\,(0.03)^{\dagger}$} & \rev{$+0.13\,(0.03)^{\dagger}$} \\
     \bottomrule
   \end{tabular}}
   \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
@@ -701,13 +759,19 @@ offset is lost.}
   spread) over seeds $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
   ($\Delta$BERT); with only two seeds the parenthetical carries one degree of
   freedom and is not a variance estimate. Every cell is quoted on the
-  $100$-example validation split except Phi-3.5-mini/MNLI, quoted on the final
+  $100$-example validation split except Phi-3.5-mini/MNLI \rev{and
+  Gemma-2-9B/MNLI}, quoted on the final
   evaluation; that is the convention on which its trained and untrained runs are
   bit-identical, which is what the exact no-op in the body refers to (on the
   validation split it is $-0.00$\,/\,$-0.01$, the same null result).
-  $^{\dagger}$Gemma-2-9B/MNLI is the sweep's one incomplete cell (seed-$0$ run
-  crashed before final evaluation, seed~$1$ never dispatched), so no value is
-  recoverable from the retained logs and the cell is reported as \emph{n/a}.
+  \rev{$^{\dagger}$Gemma-2-9B/MNLI was the sweep's one incomplete cell (the
+  original seed-$0$ run crashed before its final evaluation, seed~$1$ was never
+  dispatched) and was completed last, re-run at both seeds from the closest
+  surviving revision of the sweep's code. Of the fixes that landed between the
+  two revisions only checkpoint restore-best could touch this cell, and this
+  configuration early-stops with patience~$3$, under which restore-best already
+  applied, so the expected revision effect is nil. Its snapped prompt scores
+  identically to the untrained baseline (snap gap $=$ in-domain gain).}
   Note also that in this sweep each run draws its own $100$-example evaluation
   split, so the no-SP baseline varies across seeds (most sharply for Qwen3-4B on
   MNLI, $0.62$ vs.\ $0.26$); the MNLI parentheticals therefore reflect baseline
@@ -777,7 +841,7 @@ content from recovered format.
 This section backs Section~\ref{sec:exp_lora} and the bottom block of
 Figure~\ref{fig:transfer_matrix}.
 
-\paragraph{\textbf{Configuration.}}
+\paragraph{Configuration.}
 The arm replaces the soft prompt with a LoRA adapter (HuggingFace \texttt{peft},
 \texttt{LoraConfig}) on Qwen3-8B, arm \texttt{qv\_r8}: rank $r{=}8$,
 $\alpha{=}16$ (so $\alpha/r = 2$), applied to \texttt{q\_proj} and
@@ -786,11 +850,16 @@ $\alpha{=}16$ (so $\alpha/r = 2$), applied to \texttt{q\_proj} and
 parameters against $8{,}194{,}569{,}216$ total ($0.0468\%$), which is
 $58.5\times$ the soft prompt's $L{\times}d = 16{\times}4096 = 65{,}536$. The arm
 is therefore \emph{not} parameter-matched, and no claim in this paper is made per
-parameter; a rank-$1$ arm ($7.3\times$) exists in the configuration but was not
-run. Base weights stay frozen and were verified bitwise unchanged, and
+parameter. \rev{A rank-$1$ companion arm (\texttt{qv\_r1}, same placement and
+$\alpha/r{=}2$) was run on the same protocol: $479{,}232$ trainable parameters
+($0.0059\%$; $7.3\times$ the soft prompt), the measured count confirmed in
+every run's log. No all-layer \texttt{q}/\texttt{v} adapter can reach
+$65{,}536$ parameters---even rank $1$ is $7.3\times$---so the two arms form a
+measured capacity ladder ($1\times$/$7.3\times$/$58.5\times$) rather than a
+parameter match.} Base weights stay frozen and were verified bitwise unchanged, and
 \texttt{lora\_B} is zero-initialised, so an untrained adapter is an exact no-op.
 
-\paragraph{\textbf{Protocol.}}
+\paragraph{Protocol.}
 Training is identical to the soft-prompt arm: teacher-forced cross-entropy on
 answer tokens only, $\eta{=}10^{-3}$, $150$ iterations of $50$ accumulated
 batches at batch size $2$, gradient checkpointing, three seeds $\{0,1,2\}$,
@@ -798,14 +867,17 @@ restore-best on \texttt{val/token\_f1} with patience $0$, validation every $25$
 iterations on $100$ samples at a $64$-token decode budget. Evaluation is
 identical too: the same six benchmarks, $1000$ samples at offset $100$ ($224$ for
 BioASQ, its full split), a $256$-token decode budget, and the same v2 answer
-extractor. Checkpoints are selected on \texttt{restored\_best\_val\_score}, not
+extractor. \rev{The rank-$8$ arm additionally scores the pooled \texttt{mixed}
+set as a seventh evaluation column (see Coverage); the rank-$1$ arm shares
+every knob above and evaluates the six single-task columns only.} Checkpoints are selected on \texttt{restored\_best\_val\_score}, not
 on the W\&B summary \texttt{val/*} fields, which hold the last value rather than
 the best.
 
-\paragraph{\textbf{Baseline equivalence.}}
+\paragraph{Baseline equivalence.}
 The arm's baseline pass disables the adapter, which gives the bare model---the
 same no-SP baseline as the soft-prompt arm. This was checked rather than assumed:
-across all ten runs the recomputed baseline reproduces the published corrected
+\rev{across every logged baseline cell of the thirty-three runs of the two arms}
+the recomputed baseline reproduces the published corrected
 baseline (\S\ref{app:reeval}) exactly on all six benchmarks (SST-2 $0.927$, MNLI
 $0.804$, SQuAD $0.337$, TriviaQA $0.430$, BioASQ $0.170$, DROP $0.327$ EM;
 BERTScore-F1 $0.986$/$0.827$/$0.319$/$0.210$/$0.067$/$0.322$), with a maximum
@@ -813,37 +885,51 @@ deviation of $0.000$ to three decimals. Every $\Delta$ below is therefore
 directly comparable to the soft-prompt cells of
 Figure~\ref{fig:transfer_matrix}.
 
-\paragraph{\textbf{Coverage.}}
-All seven training sources have run, each to all three seeds $\{0,1,2\}$, for
-twenty-one completed runs. Compute is ${\approx}38$ GPU-hours on the same A40
-across those runs (${\approx}1.5$\,h per run after the one-time baseline pass).
+\paragraph{Coverage.}
+\rev{All seven training sources have run, each to all three seeds $\{0,1,2\}$,
+for twenty-one completed runs---a full re-run of the arm that adds the pooled
+\texttt{mixed} set as a seventh evaluation column at the corrected protocol.
+Its no-SP \texttt{mixed} baseline is computed once and shared (EM $0.498$,
+BERTScore-F1 $0.433$, identical across runs); the superseded first pass of the
+arm is charged under superseded runs in the reproducibility statement. Three of
+the $21$ runs are marked \emph{crashed} by the experiment tracker: its logger
+lost the connection after the final evaluation had completed, discarding the
+summary metrics, and their scores are recovered from the logged per-sample
+prediction artifacts (exactly, for EM and token-F1) and the synced run log
+(BERTScore-F1, four decimals). The rank-$1$ arm adds \{\texttt{mixed}, SQuAD,
+BioASQ, DROP\} $\times$ three seeds $=$ twelve runs. Compute is ${\approx}63$
+GPU-hours for the rank-$8$ re-run and ${\approx}24$ for rank $1$, on the same
+A40.}
 
 \begin{table*}[tbp]
   \centering
   {\small
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lccccccc@{}}
+  \begin{tabular}{@{}lcccccccc@{}}
     \toprule
-    Trained on & SST-2 & MNLI & SQuAD & TriviaQA & BioASQ & DROP & Off-diag.\ mean \\
+    Trained on & SST-2 & MNLI & SQuAD & TriviaQA & BioASQ & DROP & \texttt{mixed}$^{\ast}$ & Off-diag.\ mean \\
     \midrule
-    SQuAD & $+0.01$ / $+0.00$ & $-0.02$ / $-0.01$ & $\mathbf{+0.57}$ / $\mathbf{+0.58}$ & $+0.08$ / $+0.09$ & $+0.12$ / $+0.35$ & $+0.22$ / $+0.34$ & $+0.08$ / $+0.15$ \\
-    BioASQ & $-0.03$ / $-0.01$ & $-0.12$ / $-0.11$ & $+0.48$ / $+0.53$ & $+0.03$ / $+0.08$ & $\mathbf{+0.53}$ / $\mathbf{+0.60}$ & $+0.03$ / $+0.26$ & $+0.08$ / $+0.15$ \\
-    DROP & $+0.00$ / $+0.00$ & $-0.03$ / $-0.03$ & $+0.50$ / $+0.54$ & $+0.06$ / $+0.09$ & $+0.14$ / $+0.36$ & $\mathbf{+0.44}$ / $\mathbf{+0.52}$ & $+0.14$ / $+0.19$ \\
-    \texttt{mixed} & $+0.02$ / $+0.00$ & $+0.04$ / $+0.03$ & $+0.54$ / $+0.57$ & $-0.02$ / $+0.10$ & $+0.33$ / $+0.50$ & $+0.37$ / $+0.49$ & $+0.21$ / $+0.28$ \\
+    SQuAD & $+0.00$ / $-0.00$ & $-0.09$ / $-0.08$ & $\mathbf{+0.57}$ / $\mathbf{+0.59}$ & $+0.06$ / $+0.09$ & $+0.13$ / $+0.34$ & $+0.18$ / $+0.35$ & $+0.16$ / $+0.25$ & $+0.06$ / $+0.14$ \\
+    BioASQ & $-0.03$ / $-0.01$ & $-0.16$ / $-0.15$ & $+0.47$ / $+0.53$ & $+0.04$ / $+0.08$ & $\mathbf{+0.54}$ / $\mathbf{+0.61}$ & $+0.02$ / $+0.24$ & $+0.15$ / $+0.23$ & $+0.07$ / $+0.14$ \\
+    DROP & $-0.00$ / $-0.00$ & $+0.01$ / $+0.00$ & $+0.50$ / $+0.54$ & $+0.07$ / $+0.09$ & $+0.15$ / $+0.37$ & $\mathbf{+0.45}$ / $\mathbf{+0.52}$ & $+0.18$ / $+0.28$ & $+0.15$ / $+0.20$ \\
+    \texttt{mixed} & $+0.01$ / $+0.00$ & $+0.06$ / $+0.05$ & $+0.53$ / $+0.56$ & $+0.00$ / $+0.10$ & $+0.29$ / $+0.46$ & $+0.37$ / $+0.49$ & $+0.20$ / $+0.30$ & $+0.21$ / $+0.28$ \\
     \midrule
-    SST-2 & $\mathbf{+0.03}$ / $\mathbf{+0.01}$ & $-0.01$ / $-0.01$ & $+0.50$ / $+0.55$ & $+0.05$ / $+0.09$ & $+0.17$ / $+0.38$ & $+0.16$ / $+0.33$ & $+0.17$ / $+0.27$ \\
-    MNLI & $+0.00$ / $+0.00$ & $\mathbf{+0.07}$ / $\mathbf{+0.06}$ & $+0.46$ / $+0.53$ & $+0.05$ / $+0.08$ & $+0.12$ / $+0.32$ & $+0.12$ / $+0.29$ & $+0.15$ / $+0.24$ \\
-    TriviaQA & $+0.01$ / $+0.00$ & $-0.11$ / $-0.10$ & $+0.41$ / $+0.47$ & $\mathbf{+0.03}$ / $\mathbf{+0.12}$ & $+0.12$ / $+0.33$ & $+0.16$ / $+0.39$ & $+0.12$ / $+0.22$ \\
+    SST-2 & $\mathbf{+0.03}$ / $\mathbf{+0.01}$ & $-0.02$ / $-0.02$ & $+0.50$ / $+0.56$ & $+0.05$ / $+0.09$ & $+0.17$ / $+0.38$ & $+0.15$ / $+0.33$ & $+0.16$ / $+0.25$ & $+0.17$ / $+0.27$ \\
+    MNLI & $+0.01$ / $+0.00$ & $\mathbf{+0.07}$ / $\mathbf{+0.06}$ & $+0.48$ / $+0.55$ & $+0.05$ / $+0.09$ & $+0.14$ / $+0.33$ & $+0.15$ / $+0.32$ & $+0.16$ / $+0.25$ & $+0.17$ / $+0.26$ \\
+    TriviaQA & $+0.00$ / $+0.00$ & $-0.11$ / $-0.07$ & $+0.40$ / $+0.48$ & $\mathbf{+0.03}$ / $\mathbf{+0.13}$ & $+0.10$ / $+0.32$ & $+0.21$ / $+0.40$ & $+0.10$ / $+0.23$ & $+0.12$ / $+0.23$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Full LoRA transfer matrix, Qwen3-8B: $\Delta$exact-match\,/\,$\Delta$BERTScore-F1
+  \caption{Full LoRA (rank $8$) transfer matrix, Qwen3-8B: $\Delta$exact-match\,/\,$\Delta$BERTScore-F1
   against the same no-SP baseline, seed mean. Diagonals in bold. All seven rows
-  are complete three-seed means over $\{0,1,2\}$; the three below the rule
-  completed after the soft-prompt analysis and are reported here for the first
-  time. The
-  off-diagonal mean is over the five non-diagonal columns (all six for
-  \texttt{mixed}, which has no diagonal). Unlike the soft-prompt matrix, this arm
-  has no \texttt{mixed} \emph{evaluation} column.}
+  are complete three-seed means over $\{0,1,2\}$. The
+  off-diagonal mean is over the five non-diagonal single-task columns (all six for
+  \texttt{mixed}, which has no diagonal). \rev{$^{\ast}$The \texttt{mixed}
+  \emph{evaluation} column is scored against the arm's own measured no-SP
+  \texttt{mixed} baseline (EM $0.498$, BERTScore-F1 $0.433$) at the corrected
+  protocol; it has no re-scored soft-prompt counterpart and is excluded from
+  the off-diagonal mean. Values are from the re-run of the arm; the superseded
+  first pass agrees on every qualitative pattern (largest cell shift $0.07$ EM,
+  on SQuAD$\to$MNLI; runs are statistically, not bitwise, reproducible).}}
   \label{tab:lora_matrix}
 \end{table*}
 
@@ -857,25 +943,50 @@ across those runs (${\approx}1.5$\,h per run after the one-time baseline pass).
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}
     Trained on & s0 & s1 & s2 & s0 & s1 & s2 \\
     \midrule
-    SQuAD          & $+0.568$ & $+0.556$ & $+0.574$ & $+0.100$ & $+0.064$ & $+0.083$ \\
-    BioASQ         & $+0.509$ & $+0.527$ & $+0.549$ & $+0.107$ & $+0.057$ & $+0.072$ \\
-    DROP           & $+0.452$ & $+0.441$ & $+0.438$ & $+0.140$ & $+0.146$ & $+0.119$ \\
-    \texttt{mixed} & ---      & ---      & ---      & $+0.222$ & $+0.210$ & $+0.205$ \\
+    SQuAD          & \rev{$+0.581$} & \rev{$+0.558$} & \rev{$+0.574$} & \rev{$+0.074$} & \rev{$+0.057$} & \rev{$+0.042$} \\
+    BioASQ         & \rev{$+0.540$} & \rev{$+0.527$} & \rev{$+0.549$} & \rev{$+0.077$} & \rev{$+0.057$} & \rev{$+0.072$} \\
+    DROP           & \rev{$+0.451$} & \rev{$+0.444$} & \rev{$+0.448$} & \rev{$+0.139$} & \rev{$+0.151$} & \rev{$+0.150$} \\
+    \texttt{mixed} & ---      & ---      & ---      & \rev{$+0.210$} & \rev{$+0.204$} & \rev{$+0.215$} \\
     \bottomrule
   \end{tabular}}
-  \caption{Per-seed LoRA exact-match deltas behind
+  \caption{Per-seed LoRA (rank $8$) exact-match deltas behind
   Table~\ref{tab:lora_matrix}. Dashes on the \texttt{mixed} row mark the absent
-  diagonal. Seed dispersion on the diagonals is small (population sd $0.007$ on
-  SQuAD, $0.016$ on BioASQ, $0.006$ on DROP), so the head-to-head gaps in
-  Table~\ref{tab:lora_vs_sp}---especially BioASQ, where LoRA leads the soft
-  prompt by $0.27$ EM---are far outside seed noise.}
+  diagonal. \rev{Seed dispersion on the diagonals is small (population sd $0.010$ on
+  SQuAD, $0.009$ on BioASQ, $0.003$ on DROP; rank $1$: $0.007$/$0.004$/$0.001$),
+  so the head-to-head gaps in
+  Table~\ref{tab:lora_vs_sp}---especially BioASQ, where the rank-$8$ adapter leads the soft
+  prompt by $0.28$ EM and the rank-$1$ adapter by $0.24$---are far outside seed noise.}}
   \label{tab:lora_per_seed}
 \end{table}
 
-\paragraph{\textbf{Matched output format.}}
+\begin{table*}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Trained on & SST-2 & MNLI & SQuAD & TriviaQA & BioASQ & DROP & Off-diag.\ mean \\
+    \midrule
+    SQuAD & $+0.01$ / $+0.00$ & $-0.01$ / $-0.01$ & $\mathbf{+0.58}$ / $\mathbf{+0.59}$ & $+0.08$ / $+0.10$ & $+0.13$ / $+0.36$ & $+0.21$ / $+0.36$ & $+0.08$ / $+0.16$ \\
+    BioASQ & $-0.03$ / $-0.01$ & $-0.18$ / $-0.16$ & $+0.43$ / $+0.51$ & $+0.02$ / $+0.07$ & $\mathbf{+0.50}$ / $\mathbf{+0.58}$ & $-0.00$ / $+0.27$ & $+0.05$ / $+0.14$ \\
+    DROP & $+0.01$ / $+0.00$ & $+0.01$ / $+0.01$ & $+0.50$ / $+0.54$ & $+0.07$ / $+0.09$ & $+0.16$ / $+0.38$ & $\mathbf{+0.45}$ / $\mathbf{+0.52}$ & $+0.15$ / $+0.20$ \\
+    \texttt{mixed} & $+0.02$ / $+0.00$ & $+0.05$ / $+0.04$ & $+0.52$ / $+0.56$ & $+0.03$ / $+0.11$ & $+0.23$ / $+0.43$ & $+0.37$ / $+0.49$ & $+0.20$ / $+0.27$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{\rev{Rank-$1$ LoRA transfer matrix, Qwen3-8B (\texttt{qv\_r1},
+  $479{,}232$ trainable parameters, $7.3\times$ the soft prompt):
+  $\Delta$exact-match\,/\,$\Delta$BERTScore-F1 against the same no-SP baseline,
+  three-seed means over $\{0,1,2\}$, six-column evaluation. Diagonals in bold;
+  the off-diagonal mean is over the five non-diagonal columns (all six for
+  \texttt{mixed}). Read against Table~\ref{tab:lora_matrix}: no shared diagonal
+  moves by more than $0.04$ EM under the $8\times$ capacity cut.}}
+  \label{tab:lora_r1_matrix}
+\end{table*}
+
+\paragraph{Matched output format.}
 The comparison in Section~\ref{sec:exp_lora} holds output form fixed. On the
-SQuAD diagonal the mean trained prediction length is $12.1$/$12.3$/$11.6$
-characters across seeds for LoRA and $12.3$/$13.3$/$12.6$ for the soft prompt,
+SQuAD diagonal the mean trained prediction length is \rev{$11.5$/$13.0$/$11.4$}
+characters across seeds for LoRA \rev{($12.1$/$12.0$/$11.7$ at rank $1$)} and $12.3$/$13.3$/$12.6$ for the soft prompt,
 against $92.0$ characters for the untrained model. Both arms therefore collapse
 the response to the same bare span, and the accuracy difference between them is
 not a difference in verbosity or in how much of the answer's context survives.
@@ -883,7 +994,7 @@ not a difference in verbosity or in how much of the answer's context survives.
 \section{Re-evaluation of the Untrained Baseline}
 \label{app:reeval}
 
-\paragraph{\textbf{What we did.}}
+\paragraph{What we did.}
 Two harness defects affected only the untrained (no-soft-prompt) arm and
 therefore inflated every trained-minus-baseline $\Delta$ we reported.
 (i)~\emph{Decode budget.} Generation was capped at $64$ new tokens. The untrained
@@ -907,7 +1018,7 @@ and a fixed unshuffled slice $[100{:}1100]$ disjoint from the training-time
 validation prefix), so one baseline per model serves all three seeds; we do not
 average baselines over seeds.
 
-\paragraph{\textbf{Provenance.}}
+\paragraph{Provenance.}
 Re-evaluation runs live in W\&B project \texttt{systemprompt-finetuning\_eval},
 group \texttt{reeval-nosp-\allowbreak budget-extractor}. Prompts were reloaded from stored
 artifacts and the source runs were accessed read-only from \texttt{systemprompt-\allowbreak finetuning};
@@ -918,7 +1029,7 @@ tables are \texttt{logs/reeval/corrected\_\allowbreak matrix.csv} (per-seed cell
 \texttt{corrected\_baselines.csv}. Every corrected value in this paper is
 recomputed from those two files.
 
-\paragraph{\textbf{Validation.}}
+\paragraph{Validation.}
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
   \item \textbf{Reproduction gate.} Re-scoring one untrained arm at the
         \emph{original} budget of $64$, $n{=}1000$, reproduced the logged
@@ -937,7 +1048,7 @@ recomputed from those two files.
         population standard deviation of the corrected $\Delta$ is $0.031$.
 \end{itemize}
 
-\paragraph{\textbf{Effect and statistics.}}
+\paragraph{Effect and statistics.}
 Every $\Delta$ moves down or stays put; nothing grows. SST-2 and MNLI are
 bit-identical under both extractors (it is a no-op on bare class labels), so the
 classification analysis---including the negative-transfer and label-word
@@ -953,7 +1064,7 @@ targets $29$ of $36$ (one-sided Wilcoxon $p = 2.7\times10^{-6}$). The eight cell
 whose seed sd is $\ge 0.05$ are, as a group, directionless (three positive,
 two-sided Wilcoxon $p = 0.95$) and should not be read individually.
 
-\paragraph{\textbf{Limitations of the correction.}}
+\paragraph{Limitations of the correction.}
 BERTScore is computed on the pre-extraction normalization, so the $\Delta$BERT
 columns reflect the budget fix but \emph{not} the extractor fix (mean
 $|\Delta|$ $0.013$, max $0.088$; for Phi-3.5-mini it moves opposite to
@@ -974,7 +1085,7 @@ the cross-architecture classification sweep, and the 8B initialization control
 were not re-scored, and are marked where they appear. Since the defect inflated
 $\Delta$, those uncorrected values are upper bounds.
 
-\paragraph{\textbf{Framing.}}
+\paragraph{Framing.}
 The defect was confined to the baseline and inflated our own results, so the
 corrected numbers are the conservative ones. Every large positive effect survives
 the correction.
@@ -1055,7 +1166,7 @@ than by recovered factual content.
 \section{Notation}
 \label{app:notation}
 % ===== begin inlined sections/notation.tex =====
-\begin{table*}[htbp]
+\begin{table*}[tbp]
   \centering
   {\small
   \begin{tabular}{@{}p{0.26\textwidth}p{0.66\textwidth}@{}}
@@ -1097,9 +1208,15 @@ than by recovered factual content.
         the soft-prompt-length and the two cross-architecture sweeps (classification
         and the \texttt{mixed} generative-transfer probe,
         \texttt{final\_sweep\_crossarch.yaml}) were run from companion configs in the
-        same directory.
+        same directory\rev{, as were the two weight-space arms
+        (\texttt{final\_sweep\_lora\_8b\_r8\_mixedcol.yaml},
+        \texttt{final\_sweep\_lora\_8b\_r1.yaml}), the Gemma-2-9B/MNLI completion
+        (\texttt{final\_sweep\_crossarch\_gemma\_mnli.yaml}), and the
+        hallucination/safety sweep (\texttt{final\_halu.yaml})}.
   \item \textbf{Seeds \& determinism.} Reported values are the mean over seeds
-        $\{0,1\}$, except the Qwen3-8B main sweep, which uses $\{0,1,2\}$.
+        $\{0,1\}$, except \rev{the Qwen3-8B main sweep, the cross-architecture
+        \texttt{mixed} probe, the hallucination/safety sweep, and both LoRA
+        arms, which use $\{0,1,2\}$}.
         \texttt{set\_global\_seed} fixes Python, NumPy, and PyTorch (CPU + CUDA)
         RNGs and the K-Means \texttt{random\_state}; cuDNN is left
         non-deterministic.
@@ -1114,17 +1231,20 @@ than by recovered factual content.
         (\S\ref{app:reeval}), which is the setting those numbers reflect.
   \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
         on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
-        Budget from logged per-run wall-clock, over the $142$ completed runs of
-        the seven sweeps: ${\approx}355$ GPU-hours in total, of which the Qwen3-8B
+        \rev{Budget from logged per-run wall-clock, over the $162$ completed runs of
+        the nine sweeps: ${\approx}428$ GPU-hours in total, of which the Qwen3-8B
         main-sweep arm is ${\approx}83$ ($21$ runs), the 0.6B/4B main-sweep arm
         ${\approx}47$ ($24$ runs), cross-arch (\texttt{mixed}) ${\approx}54$ ($6$),
-        SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}40$
-        ($22$), attention ${\approx}24$ ($12$), the initialization ablation
-        ${\approx}21$ ($16$), and the weight-space LoRA arm ${\approx}38$ ($21$;
-        \S\ref{app:lora}); the per-sweep figures are rounded independently and
-        so sum to one hour more than the total. The $12$-run 8B initialization control adds a further
-        ${\approx}63$ GPU-hours, and the superseded 8B rows of the original
-        three-scale main sweep a further ${\approx}22$.
+        SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}46$
+        ($24$), attention ${\approx}24$ ($12$), the initialization ablation
+        ${\approx}21$ ($16$), the hallucination/safety sweep ${\approx}17$ ($6$),
+        and the weight-space LoRA arms ${\approx}63$ ($21$, rank $8$) and
+        ${\approx}24$ ($12$, rank $1$; \S\ref{app:lora}). The $12$-run 8B initialization control adds a further
+        ${\approx}63$ GPU-hours; superseded and duplicate runs add
+        ${\approx}69$---the 8B rows of the original
+        three-scale main sweep (${\approx}22$), the first pass of the rank-$8$
+        arm before its \texttt{mixed} evaluation column was added
+        (${\approx}38$), and a redundant refill run (${\approx}9$).}
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;
         transformers $\geq$4.35.0; datasets $\geq$2.14.0;
         huggingface-hub $\geq$0.20.0; accelerate $\geq$1.13.0;
@@ -1135,11 +1255,15 @@ than by recovered factual content.
 \item \textbf{Logging.} All training, validation, snap, and attention
         scalars stream to Weights \& Biases; raw per-prediction JSON dumps
         are written under \texttt{logs/training/}. Per-sweep W\&B sweep IDs for
-        the seven sweeps of \cref{tab:sweep_overview} are withheld for anonymous
+        \rev{the nine sweeps} of \cref{tab:sweep_overview} are withheld for anonymous
         review and will be released with the code on acceptance.
-        gemma-2-9b/MNLI did not complete: its seed-$0$ run crashed after training
-        but before final evaluation, and seed~$1$ was never dispatched, leaving
-        $22$ of the intended $24$ cross-architecture classification cells.
+        \rev{The cross-architecture classification grid is complete at $24$
+        cells; the Gemma-2-9B/MNLI pair was completed last, from the closest
+        surviving revision of the sweep's code (note at
+        Table~\ref{tab:cross_arch_full}). Three rank-$8$ LoRA runs are marked
+        \emph{crashed} by the tracker despite completing their final
+        evaluations; \S\ref{app:lora} documents how their scores are recovered
+        from the logged prediction artifacts.}
 \end{itemize}
 % ===== end inlined sections/reproducibility.tex =====
 

@@ -2,6 +2,39 @@
 % This is a SEPARATE build from the AAAI documents, so it may use tikz/pgfplots
 % (which are forbidden inside the AAAI submission itself). Figures render to PDF
 % and are then \includegraphics'd into the AAAI papers.
+%
+% ===================== OPEN AAAI-27 COMPLIANCE ISSUE ========================
+% "Labels and other text with the actual illustration must be at least
+%  nine-point type."  and  "Resize your graphics before you include them with
+%  LaTeX. [...] Resize the media box of your PDF using a graphics program
+%  instead."  -- AAAI-27 author kit.
+%
+% Every figure is currently \includegraphics[width=...]-scaled DOWN from a wider
+% natural size, which multiplies the source font size. Effective printed sizes,
+% measured from the natural PDF width vs. the target width:
+%
+%   figure                  natural -> printed   scale   source      EFFECTIVE
+%   transfer_matrix_pair    557.1 -> 504.0 pt    x0.90   scriptsize  6.3 pt
+%                                                        fontsize{6} 5.4 pt
+%   training_forward        421.6 -> 238.5 pt    x0.57   scriptsize  4.0 pt
+%   val_pipeline            424.6 -> 238.5 pt    x0.56   footnotesize 4.5 pt
+%   transfer_matrix         385.5 -> 238.5 pt    x0.62   scriptsize  4.3 pt
+%   transfer_matrix_0p6b    385.5 -> 238.5 pt    x0.62   scriptsize  4.3 pt
+%   init_modes              330.1 -> 238.5 pt    x0.72   scriptsize  5.1 pt
+%   discrete_to_continuous  638.2 -> 199.2 pt    x0.31   scriptsize  ~2.2 pt
+%   snap_collapse           250.3 -> 238.5 pt    x0.95   scriptsize  6.7 pt
+%   sink_profile            273.7 -> 238.5 pt    x0.87   small       7.8 pt
+%   sp_by_layer_curve       232.2 -> 238.5 pt    x1.03   scriptsize  7.2 pt
+%   headroom                225.2 -> 238.5 pt    x1.06   scriptsize  7.4 pt
+%
+% NOT fixable by editing this preamble: raising the fonts to >=9 pt at the same
+% printed width overflows the layouts (the 8-column matrices in particular).
+% Each figure needs a real redesign -- author it at its FINAL printed width
+% (504 pt full-width / 238.5 pt column-width), set the type at >=9 pt there, and
+% drop the width= key from \includegraphics so nothing is rescaled. Options per
+% figure: fewer columns, promote a column-width figure to figure*, split a panel,
+% or shorten the tick/row labels.
+% ============================================================================
 \documentclass[tikz,border=2pt]{standalone}
 \usepackage{newtxtext}        % Times-like text to match the AAAI body font
 \usepackage{amsmath,amssymb,bm}

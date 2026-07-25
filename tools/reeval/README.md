@@ -6,13 +6,19 @@ which are the authoritative source for every Qwen3-8B and cross-architecture
 (`mixed`) number in the paper.
 
 `lora_matrix.csv` (in this directory) is the weight-space arm behind Sec. 4.9
-and App. S8 — a per-run, per-benchmark dump of W&B sweep `22x4c7er`
-(`trained/<bench>/{exact_match_v2,bert_score_f1}` minus the
-`baseline_no_sp/<bench>/*` counterparts). It covers the 10 completed runs only;
-the DROP source is seed 0 alone, and the sst2/mnli/triviaqa sources are absent
-because those runs have not started. Its baseline columns reproduce
-`corrected_baselines.csv` exactly, which is what makes the two arms comparable —
-`check_paper_numbers.py` asserts this first and everything else downstream of it.
+and App. S8 — a per-run, per-benchmark dump of W&B sweep `eqwuao4y`, the 21-run
+rank-8 re-run that added the `mixed` evaluation column (it supersedes
+`22x4c7er`/`iu849c7n` as provenance). Three of its runs (squad s0/s2, mixed s2)
+are marked "crashed" on W&B because the logger died after the final evaluation
+completed; their `trained_*` values are recomputed from the logged per-sample
+prediction artifacts (EM/token-F1 exactly, BERTScore from the synced run log at
+4 dp), their baselines from the intact summary fields. `lora_matrix_r1.csv` is
+the rank-1 companion arm (W&B sweep `6vh8txcv`, 4 sources x 3 seeds, six-column
+eval). The `mixed` eval rows in `lora_matrix.csv` use the arm's own measured
+no-SP mixed baseline (EM 0.498 / BERT 0.4327, identical across runs). All other
+baseline columns reproduce `corrected_baselines.csv` exactly, which is what
+makes the arms comparable — `check_paper_numbers.py` asserts this first and
+everything else downstream of it.
 
 Run with `python <script>` from this repository root.
 
