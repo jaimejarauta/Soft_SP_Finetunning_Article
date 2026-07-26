@@ -209,7 +209,7 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
             # own measured mixed baseline. Dashed border: anchored differently
             # from the carried-over soft-prompt column above it.
             dm, bm = DELTA[metric][(LO, src, 'mixed')], LORA_MIXED_BASE[metric]
-            style = cellfill(dm) + (', diag' if src == 'mixed' else ', stalemark')
+            style = cellfill(dm) + (', diag' if src == 'mixed' else '')
             A(rf'  \node[cell, {style}] at ({xmix:.2f}, {y:.2f}) '
               rf'{{\shortstack{{{num(dm)}\\[-1.5pt]{{\baseline{{{small(bm)}}}}}}}}};')
         else:
@@ -217,7 +217,7 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
             # Carried over at the original decode budget: coloured on the same scale
             # as the re-scored cells, but ruled off with a dashed border and flagged
             # with the header dagger so it is never mistaken for a corrected value.
-            style = cellfill(dm) + (', diag' if src == 'mixed' else ', stalemark')
+            style = cellfill(dm) + (', diag' if src == 'mixed' else '')
             A(rf'  \node[cell, {style}] at ({xmix:.2f}, {y:.2f}) '
               rf'{{\shortstack{{{num(dm)}\\[-1.5pt]{{\baseline{{{small(bm)}}}}}}}}};')
         od, hp = offdiag(metric, model, src), headroom_pct(metric, model, src)
@@ -242,7 +242,7 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
             A(rf'  \node[font=\scriptsize\bfseries, fill=white, inner sep=1.5pt, anchor=west]'
               rf' at ({x0-0.8333*dx:.2f}, {(ys[k-1]+ys[k])/2:.2f}) {{{title}}};')
         A(rf'  \node[font=\scriptsize\bfseries, anchor=west]'
-          rf' at ({x0-1.4*dx:.2f}, {top+0.62*h:.2f}) {{Soft prompt, Qwen3-8B}};')
+          rf' at ({x0-1.4*dx:.2f}, {top+1.45*h:.2f}) {{Soft prompt, Qwen3-8B}};')
     return L
 
 
@@ -328,15 +328,9 @@ def build_dual_body(fname, dx=0.90):
         # difference between 5.8pt and 7.2pt type once scaled to the page. The
         # block split stays legible from the dashed rule and the italic
         # "(mixed)" row labels below it.
-        # Above the panel titles, not beside them: at this pitch the right-hand
-        # title reaches far enough right to collide with the colour key.
-        rf'  \begin{{scope}}[shift={{({x1+span-2.60:.2f}, {8.00+h/2+2.42:.2f})}}]',
-        r'    \node[font=\scriptsize\bfseries, anchor=south] at (1.30,0.30) {$\Delta$ vs.\ own no-SP baseline};',
-        r'    \shade[left color=red!75, right color=green!75] (0,0) rectangle (2.60,0.20);',
-        r'    \draw[gray!40, line width=0.4pt] (0,0) rectangle (2.60,0.20);',
-        r'    \node[baselinefont, anchor=north] at (0,-0.02) {$-0.50$};',
-        r'    \node[baselinefont, anchor=north] at (2.60,-0.02) {$+1.00$};',
-        r'  \end{scope}',
+        # The colour key is omitted (requested): the cell numbers carry the
+        # signed magnitude directly, so the red-green shading is decorative and
+        # its meaning is stated in the caption.
         r'\end{tikzpicture}', r'\end{document}',
     ]
     open(OUT + fname, 'w', encoding='utf-8').write('\n'.join(L) + '\n')

@@ -355,10 +355,12 @@ ck(len(fvrows) == 8, "fullval: 8 benchmarks")
 
 # --- bookkeeping totals in the tex ---
 # tab:sweep_summary was removed in the length trim (redundant with supp
-# tab:sweep_overview); the 178/18/196 counts now live in the Setup prose.
-ck('comprise $178$ completed runs' in main, "main Setup says 178 runs")
-ck('$18$-run initialization control adds a further arm' in main, "main Setup says 18 control runs")
-ck('$196$ runs in all' in main, "main Setup total 196")
+# tab:sweep_overview). The Setup prose now states the grand total directly:
+# 196 completed runs (= 178 nine-sweep + 18 control) over 498 GPU-hours
+# (= 403 nine-sweep + 95 control). The component values stay asserted in the
+# conclusion (178 / 403) and the supp reproducibility statement (18 / 95).
+ck('$196$ completed runs' in main, "main Setup grand total = 196 runs (178+18)")
+ck('$498$ GPU compute hours' in main, "main Setup grand total = 498 GPU-h (403+95)")
 ck('$178$ completed runs and ${\\approx}403$ GPU-hours' in main, "conclusion says 178 runs / ~403 GPU-h")
 ck('${\\approx}403$ GPU-hours in total' in supp, "supp reproducibility says ~403 GPU-h")
 ck('$18$-run 8B initialization control adds a further' in supp and '${\\approx}95$ GPU-hours' in supp,
