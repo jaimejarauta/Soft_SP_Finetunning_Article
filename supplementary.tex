@@ -191,7 +191,7 @@ main-text plots.
   \end{tabular}}
   \caption{Init-mode ablation (\texttt{final\_sweep\_init\_ablation.yaml})
   on Qwen3-4B: final validation BERTScore-F1 per seed, with the mean and
-  two-seed spread (one degree of freedom, not a variance estimate). The full
+  seed spread (\S\ref{sec:exp_setup}). The full
   spread across the four modes is $\le0.020$, within seed noise; the simple
   \texttt{text} baseline is best on both datasets. All $16$ cells completed,
   GSM8K included.}
@@ -211,12 +211,8 @@ Table~\ref{tab:init_control} is the 8B initialization \emph{control} that
 de-confounds the starting tokens' semantics (\texttt{text} vs.\ semantics-free
 \texttt{random\_vocab}).
 Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
-across $L$, while SQuAD gains most of its headroom by $L{=}8$ and shows the largest
-seed spread at $L{=}1$.
-\review{Table~\ref{tab:length} is to be replaced wholesale by the in-flight
-3-seed re-run of the whole ladder (see the note in the main text's
-Sec.~4.3); on SQuAD its $L{=}1$/seed-$1$ run diverged outright (best-val
-$0.246$), which the current two-seed table cannot show.}
+across $L$, while on SQuAD every $L\geq8$ reaches the same plateau and the
+single-token prompt diverges outright on two of three seeds.
 
 % [tab:init_ablation deleted: it reported the mean and two-seed spread of exactly
 %  the eight cells listed per seed in Table~\ref{tab:init_per_seed}, whose
@@ -232,24 +228,24 @@ $0.246$), which the current two-seed table cannot show.}
     \cmidrule(lr){3-4}
     Dataset & baseline & \texttt{text} & \texttt{random\_vocab} \\
     \midrule
-    SST-2 & $0.922$ & $0.942 \pm 0.001$ & $0.949 \pm 0.002$ \\
-    MNLI  & $0.805$ & $0.841 \pm 0.018$ & $0.828 \pm 0.043$ \\
-    SQuAD & $0.113$ & $0.879 \pm 0.005$ & $0.905 \pm 0.006$ \\
+    SST-2 & $0.922$ & $0.942 \pm 0.001$ & $0.950 \pm 0.002$ \\
+    MNLI  & $0.805$ & $0.846 \pm 0.012$ & $0.837 \pm 0.028$ \\
+    SQuAD & $0.113$ & $0.871 \pm 0.011$ & $0.896 \pm 0.013$ \\
     \bottomrule
   \end{tabular}}
   \caption{Initialization \textbf{control} on \textbf{Qwen3-8B} (sweep
   \texttt{final-h5-init-control-8b}): final exact-match after training from
-  \texttt{text} vs.\ \texttt{random\_vocab} initialization, mean $\pm$ two-seed
-  spread over seeds $\{0,1\}$ (one degree of freedom, not a variance estimate),
+  \texttt{text} vs.\ \texttt{random\_vocab} initialization, mean $\pm$ population
+  standard deviation over seeds $\{0,1,2\}$,
   against the shared no-SP baseline (identical across init modes, as it
   must be). Both inits are non-answer-seeded; \texttt{random\_vocab} carries no task
   or label semantics, yet trains up to \texttt{text} on all three
   datasets---marginally above it where headroom exists (SST-2, SQuAD; rand$-$text
-  $+0.007$/$+0.026$), and within seed noise on the near-ceiling, seed-unstable 8B
-  MNLI (rand seeds $0.797$/$0.858$). The equivalence also holds under token-F1 and
+  $+0.008$/$+0.025$), and within seed noise on the near-ceiling, seed-unstable 8B
+  MNLI (rand seeds $0.797$/$0.858$/$0.855$). The equivalence also holds under token-F1 and
   BERTScore-F1. So the gain comes from continuous optimization of the embeddings,
-  not the semantics of the initial tokens. All $12$ cells
-  ($2$ seeds $\times$ $2$ inits $\times$ $3$ datasets) completed. GSM8K is
+  not the semantics of the initial tokens. All $18$ runs
+  ($3$ seeds $\times$ $2$ inits $\times$ $3$ datasets) completed. GSM8K is
   eval-only at 8B and is not part of the control, so the bare-digit snap arm of
   \S\ref{sec:exp_snap} is not de-confounded by it.
   $^{\ast}$This control sweep was not part of the baseline re-evaluation
@@ -268,14 +264,15 @@ $0.246$), which the current two-seed table cannot show.}
     \toprule
     $L$ & $1$ & $8$ & $16$ & $32$ & $64$ \\
     \midrule
-    SST-2 & $0.991$ & $0.991$ & $0.991$ & $0.987$ & $0.987$ \\
-    SQuAD & $0.769$ & $0.864$ & $0.866$ & $0.888$ & $0.869$ \\
+    SST-2 & $0.992$ & $0.992$ & $0.992$ & $0.992$ & $0.993$ \\
+    SQuAD & $0.404$ & $0.913$ & $0.910$ & $0.903$ & $0.911$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Soft-prompt length ablation on Qwen3-4B: final validation
-  BERTScore-F1, mean over seeds $\{0,1\}$. SST-2 is flat across $L$; SQuAD gains
-  most of its headroom by $L{=}8$ and the $L{=}1$ seed spread is largest
-  ($0.71$/$0.82$).}
+  \caption{Soft-prompt length ablation on Qwen3-4B: restored-best validation
+  BERTScore-F1, mean over seeds $\{0,1,2\}$. SST-2 is flat across $L$; on SQuAD
+  every $L\geq8$ sits at the ${\sim}0.91$ plateau (seed sd $\leq0.01$), while
+  $L{=}1$ is bimodal---one seed trains to $0.770$, the other two diverge outright
+  ($0.246$/$0.196$).}
   \label{tab:length}
 \end{table}
 
@@ -494,12 +491,28 @@ $1$ for Gemma-2-9B, $2$ otherwise), not tensor-batched: every forward pass runs 
 dimension~$1$ and gradients accumulate over all $50{\times}$batch-size examples
 before one optimizer step. The attention sweep uses $100$ such batches.
 
+\paragraph{Attention averaging under grouped-query attention.}
+Qwen3 uses grouped-query attention, but the logged post-softmax tensor assigns
+one weight row per \emph{query} head, so the head average of
+Eq.~\ref{eq:attn_profile} runs uniformly over all $H$ query rows exactly as in
+standard multi-head attention.
+
 \paragraph{Seeding and determinism.}
 A single \texttt{set\_global\_seed} call seeds Python, NumPy, and PyTorch (CPU and
 CUDA), fixing batch-shuffle order and the randomized init modes ($K$-means
 restarts, random-vocab and question-starter draws). Generation is greedy
 (seed-independent); we do not enforce full CUDA determinism
 (\texttt{cudnn.benchmark} on), so runs are statistically but not bit-reproducible.
+
+\paragraph{Code revision of the 0.6B/4B arm.}
+\rev{The 0.6B/4B main-sweep arm and the 4B initialization ablation predate two
+later harness fixes: checkpoint restore-best (their quoted scores are therefore
+the final-validation state, which under early stopping at patience $3$ sits
+within the patience window of the best checkpoint) and the baseline
+re-evaluation of \S\ref{app:reeval} (their baselines are the original
+$64$-token-budget measurements, as marked wherever they appear). The Qwen3-8B
+arm and every secondary sweep quoted against the corrected baseline ran on the
+fixed revision.}
 
 \paragraph{Sweep grid.}
 Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
@@ -509,25 +522,25 @@ Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
   \centering
   {\small
   \setlength{\tabcolsep}{6pt}
-  \begin{tabular}{@{}llllc@{}}
+  \begin{tabular}{@{}llllcl@{}}
     \toprule
-    Sweep & Varied axis & Model(s) & Dataset(s) & Runs \\
+    Sweep & Varied axis & Model(s) & Dataset(s) & Runs & Selection \\
     \midrule
-    Cross-dataset      & train set $\times$ scale & Qwen3-0.6/4/8B & 6--7 train, eval 8--10 & $45$ \\
-    Init ablation      & init mode ($\times4$)    & Qwen3-4B       & SQuAD, GSM8K     & $16$ \\
-    SP length          & $L\in\{1,8,16,32,64\}$   & Qwen3-4B       & SST-2, SQuAD     & $20$ \\
-    Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & \rev{$24$} \\
-    Cross-arch (mixed)  & architecture ($\times2$) & Mistral-7B, Phi-3.5 & \texttt{mixed}  & $6$ \\
-    Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $12$ \\
-    \rev{Hallucination/safety} & \rev{training scope ($\times2$)} & \rev{Qwen3-8B} & \rev{HaluEval, SQuAD-v2} & \rev{$6$} \\
-    Weight space (LoRA $r{=}8$) & train set ($\times7$)   & Qwen3-8B       & \rev{7 train, eval 7}  & $21$ \\
-    \rev{Weight space (LoRA $r{=}1$)} & \rev{train set ($\times4$)} & \rev{Qwen3-8B} & \rev{4 train, eval 6} & \rev{$12$} \\
+    Cross-dataset      & train set $\times$ scale & Qwen3-0.6/4/8B & 6--7 train, eval 8--10 & $45$ & tok-F1, p$0$ (8B); BERT, p$3$ \\
+    Init ablation      & init mode ($\times4$)    & Qwen3-4B       & SQuAD, GSM8K     & $16$ & BERT, p$3$ \\
+    SP length          & $L\in\{1,8,16,32,64\}$   & Qwen3-4B       & SST-2, SQuAD     & $30$ & BERT, p$3$ \\
+    Cross-arch (class.) & model family ($\times6$) & six families   & SST-2, MNLI      & \rev{$24$} & EM, p$3$ \\
+    Cross-arch (mixed)  & architecture ($\times2$) & Mistral-7B, Phi-3.5 & \texttt{mixed}  & $6$ & tok-F1, p$0$ \\
+    Attention          & scale $\times$ task      & Qwen3-0.6/4/8B & SQuAD, SST-2     & $18$ & BERT, p$4$; $250$ it.\ \\
+    \rev{Hallucination/safety} & \rev{training scope ($\times2$)} & \rev{Qwen3-8B} & \rev{HaluEval, SQuAD-v2} & \rev{$6$} & \rev{tok-F1, p$0$} \\
+    Weight space (LoRA $r{=}8$) & train set ($\times7$)   & Qwen3-8B       & \rev{7 train, eval 7}  & $21$ & tok-F1, p$0$ \\
+    \rev{Weight space (LoRA $r{=}1$)} & \rev{train set ($\times4$)} & \rev{Qwen3-8B} & \rev{4 train, eval 6} & \rev{$12$} & \rev{tok-F1, p$0$} \\
     \bottomrule
   \end{tabular}}
   \caption{\rev{The nine sweeps;} each fixes the \S\ref{sec:exp_setup} configuration
   and varies one axis. All cells use two seeds $\{0,1\}$ except \rev{the Qwen3-8B
   cross-dataset arm, the cross-arch (mixed) sweep, the hallucination/safety
-  sweep, and both LoRA arms, which use
+  sweep, the attention and SP-length sweeps, and both LoRA arms, which use
   three $\{0,1,2\}$. Cross-arch (class.)\ is complete at $24$ cells; the
   Gemma-2-9B/MNLI pair was completed last, re-launched from the closest
   surviving code revision (see the note at Table~\ref{tab:cross_arch_full}).
@@ -536,7 +549,11 @@ Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
   everything else fixed; rank $8$ covers all seven training sources, rank $1$
   the four sources \{\texttt{mixed}, SQuAD, BioASQ, DROP\}.} Each secondary sweep uses a
   pair spanning its regime---broad-QA vs.\ numeric (init: SQuAD, GSM8K),
-  headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).}
+  headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).
+  \emph{Selection} gives each sweep's checkpoint-selection metric and early-stopping
+  patience: patience $0$ means the run completes all iterations ($150$ unless
+  stated) and restores the best checkpoint, patience $3$/$4$ means early stopping
+  with that patience on the named validation metric.}
   \label{tab:sweep_overview}
 \end{table*}
 
@@ -611,19 +628,20 @@ body.
     \toprule
     Model & Dataset & Early & Middle & Late & Peak \\
     \midrule
-    Qwen3-0.6B & SQuAD & $0.44$ & $0.46$ & $0.71$ & $0.76$ \\
-    Qwen3-0.6B & SST-2 & $0.50$ & $0.63$ & $0.77$ & $0.80$ \\
+    Qwen3-0.6B & SQuAD & $0.45$ & $0.46$ & $0.72$ & $0.76$ \\
+    Qwen3-0.6B & SST-2 & $0.50$ & $0.63$ & $0.78$ & $0.81$ \\
     Qwen3-4B   & SQuAD & $0.37$ & $0.45$ & $0.72$ & $0.79$ \\
-    Qwen3-4B   & SST-2 & $0.43$ & $0.64$ & $0.83$ & $0.88$ \\
-    Qwen3-8B   & SQuAD & $0.32$ & $0.47$ & $0.75$ & $0.84$ \\
-    Qwen3-8B   & SST-2 & $0.40$ & $0.63$ & $0.81$ & $0.89$ \\
+    Qwen3-4B   & SST-2 & $0.43$ & $0.63$ & $0.82$ & $0.88$ \\
+    Qwen3-8B   & SQuAD & $0.32$ & $0.48$ & $0.75$ & $0.84$ \\
+    Qwen3-8B   & SST-2 & $0.39$ & $0.63$ & $0.80$ & $0.88$ \\
     \bottomrule
   \end{tabular}}
   \caption{Band-averaged SP attention share by relative depth, at $L{=}16$, mean
-  over seeds $\{0,1\}$ (companion to \S\ref{sec:exp_attention}). Bands are equal
+  over seeds $\{0,1,2\}$ (companion to \S\ref{sec:exp_attention}). Bands are equal
   thirds of the layer stack (early/middle/late); \emph{peak} is the single
-  highest-sharing layer. The share rises monotonically with depth and peaks in the
-  upper third at every scale and on both datasets.}
+  highest-sharing layer. At seed-mean level the share rises monotonically with
+  depth and peaks in the upper third at every scale and on both datasets (per
+  run, the peak layer sits in the upper third in $17$ of $18$ runs).}
   \label{tab:sp_by_layer}
 \end{table}
 
@@ -725,7 +743,7 @@ offset is lost.}
            gain is large where the baseline has headroom (SQuAD, GSM8K, BioASQ,
            DROP), but the snapped prompt collapses back onto the baseline in nearly
            every cell ($|\Delta|\le0.05$ in $16$ of the $19$ diagonals, and
-           $\le0.062$ in all $19$; the three exceptions are TriviaQA at 4B,
+           $\le0.061$ in all $19$; the three exceptions are TriviaQA at 4B,
            $-0.051$, and BioASQ, $-0.054$, and DROP, $-0.061$, at 8B). Values from Tables~\ref{tab:main_indomain}
            and~\ref{tab:snap_gap}.}
   \label{fig:snap_collapse}
@@ -755,10 +773,9 @@ offset is lost.}
   \end{tabular}}
   \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
   seed dispersion (companion to \S\ref{sec:exp_cross_arch}): $\Delta = $ trained
-  $-$ untrained baseline, mean (two-seed
-  spread) over seeds $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
-  ($\Delta$BERT); with only two seeds the parenthetical carries one degree of
-  freedom and is not a variance estimate. Every cell is quoted on the
+  $-$ untrained baseline, mean (seed spread; \S\ref{sec:exp_setup}) over seeds
+  $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
+  ($\Delta$BERT). Every cell is quoted on the
   $100$-example validation split except Phi-3.5-mini/MNLI \rev{and
   Gemma-2-9B/MNLI}, quoted on the final
   evaluation; that is the convention on which its trained and untrained runs are
@@ -774,8 +791,8 @@ offset is lost.}
   identically to the untrained baseline (snap gap $=$ in-domain gain).}
   Note also that in this sweep each run draws its own $100$-example evaluation
   split, so the no-SP baseline varies across seeds (most sharply for Qwen3-4B on
-  MNLI, $0.62$ vs.\ $0.26$); the MNLI parentheticals therefore reflect baseline
-  sampling as much as prompt variance.}
+  MNLI, BERTScore-F1 $0.62$ vs.\ $0.26$); the MNLI parentheticals therefore
+  reflect baseline sampling as much as prompt variance.}
   \label{tab:cross_arch_full}
 \end{table*}
 
@@ -1142,7 +1159,8 @@ than by recovered factual content.
   \end{tabular}}
   \caption{Full hallucination/safety scopes (Qwen3-8B, CE-only $L{=}16$, sweep
   \texttt{i80mv0l5}; seed mean $\pm$ population sd over seeds $\{0,1,2\}$; no-SP
-  baseline is the re-scored untrained arm). Ranking is on
+  baseline is the re-scored untrained arm, averaged over the HaluEval arm's
+  three baseline passes---the six-run means differ by $\le0.003$). Ranking is on
   \texttt{restored\_best\_val\_score}. \textbf{Caveats.} (i)~\emph{TruthfulQA-MC
   NLL} is teacher-forced over a hedge-padded correct-choice set; the
   correct-minus-incorrect NLL margin stays negative after training
@@ -1162,6 +1180,54 @@ than by recovered factual content.
   identical across all six runs.}
   \label{tab:safety_full}
 \end{table*}
+
+\section{Full-Validation-Split Scale-Out}
+\label{app:fullval}
+
+\rev{Every evaluation in the paper scores $\leq1000$ examples per benchmark. As
+a scale-out check, the pooled \texttt{mixed} prompt (seed $0$) and the untrained
+model were re-scored on the \emph{entire} validation split of all eight
+benchmarks---up to $n{=}11{,}232$---under the corrected protocol for both arms
+($256$-token decode budget, v2 extractor, offset $100$ so the in-training
+model-selection prefix stays excluded). This is a single-prompt sensitivity
+check, not a seed mean, and its budget-$256$ scores are not comparable to any
+$64$-budget sweep number; Table~\ref{tab:fullval} is therefore self-contained.}
+
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Benchmark & $n$ & no-SP EM & $\Delta$EM & $\Delta$tok-F1 & $\Delta$BERT \\
+    \midrule
+    SQuAD    & $10{,}447$ & $0.220$ & $+0.553$ & $+0.477$ & $+0.635$ \\
+    DROP     & $8{,}742$  & $0.324$ & $+0.144$ & $+0.032$ & $+0.519$ \\
+    BioASQ   & $224$      & $0.165$ & $+0.125$ & $+0.040$ & $+0.284$ \\
+    MNLI     & $9{,}715$  & $0.829$ & $+0.017$ & $+0.017$ & $+0.013$ \\
+    SST-2    & $772$      & $0.927$ & $+0.012$ & $+0.012$ & $+0.005$ \\
+    TriviaQA & $9{,}862$  & $0.434$ & $+0.009$ & $-0.009$ & $+0.091$ \\
+    XSUM     & $11{,}232$ & $0.000$ & $+0.000$ & $+0.002$ & $+0.013$ \\
+    GSM8K    & $1{,}219$  & $0.767$ & $\mathbf{-0.637}$ & $-0.635$ & $+0.112$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{\rev{Full-validation-split evaluation of the pooled \texttt{mixed}
+  soft prompt (Qwen3-8B, seed $0$): trained $-$ untrained deltas on the entire
+  val split of each benchmark, both arms at the corrected protocol (budget
+  $256$, v2 extractor; identical $n$ per arm). The $n{\leq}1000$ findings hold
+  at scale: the extractive-QA gains persist (SQuAD $+0.553$ EM at
+  $n{=}10{,}447$, vs.\ $+0.52$ for this prompt at $n{=}1000$), classification
+  barely moves, and answer containment \emph{falls} on every QA benchmark
+  (SQuAD $-0.05$, TriviaQA $-0.12$, BioASQ $-0.20$, DROP $-0.31$). GSM8K, where
+  the untrained model already scores $0.767$ EM via chain-of-thought, is the
+  format-collapse limit case: the prompt truncates the output to a bare
+  number-shaped span (median $2$ characters vs.\ $455$ untrained), exact match
+  collapses to $0.130$, yet BERTScore \emph{rises} $+0.112$---semantic credit
+  for answer-shaped output with the reasoning, and the answer, gone. A prompt
+  that moved knowledge could not lose $0.64$ EM on a task the frozen model
+  already solves; a prompt that moves format must.}}
+  \label{tab:fullval}
+\end{table}
 
 \section{Notation}
 \label{app:notation}
@@ -1215,7 +1281,8 @@ than by recovered factual content.
         hallucination/safety sweep (\texttt{final\_halu.yaml})}.
   \item \textbf{Seeds \& determinism.} Reported values are the mean over seeds
         $\{0,1\}$, except \rev{the Qwen3-8B main sweep, the cross-architecture
-        \texttt{mixed} probe, the hallucination/safety sweep, and both LoRA
+        \texttt{mixed} probe, the hallucination/safety sweep, the attention and
+        prompt-length sweeps, the 8B initialization control, and both LoRA
         arms, which use $\{0,1,2\}$}.
         \texttt{set\_global\_seed} fixes Python, NumPy, and PyTorch (CPU + CUDA)
         RNGs and the K-Means \texttt{random\_state}; cuDNN is left
@@ -1231,20 +1298,26 @@ than by recovered factual content.
         (\S\ref{app:reeval}), which is the setting those numbers reflect.
   \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2,
         on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39).
-        \rev{Budget from logged per-run wall-clock, over the $162$ completed runs of
-        the nine sweeps: ${\approx}428$ GPU-hours in total, of which the Qwen3-8B
+        \rev{Budget from logged per-run wall-clock (for the three crash-marked
+        rank-$8$ runs, whose tracker runtime is truncated, wall-clock is taken
+        from their run logs), over the $178$ completed runs of
+        the nine sweeps: ${\approx}403$ GPU-hours in total, of which the Qwen3-8B
         main-sweep arm is ${\approx}83$ ($21$ runs), the 0.6B/4B main-sweep arm
         ${\approx}47$ ($24$ runs), cross-arch (\texttt{mixed}) ${\approx}54$ ($6$),
-        SP length ${\approx}49$ ($20$), cross-arch classification ${\approx}46$
-        ($24$), attention ${\approx}24$ ($12$), the initialization ablation
+        SP length ${\approx}20$ ($30$), cross-arch classification ${\approx}46$
+        ($24$), attention ${\approx}28$ ($18$), the initialization ablation
         ${\approx}21$ ($16$), the hallucination/safety sweep ${\approx}17$ ($6$),
         and the weight-space LoRA arms ${\approx}63$ ($21$, rank $8$) and
-        ${\approx}24$ ($12$, rank $1$; \S\ref{app:lora}). The $12$-run 8B initialization control adds a further
-        ${\approx}63$ GPU-hours; superseded and duplicate runs add
-        ${\approx}69$---the 8B rows of the original
-        three-scale main sweep (${\approx}22$), the first pass of the rank-$8$
+        ${\approx}24$ ($12$, rank $1$; \S\ref{app:lora}). The $18$-run 8B initialization control adds a further
+        ${\approx}95$ GPU-hours; superseded and auxiliary runs add
+        ${\approx}156$---the 8B rows of the original
+        three-scale main sweep (${\approx}22$), the
+        two-seed first passes of the SP-length (${\approx}49$) and attention
+        (${\approx}24$) sweeps, the first pass of the rank-$8$
         arm before its \texttt{mixed} evaluation column was added
-        (${\approx}38$), and a redundant refill run (${\approx}9$).}
+        (${\approx}38$), a redundant refill run (${\approx}9$), and the four-run
+        XSUM final-evaluation re-run sweep (${\approx}14$), whose two 4B runs
+        supply the 4B XSUM final-evaluation scores.}
   \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3); PyTorch $\geq$2.1.0;
         transformers $\geq$4.35.0; datasets $\geq$2.14.0;
         huggingface-hub $\geq$0.20.0; accelerate $\geq$1.13.0;

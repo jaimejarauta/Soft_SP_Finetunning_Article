@@ -91,22 +91,31 @@ ck('$+0.54$ EM\\,/\\,$+0.57$ BERT at 8B' in main,
 # The 2026-07 "claim-first" prose restructure reworded these quotes (e.g.
 # "$+0.54$ SQuAD" inside the headroom-ordering parenthesis instead of
 # "$+0.54$ (SQuAD)"); the patterns below track the current sentences.
+# Readability pass: the inline 8B EM-diagonal ordering was thinned to a Fig. 2
+# pointer, so these five are prose-conditional; the values stay asserted by the
+# figure-cell check above (all 54 EM/BERT cells verified against the CSV).
 for lbl, v, txt in (('SQuAD', E2[(QW,'squad','squad')], '$+0.54$ SQuAD'),
                     ('DROP',  E2[(QW,'drop','drop')],   '$+0.28$ DROP'),
                     ('BioASQ',E2[(QW,'bioasq','bioasq')],'$+0.26$ BioASQ'),
                     ('MNLI',  E2[(QW,'mnli','mnli')],   '$+0.03$ MNLI'),
                     ('SST-2', E2[(QW,'sst2','sst2')],   '$+0.02$ SST-2')):
-    ck(txt in main and abs(round(v,2) - f(txt.split('$')[1])) < 1e-9, f"diag EM {lbl} = {v:+.3f} -> {txt}")
+    ck_prose(txt, main, f"diag EM {lbl} = {v:+.3f} -> {txt}")
 ck('TriviaQA         & $-0.01$ & $+0.03$' in main and round(E2[(QW,'triviaqa','triviaqa')],2) == -0.01,
    f"TriviaQA diag EM = {E2[(QW,'triviaqa','triviaqa')]:+.3f} (sign flip; quoted in tab:lora_vs_sp SP column)")
-ck(f'SQuAD ($+0.30$), BioASQ ($+0.21$), and DROP ($+0.09$)' in main,
+# 2026-07-26 review pass: the number-dense sentences below were deliberately
+# thinned per reviewer request (numbers live in Fig. 2 / supp Tab. S9), so
+# these six checks are prose-conditional. The one column mean still quoted
+# inline (SQuAD +0.30) keeps a hard check.
+ck('SQuAD ($+0.30$)' in main, f"BERT col mean squad = {col(EB,'squad'):.3f} (quoted inline)")
+ck_prose(f'SQuAD ($+0.30$), BioASQ ($+0.21$), and DROP ($+0.09$)', main,
    f"BERT col means squad {col(EB,'squad'):.3f} bioasq {col(EB,'bioasq'):.3f} drop {col(EB,'drop'):.3f}")
-ck('MNLI ($-0.07$)' in main, f"BERT col mean mnli = {col(EB,'mnli'):.3f}")
-ck('SQuAD $+0.28$, BioASQ $+0.08$, DROP $+0.02$' in main,
+ck_prose('MNLI ($-0.07$)', main, f"BERT col mean mnli = {col(EB,'mnli'):.3f}")
+ck_prose('SQuAD $+0.28$, BioASQ $+0.08$, DROP $+0.02$', main,
    f"EM col means squad {col(E2,'squad'):.3f} bioasq {col(E2,'bioasq'):.3f} drop {col(E2,'drop'):.3f}")
-ck('$+0.24$/$+0.14$/$+0.15$ BERT/tok/EM' in main, f"mixed offdiag EM = {od(E2,QW,'mixed'):.3f}")
-ck('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM' in main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
-ck('(SQuAD $+0.03$, TriviaQA $+0.01$)' in main,
+ck('($+0.15$ EM off-diagonal)' in main and round(od(E2,QW,'mixed'),2) == 0.15,
+   f"mixed offdiag EM = {od(E2,QW,'mixed'):.3f} (quoted inline)")
+ck_prose('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM', main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
+ck_prose('(SQuAD $+0.03$, TriviaQA $+0.01$)', main,
    f"squad/triviaqa offdiag EM = {od(E2,QW,'squad'):.3f}/{od(E2,QW,'triviaqa'):.3f}")
 ck('$+0.40$ for Mistral and $+0.46$ for Phi' in main,
    f"BERT offdiag Mistral {od(EB,MI,'mixed'):.3f} Phi {od(EB,PH,'mixed'):.3f}")
@@ -121,9 +130,11 @@ ck_prose('$+0.83$ BERT on SQuAD, $+0.85$ BERT\\,/\\,$+0.52$ EM on DROP', main,
 ck_prose('slightly negative ($-0.02$)', main, f"Phi BERT mnli = {EB[(PH,'mixed','mnli')]:.3f}")
 ck_prose('SST-2 $+0.02$/$+0.00$ BERT', main,
    f"BERT sst2 Mistral {EB[(MI,'mixed','sst2')]:.3f} Phi {EB[(PH,'mixed','sst2')]:.3f}")
-ck('scores $0.274$ EM on SQuAD' in main, f"Phi no-SP SQuAD EM v2 = {base['em_v2'][(PH,'squad')]:.3f}")
+# The Phi format example (0.274 EM / 380 chars) was trimmed from the main text
+# in the length pass; the values still live in supp tab:format_content.
+ck_prose('scores $0.274$ EM on SQuAD', main, f"Phi no-SP SQuAD EM v2 = {base['em_v2'][(PH,'squad')]:.3f}")
 plen = [f(b['pred_len']) for b in brows if b['model'] == PH and b['eval_benchmark'] == 'squad'][0]
-ck('in $380$ characters of prose' in main, f"Phi no-SP SQuAD pred_len = {plen:.1f} chars")
+ck_prose('in $380$ characters of prose', main, f"Phi no-SP SQuAD pred_len = {plen:.1f} chars")
 lo = min(base['em_v1'][(m,e)] for m in (MI,PH) for e in ('squad','triviaqa','bioasq','drop'))
 hi = max(base['em_v1'][(m,e)] for m in (MI,PH) for e in ('squad','triviaqa','bioasq','drop'))
 ck('($0.000$--$0.146$)' in main, f"Mistral/Phi v1 QA baselines span {lo:.3f}--{hi:.3f}")
@@ -264,6 +275,94 @@ for src, dia, off in (('squad', '+0.58', '+0.08'), ('bioasq', '+0.50', '+0.05'),
 ck(abs(lod(L1, 'mixed') - 0.20) < 5e-3, f"LoRA r1 mixed off-diag EM = {lod(L1,'mixed'):+.3f}")
 ck('$7.3\\times$' in main or '7.3$\\times$' in main, "main quotes the 7.3x rank-1 parameter ratio")
 ck('$479{,}232$' in supp, "supp quotes the rank-1 trainable-parameter count")
+
+# ============================================================
+# 2026-07-26 final-sweep gates: attention (h1kvsdjz), length ladder (ooewtxa8),
+# 8B init control (u7po48ww+q13bm0wg), fullval (group fullval-mixed-sp).
+# Source CSVs in this directory are dumped straight from the W&B summaries.
+# ============================================================
+from collections import defaultdict as _dd
+
+# --- attention: tab:sp_share + tab:sp_by_layer ---
+arows = list(csv.DictReader(open(_HERE + 'attention_metrics.csv', encoding='utf-8')))
+acell = _dd(list)
+for r in arows: acell[(r['model'], r['dataset'])].append(r)
+ATT_EXPECT = {  # (model, ds): (s@3dp, p0, H, cbar) as printed in tab:sp_share
+ ('Qwen3-0.6B','squad'): (0.542,0.91,0.48,0.63), ('Qwen3-0.6B','sst2'): (0.631,0.68,0.95,0.92),
+ ('Qwen3-4B','squad'):  (0.514,0.91,0.50,0.62), ('Qwen3-4B','sst2'):  (0.628,0.51,1.19,0.87),
+ ('Qwen3-8B','squad'):  (0.516,0.93,0.42,0.66), ('Qwen3-8B','sst2'):  (0.607,0.90,0.57,0.88)}
+for k, (es, ep, eh, ec) in ATT_EXPECT.items():
+    rs = acell[k]
+    ck(len(rs) == 3, f"attention {k}: 3 seeds present")
+    s_ = statistics.mean(f(r['sp_share']) for r in rs)
+    p_ = statistics.mean(f(r['p0']) for r in rs)
+    h_ = statistics.mean(f(r['entropy']) for r in rs)
+    c_ = statistics.mean(f(r['manifold_cos']) for r in rs)
+    ok = abs(s_-es) < 5e-4 and abs(p_-ep) < 5e-3 and abs(h_-eh) < 5e-3 and abs(c_-ec) < 5e-3
+    ck(ok, f"tab:sp_share {k} = ({s_:.3f},{p_:.2f},{h_:.2f},{c_:.2f}) vs printed ({es},{ep},{eh},{ec})")
+BAND_EXPECT = {  # (model, ds): (early, middle, late, peak) as printed in tab:sp_by_layer
+ ('Qwen3-0.6B','squad'): (0.45,0.46,0.72,0.76), ('Qwen3-0.6B','sst2'): (0.50,0.63,0.78,0.81),
+ ('Qwen3-4B','squad'):  (0.37,0.45,0.72,0.79), ('Qwen3-4B','sst2'):  (0.43,0.63,0.82,0.88),
+ ('Qwen3-8B','squad'):  (0.32,0.48,0.75,0.84), ('Qwen3-8B','sst2'):  (0.39,0.63,0.80,0.88)}
+for k, exp in BAND_EXPECT.items():
+    rs = acell[k]
+    got = tuple(statistics.mean(f(r[c]) for r in rs)
+                for c in ('band_early','band_middle','band_late','band_peak'))
+    ck(all(abs(g-e) < 5e-3 for g, e in zip(got, exp)),
+       f"tab:sp_by_layer {k} = {tuple(round(g,2) for g in got)} vs printed {exp}")
+ck(sum(1 for k in ATT_EXPECT for _ in acell[k]) == 18, "attention sweep: 18 runs total")
+
+# --- length ladder: tab:length ---
+lrows_ = list(csv.DictReader(open(_HERE + 'length_ladder.csv', encoding='utf-8')))
+lcell = _dd(list)
+for r in lrows_: lcell[(r['dataset'], int(r['sp_length']))].append(f(r['restored_best_val_score']))
+LEN_EXPECT = {('sst2',1):0.992, ('sst2',8):0.992, ('sst2',16):0.992, ('sst2',32):0.992, ('sst2',64):0.993,
+              ('squad',1):0.404, ('squad',8):0.913, ('squad',16):0.910, ('squad',32):0.903, ('squad',64):0.911}
+for k, e in LEN_EXPECT.items():
+    ck(len(lcell[k]) == 3 and abs(statistics.mean(lcell[k]) - e) < 5e-4,
+       f"tab:length {k} = {statistics.mean(lcell[k]):.3f} vs printed {e}")
+l1 = sorted(lcell[('squad',1)])
+ck(abs(l1[0]-0.1961) < 5e-4 and abs(l1[1]-0.2462) < 5e-4 and abs(l1[2]-0.77) < 5e-3,
+   f"squad L=1 per-seed = {[round(v,3) for v in l1]} (printed 0.770/0.246/0.196)")
+
+# --- 8B init control: tab:init_control ---
+icrows = list(csv.DictReader(open(_HERE + 'init_control.csv', encoding='utf-8')))
+iccell = _dd(list)
+for r in icrows: iccell[(r['dataset'], r['init_mode'])].append(f(r['trained_em']))
+IC_EXPECT = {('sst2','text'):(0.942,0.001), ('sst2','random_vocab'):(0.950,0.002),
+             ('mnli','text'):(0.846,0.012), ('mnli','random_vocab'):(0.837,0.028),
+             ('squad','text'):(0.871,0.011), ('squad','random_vocab'):(0.896,0.013)}
+for k, (em, esd) in IC_EXPECT.items():
+    v = iccell[k]
+    ck(len(v) == 3 and abs(statistics.mean(v)-em) < 5e-4 and abs(statistics.pstdev(v)-esd) < 5e-4,
+       f"tab:init_control {k} = {statistics.mean(v):.3f}+-{statistics.pstdev(v):.3f} vs printed {em}+-{esd}")
+ck(len(icrows) == 18, f"init control: {len(icrows)} runs (paper says 18)")
+
+# --- fullval: tab:fullval ---
+fvrows = list(csv.DictReader(open(_HERE + 'fullval_deltas.csv', encoding='utf-8')))
+FV_EXPECT = {  # bm: (n, nosp_em, dEM, dtok, dbert)
+ 'squad': (10447,0.220,0.553,0.477,0.635), 'drop': (8742,0.324,0.144,0.032,0.519),
+ 'bioasq': (224,0.165,0.125,0.040,0.284), 'mnli': (9715,0.829,0.017,0.017,0.013),
+ 'sst2': (772,0.927,0.012,0.012,0.005), 'triviaqa': (9862,0.434,0.009,-0.009,0.091),
+ 'xsum': (11232,0.000,0.000,0.002,0.013), 'gsm8k': (1219,0.767,-0.637,-0.635,0.112)}
+for r in fvrows:
+    bm = r['benchmark']
+    n_, be, de, dt, db = FV_EXPECT[bm]
+    ok = (int(r['n']) == n_ and abs(f(r['nosp_em_v2'])-be) < 5e-4 and abs(f(r['delta_em_v2'])-de) < 5e-4
+          and abs(f(r['delta_tok_v2'])-dt) < 5e-4 and abs(f(r['delta_bert'])-db) < 5e-4)
+    ck(ok, f"tab:fullval {bm}: n={r['n']} dEM={f(r['delta_em_v2']):+.3f} vs printed {de:+.3f}")
+ck(len(fvrows) == 8, "fullval: 8 benchmarks")
+
+# --- bookkeeping totals in the tex ---
+# tab:sweep_summary was removed in the length trim (redundant with supp
+# tab:sweep_overview); the 178/18/196 counts now live in the Setup prose.
+ck('comprise $178$ completed runs' in main, "main Setup says 178 runs")
+ck('$18$-run initialization control adds a further arm' in main, "main Setup says 18 control runs")
+ck('$196$ runs in all' in main, "main Setup total 196")
+ck('$178$ completed runs and ${\\approx}403$ GPU-hours' in main, "conclusion says 178 runs / ~403 GPU-h")
+ck('${\\approx}403$ GPU-hours in total' in supp, "supp reproducibility says ~403 GPU-h")
+ck('$18$-run 8B initialization control adds a further' in supp and '${\\approx}95$ GPU-hours' in supp,
+   "supp says 18-run control / ~95 GPU-h")
 
 print()
 print('=' * 60)

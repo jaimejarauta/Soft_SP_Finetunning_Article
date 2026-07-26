@@ -68,6 +68,9 @@ MIXED_COL = {
 }
 MIXED_BASE = {'em_v2': {QW: .43, MI: .27, PH: .28},
               'bert':  {QW: .43, MI: .31, PH: .26}}
+# The LoRA arm's own measured no-SP `mixed` baseline (corrected protocol,
+# identical across its runs; see App. S7 "Coverage").
+LORA_MIXED_BASE = {'em_v2': 0.498, 'bert': 0.433}
 
 MATRIX_ROWS = ([(QW, s) for s in SRC] + [(MI,'mixed'), (PH,'mixed')]
                + [(LO, s) for s in LORA_SRC])
@@ -202,9 +205,13 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
             A(rf'  \node[cell, {style}] at ({xs[e]:.2f}, {y:.2f}) '
               rf'{{\shortstack{{{num(d)}\\[-1.5pt]{{\baseline{{{small(b)}}}}}}}}};')
         if model == LO:
-            # The LoRA arm evaluates on the six single-task benchmarks only; the
-            # carried-over `mixed` column has no weight-space counterpart.
-            A(rf'  \node[cell, blind, stalemark] at ({xmix:.2f}, {y:.2f}) {{---}};')
+            # The LoRA arm scores `mixed` at the corrected protocol against its
+            # own measured mixed baseline. Dashed border: anchored differently
+            # from the carried-over soft-prompt column above it.
+            dm, bm = DELTA[metric][(LO, src, 'mixed')], LORA_MIXED_BASE[metric]
+            style = cellfill(dm) + (', diag' if src == 'mixed' else ', stalemark')
+            A(rf'  \node[cell, {style}] at ({xmix:.2f}, {y:.2f}) '
+              rf'{{\shortstack{{{num(dm)}\\[-1.5pt]{{\baseline{{{small(bm)}}}}}}}}};')
         else:
             dm, bm = MIXED_COL[metric][(model, src)], MIXED_BASE[metric][model]
             # Carried over at the original decode budget: coloured on the same scale
@@ -219,15 +226,23 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
           rf'{{${"+" if hp >= 0 else "-"}{abs(hp):.0f}\%$}};')
 
     A(rf'  \draw[gray!55, thick] ({x0+5.5*dx:.2f},{top:.2f}) -- ({x0+5.5*dx:.2f},{bot:.2f});')
-    # The LoRA `mixed` row has no mixed-column cell, so it gets no diagonal box.
     diag_xy = [f'{(xmix if src == "mixed" else xs[src]):.2f}/{y:.2f}'
-               for (model, src), y in zip(MATRIX_ROWS, ys)
-               if not (model == LO and src == 'mixed')]
+               for (model, src), y in zip(MATRIX_ROWS, ys)]
     A(r'  \foreach \cx/\cy in {' + ','.join(diag_xy) + '}')
     A(rf'    \draw[black, line width=1pt] (\cx,\cy) ++({-hw:.3f},{-hh:.3f}) rectangle ++({dx:.3f},{h:.3f});')
     for k in block_splits():
         A(rf'  \draw[gray!70, line width=0.9pt, dashed] ({x0-0.8333*dx:.2f},{(ys[k-1]+ys[k])/2:.2f})'
           rf' -- ({x0+9.0333*dx:.2f},{(ys[k-1]+ys[k])/2:.2f});')
+    if row_labels:
+        # In-figure block titles (requested in review): the top block above the
+        # header, the later blocks as white-backed labels sitting on the dashed
+        # rules, so they cost no extra width.
+        gap_titles = ['Soft prompt, other architectures', 'LoRA (weight space), Qwen3-8B']
+        for k, title in zip(block_splits(), gap_titles):
+            A(rf'  \node[font=\scriptsize\bfseries, fill=white, inner sep=1.5pt, anchor=west]'
+              rf' at ({x0-0.8333*dx:.2f}, {(ys[k-1]+ys[k])/2:.2f}) {{{title}}};')
+        A(rf'  \node[font=\scriptsize\bfseries, anchor=west]'
+          rf' at ({x0-1.4*dx:.2f}, {top+0.62*h:.2f}) {{Soft prompt, Qwen3-8B}};')
     return L
 
 
@@ -268,7 +283,7 @@ LEGEND = [
 # two summary columns) is stated in the LaTeX caption instead.
 
 
-BLOCK_NAMES = ['Qwen3-8B', 'Other arch.', 'LoRA (8B)']
+BLOCK_NAMES = ['Soft prompt\\\\Qwen3-8B', 'Soft prompt\\\\other arch.', 'LoRA\\\\Qwen3-8B']
 
 
 def block_axis_labels(x, h=CH):
