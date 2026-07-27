@@ -112,8 +112,11 @@ ck_prose(f'SQuAD ($+0.30$), BioASQ ($+0.21$), and DROP ($+0.09$)', main,
 ck_prose('MNLI ($-0.07$)', main, f"BERT col mean mnli = {col(EB,'mnli'):.3f}")
 ck_prose('SQuAD $+0.28$, BioASQ $+0.08$, DROP $+0.02$', main,
    f"EM col means squad {col(E2,'squad'):.3f} bioasq {col(E2,'bioasq'):.3f} drop {col(E2,'drop'):.3f}")
-ck('($+0.15$ EM off-diagonal)' in main and round(od(E2,QW,'mixed'),2) == 0.15,
-   f"mixed offdiag EM = {od(E2,QW,'mixed'):.3f} (quoted inline)")
+# mixed off-diag EM: value hard-checked against the CSV (and asserted in supp
+# tab:transfer_metric); the inline wording is prose-conditional after the
+# readability rewrite named DROP alongside mixed in the same parenthetical.
+ck(round(od(E2,QW,'mixed'),2) == 0.15, f"mixed offdiag EM = {od(E2,QW,'mixed'):.3f} (CSV)")
+ck_prose('$+0.15$ EM off-diagonal', main, "mixed offdiag EM quoted inline")
 ck_prose('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM', main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
 ck_prose('(SQuAD $+0.03$, TriviaQA $+0.01$)', main,
    f"squad/triviaqa offdiag EM = {od(E2,QW,'squad'):.3f}/{od(E2,QW,'triviaqa'):.3f}")
@@ -137,9 +140,9 @@ plen = [f(b['pred_len']) for b in brows if b['model'] == PH and b['eval_benchmar
 ck_prose('in $380$ characters of prose', main, f"Phi no-SP SQuAD pred_len = {plen:.1f} chars")
 lo = min(base['em_v1'][(m,e)] for m in (MI,PH) for e in ('squad','triviaqa','bioasq','drop'))
 hi = max(base['em_v1'][(m,e)] for m in (MI,PH) for e in ('squad','triviaqa','bioasq','drop'))
-ck('($0.000$--$0.146$)' in main, f"Mistral/Phi v1 QA baselines span {lo:.3f}--{hi:.3f}")
+ck('($0.000$--$0.146$)' in supp, f"Mistral/Phi v1 QA baselines span {lo:.3f}--{hi:.3f}")
 sh = [abs(f(r['delta_shift'])) for r in rows if r['model'] in (MI,PH) and r['eval_benchmark'] != 'sst2' and r['eval_benchmark'] != 'mnli']
-ck('removes $0.08$--$0.27$ EM' in main, f"Mistral/Phi QA delta_shift span {min(sh):.3f}--{max(sh):.3f}")
+ck('removes $0.08$--$0.27$ EM' in supp, f"Mistral/Phi QA delta_shift span {min(sh):.3f}--{max(sh):.3f}")
 ck_prose('SQuAD, $0.337$ under the corrected baseline', main, f"Qwen no-SP SQuAD EM v2 = {base['em_v2'][(QW,'squad')]:.3f}")
 ck('$0.13$/$0.02$/$0.00$)' in main and round(EB[(QW,'sst2','sst2')],2) == 0.00,
    f"8B SST-2 BERT diag = {EB[(QW,'sst2','sst2')]:+.3f}")
@@ -153,11 +156,21 @@ for name, s, bert, em in (('SST-2   ','sst2','+0.02','-0.01'), ('MNLI    ','mnli
                           ('SQuAD   ','squad','+0.12','+0.03'), ('TriviaQA','triviaqa','+0.09','+0.01'),
                           ('BioASQ  ','bioasq','+0.05','+0.02'), ('DROP    ','drop','+0.17','+0.11'),
                           ('mixed   ','mixed','+0.24','+0.15')):
-    ck(f"${em}$ \\\\" in supp and round(od(E2,QW,s),2) == f(em),
+    # 2026-07-27: tab:transfer_metric was promoted from the supplement into the
+    # main text (review comment 29 asked for the numbers as a table).
+    ck(f"${em}$ \\\\" in main and round(od(E2,QW,s),2) == f(em),
        f"tab:transfer_metric {name} EM {od(E2,QW,s):+.3f} -> {em}")
     ck(round(od(EB,QW,s),2) == f(bert), f"tab:transfer_metric {name} BERT {od(EB,QW,s):+.3f} -> {bert}")
-ck('Mistral-7B & $+0.40$ & $+0.37$ & $+0.33$' in supp, 'tab:transfer_metric Mistral row')
-ck('Phi-3.5    & $+0.46$ & $+0.36$ & $+0.26$' in supp, 'tab:transfer_metric Phi row')
+ck('Mistral-7B & $+0.40$ & $+0.37$ & $+0.33$' in main, 'tab:transfer_metric Mistral row (now in main)')
+ck('Phi-3.5    & $+0.46$ & $+0.36$ & $+0.26$' in main, 'tab:transfer_metric Phi row (now in main)')
+# fig:scaling_gains (review comment 34): the 8B bar series must match the
+# corrected-CSV BERT diagonals (mixed diagonal is the uncorrected value, as in
+# the supp per-seed table; asserted by the sweep-summary checks elsewhere).
+_sg = open(P + 'figures/src/scaling_gains.tex', encoding='utf-8').read()
+for _ds, _lbl in (('sst2','SST-2'), ('mnli','MNLI'), ('squad','SQuAD'),
+                  ('triviaqa','TriviaQA'), ('bioasq','BioASQ'), ('drop','DROP')):
+    _v = round(EB[(QW,_ds,_ds)], 2)
+    ck(f"({_lbl},{_v:.2f})" in _sg, f"fig:scaling_gains 8B {_lbl} bar = {_v:.2f}")
 ck('Mistral-7B   & \\texttt{mixed} & $+0.33$' in supp, 'tab:format_content Mistral EM')
 ck('Phi-3.5-mini & \\texttt{mixed} & $+0.26$' in supp, 'tab:format_content Phi EM')
 ck('no-SP $0.274$ EM at $0.954$ containment and $380$' in supp, 'tab:format_content Phi example')

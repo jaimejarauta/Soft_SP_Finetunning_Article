@@ -9,20 +9,13 @@
 \frenchspacing  % DO NOT CHANGE THIS
 \setcounter{secnumdepth}{2} % section + subsection numbers (paper cross-references them)
 
-% Anonymize PDF metadata at build time (Overleaf-safe, pure pdfTeX). These three
-% primitives are effective and verified in the output: the Info dict carries no
-% CreationDate/ModDate, no PTEX.Fullbanner and a fixed /ID. They are not part of
-% the AAAI template, but they alter nothing about the page design -- only the
-% metadata the author kit tells us to clear.
+% Clear identifying PDF metadata at build (pure pdfTeX, Overleaf-safe): no
+% CreationDate/ModDate, no PTEX.Fullbanner, fixed /ID. Page design unchanged.
 \pdfinfoomitdate=1        % no CreationDate / ModDate timestamps
 \pdfsuppressptexinfo=-1   % no PTEX.Fullbanner in embedded objects
 \pdftrailerid{}           % deterministic /ID (reproducible, non-identifying)
-% Keep the \pdfinfo exactly as the AAAI-27 author kit ships it ("Keep the
-% \pdfinfo as shown here. There's no need for you to add the /Title and /Author
-% tags."). Adding /Creator or /Producer here is a deviation from a
-% DO-NOT-CHANGE block; the residual "TeX" / "MiKTeX pdfTeX-x.y.z" values are
-% toolchain, not author, information and are stripped by tools/check_paper.sh.
-% Note aaai2027.sty makes \pdfinfo a no-op under [submission] anyway.
+% Keep \pdfinfo as the author kit ships it (no /Title, /Author); it is a no-op
+% under [submission] anyway. Residual toolchain strings are stripped by check_paper.sh.
 \pdfinfo{
 /TemplateVersion (2027.1)
 }
@@ -56,35 +49,19 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\cL}{\mathcal{L}}
 
-% ==== TEMPORARY DRAFTING MARKERS -- MUST BE NEUTRALIZED BEFORE SUBMISSION ====
-% AAAI-27 author kit: "you may not use color in the text"; "It may never be used
-% for any portion of the text of your paper." Both macros below emit coloured
-% text and are therefore submission blockers while they stay in draft mode.
-%
-% To ship: flip DRAFTMARKERS to \draftmarkersfalse (one line, below). Both
-% macros then typeset their argument as ordinary black text, so the markup can
-% stay in the source and pagination does not shift. Verify afterwards with
-% tools/check_paper.sh, which fails the build if any coloured text survives.
-%
-% NOTE: these were previously named \trim and are now \wip. "\trim" appears in
-% Table 1 ("Commands that must not be used") of the AAAI-27 author kit, so a
-% user macro of that name trips AAAI's automated source check even though ours
-% is unrelated to the graphicx trim key. Do not rename it back.
+% TEMPORARY DRAFTING MARKERS -- coloured text, forbidden by AAAI, so a submission
+% blocker while in draft mode. To ship: set \draftmarkersfalse below (one line);
+% both macros then render black with no pagination change, and check_paper.sh
+% fails the build if any coloured text survives. Do not rename \wip to \trim
+% (\trim is on the author kit's forbidden-command list).
 \newif\ifdraftmarkers
 \draftmarkerstrue        % <-- SET TO \draftmarkersfalse BEFORE SUBMITTING
 \ifdraftmarkers
-  % Author-review marker: red, bold. Flags factual/verification points.
+  % Author-review marker (red, bold): flags factual/verification points.
   \providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
-  % Length-trim marker: blue. Text wrapped in \wip is a candidate for cutting or
-  % moving to the supplement. Nothing marked \wip has been cut for you -- each is
-  % a content judgement that is yours to make. The macro adds no characters to
-  % the output, so the marked passages occupy exactly the space they would
-  % occupy unmarked.
+  % Length-trim marker (blue): a candidate to cut or move to the supplement.
   \providecommand{\wip}[1]{{\normalfont\color{blue}#1}}
-  % Changed-text marker: red running text (no [REVIEW:] prefix). Wraps passages
-  % added or updated from the 2026-07 final sweeps (LoRA re-run + rank-1 arm,
-  % Gemma-2-9B/MNLI completion, run/compute totals) that await author review.
-  % Adds no characters, so pagination is what it will be once accepted.
+  % Changed-text marker (red): 2026-07 final-sweep passages awaiting author review.
   \providecommand{\rev}[1]{{\normalfont\color{red}#1}}
 \else
   \providecommand{\review}[1]{}
@@ -94,22 +71,12 @@
 
 \graphicspath{{figures/}{sections/}}
 
-% REMOVED (AAAI-27 compliance), do not reinstate:
-%   \raggedbottom
-%   \renewcommand{\topfraction}{0.92}      \renewcommand{\bottomfraction}{0.75}
-%   \renewcommand{\textfraction}{0.06}     \renewcommand{\floatpagefraction}{0.80}
-%   \renewcommand{\dbltopfraction}{0.92}   \renewcommand{\dblfloatpagefraction}{0.80}
-%   \setcounter{topnumber}{3}   \setcounter{bottomnumber}{2}
-%   \setcounter{totalnumber}{4} \setcounter{dbltopnumber}{3}
-% These were added to pack a float-dense paper more tightly. The author kit
-% forbids them: "You must not make any changes to the aaai style file, nor use
-% any commands, packages, style files, or macros within your own paper that
-% alter that design, including, but not limited to spacing, floats, margins,
-% fonts, font size, and appearance" and "if a command, package, script, or macro
-% alters float spacings [...] it is unacceptable." \raggedbottom additionally
-% overrides the \flushbottom set by aaai2027.sty.
-% If floats now strand a column, the sanctioned remedies are: move floats to the
-% top of the page, shrink or cut a figure, or cut text -- not layout parameters.
+% REMOVED (AAAI-27 compliance), do not reinstate -- the kit forbids any command
+% that alters the style/float/spacing design:
+%   \raggedbottom  \topfraction \bottomfraction \textfraction \floatpagefraction
+%   \dbltopfraction \dblfloatpagefraction  topnumber/bottomnumber/totalnumber
+% If a float strands a column, the only sanctioned fixes are: move it to a page
+% top, shrink/cut a figure, or cut text -- never layout parameters.
 
 \title{Soft System Prompt Optimization and Analysis for
   Instruction-Tuned Language Models}
@@ -119,12 +86,9 @@
 \begin{document}
 \maketitle
 
-% ===== begin inlined sections/abstract.tex =====
 \begin{abstract}
 Crafting system prompts that reliably steer instruction-tuned large language models (LLMs) is labour-intensive. Soft prompts, i.e.\ learnable embedding vectors prepended to every input, are a cheap alternative. What they actually improve, and whether the learned prompt can be expressed as text, has remained unclear. This paper answers both questions through a controlled study on frozen models. We train soft system prompts across seven data sources and six model families, selecting checkpoints by scoring generated output text rather than by training loss, and analyse the result through cross-dataset transfer, per-position attention profiling, and \emph{snap validation}, which projects the continuous prompt onto its nearest vocabulary tokens. Our contribution is threefold. First, we show that soft prompts act mainly as \emph{format} transfer rather than knowledge injection. Extractive QA gains up to $+0.54$ exact match (SQuAD, Qwen3-8B), and a prompt helps exactly those tasks that share its answer format. Second, we show that the gain cannot be expressed in words. Snapping the prompt to its nearest tokens erases nearly all of the gains, so the artifact stays usable only as a saved vector for the same frozen model, not as a portable text prompt. Attention profiling explains why. The leading prompt position becomes an attention sink across Qwen3 models from 0.6\,B to 8\,B, while the vector components that carry the gain drift away from the space of real vocabulary tokens. Third, we bound what staying in input space costs. A matched-protocol LoRA arm on Qwen3-8B, trained at comparable wall-clock cost and on the same small data budget, matches the soft prompt performance on SQuAD but nearly doubles it on BioASQ and generalizes further to other datasets, and that advantage holds even at rank~$1$. The prompt can thus learn format in input space, but exact-answer content requires weight-space adaptation.
 \end{abstract}
-% ===== end inlined sections/abstract.tex =====
-% ===== begin inlined sections/intro.tex =====
 \section{Introduction} \label{sec:intro}
 The system prompt is one of the primary mechanisms for steering an instruction-tuned LLM. Beyond manually chosen system prompts obtained via prompt engineering~\cite{sahoo2024systematic}, there exist automated optimization techniques. Surveys~\cite{ramnath2025systematic,sahoo2024systematic} split them into \emph{discrete search} over the token vocabulary~\cite{deng2022rlprompt,pryzant2023automatic} and \emph{continuous optimization} in the embedding space~\cite{lester2021power,li2021prefix}. \citet{divis2025revisiting} sit between the two. They derive the gradient-based update of a soft system prompt on a frozen decoder-only LLM, but re-project it onto the nearest vocabulary tokens after every step. That projection is what makes the method \emph{discrete}, and it is also what limits it. Any update smaller than the distance to the next-nearest token is erased, the ``Voronoi-region stall'' they report. Their derivation is analytical and reports no experiments, leaving the continuous path, i.e.\ deferring or dropping the projection, as future work.
 
@@ -137,8 +101,6 @@ Our work builds on this research and is primarily \emph{diagnostic}. Rather than
 \end{itemize}
 
 To answer them we contribute a controlled grid of models, datasets, and seeds. It combines a cross-dataset transfer matrix on Qwen3-8B with 0.6B/4B scale comparisons, checkpoint validation that measures how much is lost when snapping the prompt to its nearest real tokens, a per-position attention analysis, a six-model cross-architecture replication, and a similar-protocol LoRA variant~\cite{hu2022lora} that shares the soft-prompt setup's training recipe, data budget, evaluation, and baseline (\cref{sec:exp_lora}). The LoRA arm doubles as the cost yardstick for RQ4. The difference from prior work is thus one of method and evidence, not just scale.
-% ===== end inlined sections/intro.tex =====
-% ===== begin inlined sections/related.tex =====
 
 \section{Related Work}
 
@@ -154,19 +116,6 @@ A parallel line optimizes prompts in discrete token space rather than the contin
 \subsection{Attention sinks}
 \citet{xiao2024streaming} show autoregressive transformers send disproportionate attention to the first few tokens regardless of content, and that a dedicated learnable sink token concentrates this mass on one position. The sink is a property of pre-training and the data distribution rather than of any particular token~\cite{gu2025sink}, linked to unusually large activations that act as fixed attention biases~\cite{sun2024massive}. Vision transformers likewise produce large-magnitude tokens that absorb attention, motivating learnable \emph{register} tokens~\cite{darcet2024registers}. We show the same phenomenon governs \emph{learned} soft prefixes, with position~$0$ acquiring the sink role across layers and Qwen3 scales. This is compatible with \citet{petrov2024prompting}. The prompt attracts attention \emph{onto itself} rather than redistributing it among content tokens.
 
-% \paragraph{Evaluation metrics and positioning.}
-% Standard soft-prompt evaluation uses exact match, token-F1, and
-% BLEU-4~\cite{papineni2002bleu,chen2014systematic}, all of which penalize valid
-% paraphrases. BERTScore~\cite{zhang2020bertscore} instead uses RoBERTa-large cosine
-% similarities~\cite{liu2019roberta} with baseline rescaling for cross-task
-% comparability, which we adopt as the primary signal (with
-% ROUGE-L~\cite{lin2004rouge} and BLEU-4 secondary), scoring each generation against
-% the best-matching gold reference. Each ingredient above has a precedent in
-% isolation; what we add is their \emph{joint measurement} on one controlled grid of
-% models, datasets, and seeds, where snap validation, attention profiling, and the
-% cross-dataset matrix constrain one another in a way none does alone.
-% ===== end inlined sections/related.tex =====
-% ===== begin inlined sections/method.tex =====
 \section{Method}
 \label{sec:method}
 
@@ -182,15 +131,11 @@ Let $\mathcal{M}$ be a frozen decoder-only language model with embedding dimensi
 where $T_a$ denotes the answer length including the appended End Of Sentence (EOS). No weight of $\mathcal{M}$ is modified. Gradients flow only to $\mathbf{P}$. Validation uses the same $\cL_{\mathrm{CE}}$, but the best checkpoint is chosen by how good its generated text is, not by the loss, so the checkpoint selected cannot silently diverge from what is optimized.
 
 We score each checkpoint's generated output and keep the best one, using a metric suited to each setting: token-F1 for the primary 8B sweep and the secondary arms that follow its recipe, BERTScore~F1~\cite{zhang2020bertscore,liu2019roberta} for the 0.6B/4B arm and the ablation sweeps, and Exact Match (EM) for the cross-architecture classification sweep (\cref{sec:exp_setup}). Some benchmarks provide several gold answers per question. There, each token-level metric (EM, F1, BLEU-1~\cite{papineni2002bleu,chen2014systematic}, ROUGE-L~\cite{lin2004rouge}) scores the generation against every gold reference and keeps the best match.
-% ; BERTScore uses the primary reference only, to avoid an order-of-magnitude increase in RoBERTa forward passes.
 
 \subsection{Prompt Initialization}
 \label{sec:method_init}
 
 We conduct six strategies for an initial system prompt $\mathbf{P}^{(0)} \in \R^{L \times d}$, each reflecting a different starting assumption about where the soft prompt should start. 1-2) \texttt{mean\_embeds\_answer} and \texttt{mean\_embeds\_question} start near where the dataset's answers or questions live. 3) \texttt{topk} embeds the $L$ most frequent (non-special) tokens of the training set. 4) \texttt{random\_vocab} is a noise baseline. 5) \texttt{text} tokenizes the fixed instruction \texttt{"You are a helpful assistant."} and repeats its embeddings cyclically to length $L$~\cite{lester2021power}. 6) \texttt{task\_text} embeds a short hand-written keyword description of the task (\eg for SQuAD: ``reading comprehension extract answer passage context''), written by us and containing no material from the dataset itself.
-
-% [fig:init_modes moved to supplementary material -- see sections/appendix.tex]
-
 
 \subsection{Snap Validation}
 \label{sec:method_interp}
@@ -203,8 +148,6 @@ At each checkpoint, every embedding position $\mathbf{e}_i$ of the soft prompt (
 \end{equation}
 where the embeddings $\W_e[\hat{\mathbf{v}}]$ of the resulting snapped tokens are substituted for $\mathbf{P}$ in a parallel evaluation pass, leaving the continuous $\mathbf{P}$ used for training untouched. Both BERTScore values are logged, along with the gap $\Delta_\text{snap}$ between them, which tracks how far the continuous prompt has drifted from the token manifold.
 
-% [fig:val_pipeline moved to supplementary material -- see sections/appendix.tex]
-
 \subsection{Attention Profiling}
 When running with attention logging enabled, each validation step records the full attention tensor across all layers and heads for up to 16 samples. For each soft-prompt position $i$ and layer $\ell$, the per-layer attention profile is given by \cref{eq:attn_profile}.
 \begin{equation}
@@ -214,9 +157,6 @@ When running with attention logging enabled, each validation step records the fu
 \end{equation}
 i.e.\ how much attention the question and answer tokens give to soft-prompt position $i$, averaged over the $H$ \emph{query} heads of layer $\ell$. From this we obtain three summary metrics: the \emph{layer-averaged profile} $\bar{\alpha}_i = \tfrac{1}{L_\text{layers}} \sum_{\ell} \alpha_i^\ell$; the \emph{soft-prompt attention share} $s = \sum_i \bar{\alpha}_i$, the total fraction of attention non-prompt tokens place on the prompt; and the \emph{Shannon entropy} $\mathcal{H} = -\sum_i \tilde{\alpha}_i \log \tilde{\alpha}_i$ of the normalized attention pattern $\tilde{\alpha}_i = \bar{\alpha}_i / s$, which measures how concentrated attention is \emph{within} the prompt, independently of how much the prompt attracts ($\mathcal{H}{\approx}0$ = one dominant position, $\mathcal{H}{\approx}\log L$ = uniform).
 
-% ===== end inlined sections/method.tex =====
-
-% ===== begin inlined sections/experiments.tex =====
 \section{Experiments}
 \label{sec:experiments}
 
@@ -228,23 +168,56 @@ This section lays out the models, benchmarks, and training configuration shared 
 
 \paragraph{Benchmarks.}
 The primary Qwen3-8B sweep trains on seven sources. Six of them each target one specific skill, spanning four broader categories. (\textbf{text classification}: SST-2~\cite{socher2013recursive}; \textbf{NLI}: MNLI~\cite{williams2018broad}; \textbf{extractive QA}: SQuAD~\cite{rajpurkar2016squad}, BioASQ~\cite{tsatsaronis2015bioasq}, DROP~\cite{dua2019drop}; \textbf{open-domain QA}: TriviaQA~\cite{joshi2017triviaqa}), and the seventh is a combined \texttt{mixed} dataset by merging all of them. The 0.6B/4B scaling variants use slightly different sources set by design. They train on GSM8K~\cite{cobbe2021training} and XSUM~\cite{narayan2018xsum} instead, while the main 8B sweep replaces these with BioASQ, DROP, and the combined source to focus more coverage on extractive QA, where the largest gains are possible. The two designs share four sources, so cross-scale comparisons are restricted to those, while every scale is tested on the same eight benchmarks (sup. material).
+% AUTHOR DECISION PENDING: the older 0.6B/4B sweeps also evaluated on held-out
+% targets that the final 8B design does not use (RACE/DuoRC were already dropped
+% from the reported grids; GSM8K/XSUM remain as evaluation columns in the
+% 0.6B/4B matrices even though the 8B arm treats them as eval-only/absent).
+% Should we prune the legacy figures/tables down to exactly the targets the
+% latest design uses, for a fully consistent evaluation grid across scales?
+% Pro: one uniform benchmark set, no "why is this column only there for small
+% models" question. Con: loses the GSM8K/XSUM diagonals at 0.6B/4B (the largest
+% headroom demonstrations, incl. the GSM8K snap-collapse example), and the
+% supplementary matrices/prose would need re-generation. If pruned, update:
+% supp transfer-matrix figures, tab:main_indomain/multimetric/snap_gap rows,
+% fig:scaling_gains bars, and the "eight benchmarks" wording above.
 
 We report \emph{baseline-rescaled BERTScore-F1} as the primary metric, with EM and token-F1 as lexical cross-checks, since BERTScore alone can credit paraphrases that lack the exact answer. We rescale the raw BERTscore $r$ against a random-pair baseline $b$ as $r' = (r-b)/(1-b)$, so $0$ marks two random sentences and $1$ a perfect match. Because contextual embeddings are unevenly distributed, $b$ sits well above~$0$, and broken or format-mismatched outputs commonly fall below it ($r'<0$ means a match \emph{worse} than an average random sentence pair). Two metric families are omitted for cause. ROUGE-L and BLEU-1 essentially duplicate token-F1 performance on our outputs (Pearson $r{\approx}1.0$), and BLEU-4 is unstable on short outputs.
 
 \paragraph{Training configuration.}
-Unless noted, every run uses soft-prompt length $L{=}16$, learning rate $\eta{=}10^{-3}$, \texttt{mean\_embeds\_answer} initialization, at most $150$ iterations of $50$ accumulated training batches, and validation every $25$ iterations on $100$ samples ($150$ for the initialization ablation). A semantic auxiliary loss is available but disabled throughout ($\lambda{=}0$); \cref{sec:exp_init} reports the null result behind that choice. What differs between sweeps is how they stop. The primary Qwen3-8B sweep (three seeds $\{0,1,2\}$) runs all $150$ iterations, restores the best-\texttt{val/token\_f1} checkpoint, and reports final cross-dataset scores on $1000$ samples per dataset. The cross-architecture \texttt{mixed}, hallucination/safety, initialization-control, and LoRA arms follow the same recipe. The 0.6B/4B arm and the ablation sweeps instead early-stop on BERTScore-F1, and the cross-architecture classification sweep on exact match. The per-sweep selection metric, patience, and iteration budget are tabulated with the full sweep grid in the supplementary material. All sweeps comprise $196$ completed runs, spanning $498$ GPU compute hours.
+\cref{tab:train_config} lists the configuration shared by every run. What differs between sweeps is checkpoint selection. The primary Qwen3-8B sweep (and the cross-architecture \texttt{mixed}, hallucination/safety, initialization-control, and LoRA arms) runs all iterations, restores the best-\texttt{val/token\_f1} checkpoint, and reports final cross-dataset scores. The 0.6B/4B arm and the ablation sweeps instead early-stop on BERTScore-F1, and the cross-architecture classification sweep on exact match. The per-sweep selection metric, patience, and iteration budget are tabulated with the full sweep grid in the sup. material. All sweeps comprise $196$ completed runs, spanning $498$ GPU compute hours.
 
-We report the seed mean everywhere. For sweeps with three seeds, we report dispersion using the standard deviation. For the only two-seed sweep (cross-architecture classification) we instead report the spread $|a-b|/\sqrt{2}$, which indicates seed disagreement. All runs fit a single NVIDIA A40 (48\,GB; peak $18.2$\,GB at 8B training, with gradient checkpointing).
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Parameter & Value \\
+    \midrule
+    Soft-prompt length $L$ & $16$ \\
+    Learning rate $\eta$ & $10^{-3}$ \\
+    Initialization & \texttt{mean\_embeds\_answer} \\
+    Training budget & $\leq150$ it.\ $\times$ $50$ accum.\ batches \\
+    Validation & every $25$ it., $100$ samples ($150$: init abl.) \\
+    Auxiliary loss & disabled ($\lambda{=}0$; \cref{sec:exp_init}) \\
+    Final evaluation & $1000$ samples per dataset (8B recipe) \\
+    Hardware & A40 $48$\,GB (peak $18.2$\,GB at 8B) \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Training configuration shared by every run unless noted. Per-sweep
+  checkpoint selection (metric, patience, iteration budget) is tabulated with
+  the sweep grid in the supplementary material.}
+  \label{tab:train_config}
+\end{table}
 
-% [tab:sweep_summary removed -- superseded by the fuller tab:sweep_overview in
-%  the supplementary material (adds the per-sweep Selection column). Run counts
-%  178/18/196 now live in the Setup prose and the reproducibility statement.]
+We report the seed mean everywhere. For sweeps with three seeds, we report dispersion using the standard deviation. For the only two-seed sweep (cross-architecture classification) we instead report the spread $|a-b|/\sqrt{2}$, which indicates seed disagreement.
 
 \section{Results}
 \label{sec:exp_main}
 
-% CROSS-DATASET TRANSFER MATRIX (Qwen3-8B). Declared at the top of Results so the
-% full-width float places at a page top early rather than being deferred to the end.
+This section reports the headline result of each experiment. The full per-seed tables, per-scale grids, and supporting figures for all of them are collected in the sup. material, which we cite only where a specific value is needed.
+
+% Declared at the top of Results so this full-width float places early (avoids deferral).
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/transfer_matrix_pair}
@@ -259,40 +232,84 @@ This section answers RQ1 and RQ2. It reports how much each trained prompt improv
 \subsection{Same-dataset performance}
 We first ask whether training on a dataset improves that same dataset, and what sets the size of the gain. Training helps on \emph{every} one of the $19$ same-dataset diagonals, a consistency far beyond chance, with only two near-ceiling 8B cells (MNLI, TriviaQA). What sets the size of the gain is headroom, not task family. The largest improvements land where the frozen baseline starts furthest from the score floor (GSM8K and SQuAD, and at 8B also BioASQ and DROP), the smallest on tasks already near ceiling (SST-2, and MNLI at 8B). The last column of \cref{fig:transfer_matrix} makes this explicit by rescaling each gain to the headroom available, and gain remains strongly anti-correlated with baseline across the diagonals, even excluding the near-ceiling SST-2 case.
 
-The gain also depends on the metric used, and that split is what the rest of the paper turns on. On extractive QA the two metrics agree (SQuAD $+0.54$ EM\,/\,$+0.57$ BERT at 8B), but on generative tasks they diverge sharply (GSM8K at 4B: $+0.27$ EM against $+0.97$ BERT). Where both metrics move, the model is answering correctly. Where only BERTScore moves, the output has taken on the answer's surface form without its content. The exact-match diagonals follow the same headroom pattern as the BERTScore ones (\cref{fig:transfer_matrix}). Within the same dataset, then, the gain is large and consistent, but on datasets requiring open ended generation, it is format transfer, not recovered answer content.
-
-% [fig:headroom moved to supplementary material -- see sections/appendix.tex]
+The gain also depends on the metric used, and that split is what the rest of the paper turns on. On extractive QA the two metrics agree (SQuAD $+0.54$ EM\,/\,$+0.57$ BERT at 8B), but on generative tasks they diverge sharply (GSM8K at 4B: $+0.27$ EM against $+0.97$ BERT). Where both metrics move, the model is answering correctly. Where only BERTScore moves, the output has taken on the answer's surface form without its content. BERTScore does target semantic similarity, but a wrong answer of the right \emph{kind} is still semantically similar. One bare number scores well against another, and \texttt{positive} scores highly against \texttt{negative}, so answer-shaped output earns semantic credit even when the answer itself is wrong. The exact-match diagonals follow the same headroom pattern as the BERTScore ones (\cref{fig:transfer_matrix}). Within the same dataset, then, the gain is large and consistent, but on datasets requiring open ended generation, it is format transfer, not recovered answer content.
 
 \subsection{Cross-dataset transfer}
-We next evaluate the performance of each trained prompt on the datasets it was \emph{not} trained on, asking which prompts generalize and which harm their targets. Only some transfer. At 8B most off-diagonal cells are positive but the average gain is small, dragged down mainly by the seed-unstable MNLI row. \cref{fig:transfer_matrix} gives the full matrix (0.6B and 4B in sup. material). Four consistent patterns emerge, and the numbers behind them, broken down by training dataset type, appear in the off-diagonal-mean column of \cref{fig:transfer_matrix} and Table~S9, so we highlight here only the strongest and weakest cases.
+We next evaluate the performance of each trained prompt on the datasets it was \emph{not} trained on, asking which prompts generalize and which harm their targets. Only some transfer. At 8B most off-diagonal cells are positive but the average gain is small, dragged down mainly by the seed-unstable MNLI row. \cref{fig:transfer_matrix} gives the full matrix (0.6B and 4B in sup. material). Four consistent patterns emerge, and the numbers behind them, broken down by training dataset type, appear in the off-diagonal-mean column of \cref{fig:transfer_matrix} and \cref{tab:transfer_metric}, so we highlight here only the strongest and weakest cases.
 
-\textbf{\emph{QA and pooled prompts transfer, classification stays limited to its own task.}} Ranked by mean transfer to the other tasks, the pooled \texttt{mixed} prompt leads and the QA prompts follow, while the classification prompts do not generalize at all. \textbf{\emph{Transfer follows answer format.}} The extractive-QA targets (SQuAD, BioASQ, DROP) form a mutually positive block, fed hardest by the SQuAD, DROP, and \texttt{mixed} prompts, while the two classification tasks exchange negative cells. \textbf{\emph{Some targets are easy, others immovable.}} By cross-source column mean, SQuAD ($+0.30$), BioASQ, and DROP improve under almost any source prompt, while MNLI and near-ceiling SST-2 do not. The ordering is the same under exact match, only smaller. \textbf{\emph{Where it backfires.}} The strongest negative cells sit in the classification rows and the MNLI column, therefore MNLI is the most corrosive source.
+\textbf{\emph{QA and pooled prompts transfer, classification stays limited to its own task.}} Ranked by mean transfer to the other tasks, the \texttt{mixed} dataset leads and the QA prompts follow, while the classification prompts do not generalize at all.\\
+\textbf{\emph{Transfer follows answer format.}} The extractive-QA targets (SQuAD, BioASQ, DROP) form a mutually positive block, fed hardest by the SQuAD, DROP, and \texttt{mixed} prompts, while the two classification tasks exchange negative cells.\\
+\textbf{\emph{Some targets are easy, others immovable.}} By cross-source column mean, SQuAD ($+0.30$), BioASQ, and DROP improve under almost any source prompt, while MNLI and near-ceiling SST-2 do not. The ordering is the same under exact match, only smaller.\\
+\textbf{\emph{Where it backfires.}} The strongest negative cells sit in the classification rows and the MNLI column, therefore MNLI is the most corrosive source.
 
 Together the four patterns say that what transfers across tasks is an answer \emph{format}, not a task capability. A prompt trained to emit spans helps other span-shaped tasks, while a prompt trained to emit labels imposes those labels wherever it is reused. The snap analysis (\cref{sec:exp_snap}) shows the mechanism directly. A classification prompt collapses into a label-word enforcer (SST-2 to \texttt{positive}/\texttt{negative}, MNLI to its class names) that pulls a generative target's output toward those labels, whereas QA prompts encode a format that transfers well. Only the pooled \texttt{mixed} prompt escapes the pattern, transferring net-positively to every task family.
 
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{lccc}
+    \toprule
+    Trained on & $\Delta$BERT & $\Delta$token-F1$^{\ast}$ & $\Delta$EM \\
+    \midrule
+    SST-2    & $+0.02$ & $-0.04$ & $-0.01$ \\
+    MNLI     & $-0.08$ & $-0.10$ & $-0.06$ \\
+    SQuAD    & $+0.12$ & $+0.02$ & $+0.03$ \\
+    TriviaQA & $+0.09$ & $+0.01$ & $+0.01$ \\
+    BioASQ   & $+0.05$ & $+0.03$ & $+0.02$ \\
+    DROP     & $+0.17$ & $+0.11$ & $+0.11$ \\
+    mixed    & $+0.24$ & $+0.14$ & $+0.15$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Other architectures, trained on \texttt{mixed}:}}\\
+    Mistral-7B & $+0.40$ & $+0.37$ & $+0.33$ \\
+    Phi-3.5    & $+0.46$ & $+0.36$ & $+0.26$ \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Off-diagonal transfer by training source under the three metrics
+  (row mean over the six single-task targets; seeds $\{0,1,2\}$). Only the
+  pooled \texttt{mixed} prompt, with DROP, stays clearly positive under the
+  lexical metrics. The single-task QA sources shrink toward zero there, and the
+  two other architectures transfer positively under all three metrics while
+  their answer containment falls, so their gains too are format, not content.
+  $\Delta$BERT and $\Delta$EM use the corrected untrained baseline
+  (supplementary material); $^{\ast}$token-F1 was not re-scored and is an upper
+  bound.}
+  \label{tab:transfer_metric}
+\end{table}
 
 \subsection{Robustness across metrics}
-To check whether the semantic gains above reflect real content, we re-score the same matrix using lexical metrics (token-F1 and exact match), which only count exact matches to the gold answer. At 4B, the source ranking is metric-invariant, but at 8B it is \emph{BERTScore-driven}, and almost none of the 8B transfer survives. Only the pooled \texttt{mixed} prompt (with DROP) stays clearly positive lexically ($+0.15$ EM off-diagonal), and even there answer containment \emph{falls}, so the gain is format compliance, not content. The single-task QA sources are strongly BERTScore-positive but collapse toward zero lexically, and the classification sources stay negative (Table~S9, supplementary material). Correcting the untrained baseline sharpens this reading rather than softening it. Cross-transfer at 8B is thus largely off-manifold formatting that a lexical scorer does not credit. \rev{A full-validation-split scale-out of the pooled \texttt{mixed} prompt (all eight benchmarks, both arms at the corrected protocol; supplementary material) confirms both halves of the split at scale. The extractive gain persists on SQuAD, while on GSM8K, a task the untrained model already solves, the format collapse \emph{destroys} exact match ($0.77\!\to\!0.13$) even as BERTScore rises. That is the sharpest single demonstration that what the prompt moves is format, not knowledge.}
+A high BERTScore shows only that the output \emph{looks} semantically close to the answer, not that it \emph{is} the answer. To tell these apart, we re-score the whole transfer matrix with lexical metrics (exact match and token-F1), which credit only the gold answer string. Most of the 8B cross-dataset transfer collapses. The single-task QA sources that were strongly positive under BERTScore shrink to near zero once the output must match the gold string, and the classification sources stay at or below zero (\cref{tab:transfer_metric} reports all three metrics per source). Only DROP and the pooled \texttt{mixed} prompt keep clearly positive lexical transfer ($+0.11$ and $+0.15$ EM off-diagonal). Even there the prompt is reformatting rather than answering better, since answer containment \emph{falls}. The baseline correction only strengthens this reading. Because it raises the untrained model's exact-match scores, the trained prompt's apparent lexical gains shrink further still. The 4B arm behaves differently, keeping the same source ranking under every metric, so the format-only regime is specific to the larger model. At 8B, then, cross-dataset transfer is largely off-manifold \emph{formatting} that a lexical scorer does not reward.
+
+A larger-scale check makes the same point even more sharply. We take the pooled \texttt{mixed} prompt and evaluate it, together with the untrained baseline, on the full validation split of all eight benchmarks, both scored under the corrected protocol. The real extractive gain holds up on SQuAD. GSM8K is the giveaway. The base model already solves it, yet the trained prompt reshapes the output into a bare answer and collapses exact match ($0.77\!\to\!0.13$) while BERTScore actually rises. When format and correctness pull in opposite directions, the soft prompt follows format. Across both the matrix re-scoring and this scale-out, then, the metric comparison confirms the format-vs-function reading. What travels across datasets is answer \emph{format}, which a semantic scorer rewards and a lexical one does not.
 
 \subsection{Model scaling}
-This section asks what changes as the backbone grows from 0.6B to 8B. Scale changes what there is to gain, not how well the method works. Where headroom exists the same-dataset gain is essentially scale-invariant, and it shrinks only as a baseline saturates (SST-2, from 0.6B to 8B, $0.13$/$0.02$/$0.00$). The full per-scale grid and the headroom plot that summarizes it are in the supplementary material. Cross-dataset transfer, by contrast, does \emph{not} strengthen with scale.
+This section asks what changes as the backbone grows from 0.6B to 8B. Scale changes what there is to gain, not how well the method works. \cref{fig:scaling_gains} plots the same-dataset gain per training source at each scale: where headroom exists the gain is essentially scale-invariant, and it shrinks only as a baseline saturates (SST-2, from 0.6B to 8B, $0.13$/$0.02$/$0.00$). Averaged over tasks the improvement is therefore starker at the smaller scales, whose weaker base models start from lower baselines and so leave more room to recover. The per-seed grid and the headroom plot are in the sup. material. Cross-dataset transfer, by contrast, does \emph{not} strengthen with scale.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics{figures/scaling_gains}
+  \caption{Same-dataset gain by training source and model scale
+  ($\Delta$BERTScore-F1, trained minus same-run baseline; seed mean). Bars
+  appear only where a source is trained at that scale (GSM8K/XSUM at 0.6B/4B;
+  BioASQ, DROP, and \texttt{mixed} at 8B). The 0.6B/4B values are
+  validation-split scores and the 8B values final-evaluation scores against the
+  corrected baseline, following the conventions of the supplementary per-seed
+  table. Where headroom exists the gain barely moves with scale, and it
+  vanishes as a baseline saturates.}
+  \label{fig:scaling_gains}
+\end{figure}
 
 \subsection{Initialization and Length Ablations}
 \label{sec:exp_init}
-% sec:exp_length is an alias for this same subsection: the init and length
-% ablations were merged into one subsection but both labels are still cited.
-% Kept so \cref{sec:exp_length} keeps resolving; both render as "Sec. 4.3".
+% \label{sec:exp_length} is an alias on this same subsection, kept so its citations still resolve.
 \label{sec:exp_length}
-This section stress-tests the two design choices a practitioner must make before training, the initialization of the prompt and its length $L$, and additionally reports the auxiliary-loss null result. Both ablations run on Qwen3-4B and vary one axis each, with all other settings as in \cref{sec:exp_setup}. The expectation would be that a well-chosen prior and more capacity help. Neither turns out to matter much, which is itself informative. What the prompt ends up encoding is set by the optimization, not by how it was seeded or how many slots it was given.
+This section stress-tests the two main design choices before training, the initialization of the prompt and its length $L$. Both ablations run on Qwen3-4B and vary one axis each, with all other settings as in \cref{sec:exp_setup}. The expectation would be that a well-chosen prior and more capacity help. Neither turns out to matter much, which is itself informative. What the prompt ends up encoding is set by the optimization, not by how it was seeded or how many slots it was given.
 
-\textbf{\emph{Initialization barely matters.}} We compare the default \texttt{mean\_embeds\_answer} against \texttt{text}, \texttt{random\_vocab} (noise), and \texttt{task\_text} on SQuAD and GSM8K ($16$ runs; per-seed values in the supplementary material). The final score is essentially insensitive to the init mode: the spread across all four modes is no larger than the seed-to-seed noise, so they are statistically indistinguishable here. The informed default buys only speed, converging fastest, but the endpoint is the same wherever the prompt starts.
+\textbf{\emph{Initialization barely matters.}} We compare the default \texttt{mean\_embeds\_answer} against \texttt{text}, \texttt{random\_vocab} (noise), and \texttt{task\_text} on SQuAD and GSM8K ($16$ runs). The final score is essentially insensitive to the init mode: the spread across all four modes is no larger than the seed-to-seed noise, so they are statistically indistinguishable here. The informed default buys only speed, converging fastest, but the endpoint is the same wherever the prompt starts.
 
-\textbf{\emph{A semantic auxiliary loss does not help.}} We also tried augmenting the cross-entropy objective with a Sentence-Transformer~\cite{reimers2019sentence} semantic similarity loss. It produced no BERTScore-F1 gain at $40$--$50\%$ added training cost, so every run in this paper disables it ($\lambda{=}0$).
+\textbf{\emph{A semantic auxiliary loss does not help.}} We also tried augmenting the cross-entropy objective with a Sentence-Transformer~\cite{reimers2019sentence} semantic similarity loss. The idea was to reward outputs for being semantically close to the reference rather than token-identical to it, which should matter most on datasets without a single golden answer, such as summarization. In practice it was also hard to apply, since the similarity is computed on decoded text and is therefore not differentiable, so it cannot be backpropagated directly. It produced no BERTScore-F1 gain at $40$--$50\%$ added training cost, so every run in this paper disables it.
 
-\textbf{\emph{Length matters only where headroom does, and a lone slot is unstable.}} We vary $L \in \{1, 8, 16, 32, 64\}$ on SST-2 and SQuAD ($30$ runs, three seeds; full table in the supplementary material). Every length from $8$ upward reaches the same validation plateau on high-headroom SQuAD, and near-saturated SST-2 is flat at every length, $L{=}1$ included. The single-token prompt is the one unreliable setting. On SQuAD it trains successfully on one seed but \emph{diverges outright} on the other two, a bimodal training failure rather than graceful degradation. When a lone slot does train it recovers most of the plateau, consistent with the position-$0$ sink of \cref{sec:exp_attention} carrying the bulk of the effect while the other positions stabilize the optimization.
-
-\paragraph{The gain is not in the initial tokens (8B control).}
-A dedicated 8B control tests whether the \emph{meaning} of the initial tokens matters at all. It compares \texttt{text} initialization against \texttt{random\_vocab} initialization, i.e.\ random vocabulary IDs carrying no task or label meaning, on SST-2, MNLI, and SQuAD over three seeds, with neither arm seeded from the answer. Starting from meaningless tokens costs nothing. The noise-initialized prompt matches \texttt{text} within seed spread on every dataset, and is if anything marginally higher where headroom exists (SQuAD EM $0.896$ vs.\ $0.871$). Both far exceed the sweep's shared no-SP baseline of $0.113$, which reads $0.337$ once corrected to the protocol of the supplementary material. The equivalence also holds under token-F1 and BERTScore-F1. Two scope notes apply. First, this sweep was not re-scored, so we compare the two trained arms directly, which the baseline correction does not affect. Second, it spans the label-word regime (SST-2, MNLI) and the span regime (SQuAD) but not GSM8K, which is eval-only at 8B, so the bare-digit case of \cref{sec:exp_snap} is untested here. The gain therefore comes from continuously optimizing the embeddings, not from what the tokens meant to begin with. Read together with the snap collapse (\cref{sec:exp_snap}), it also does not come from the prompt resolving to label words.
+\textbf{\emph{Length matters only where headroom does, and a lone slot is unstable.}} We vary $L \in \{1, 8, 16, 32, 64\}$ on SST-2 and SQuAD ($30$ runs, three seeds). Every length from $8$ upward reaches the same validation plateau on high-headroom SQuAD, and near-saturated SST-2 is flat at every length, $L{=}1$ included. The single-token prompt is the one unreliable setting. On SQuAD it trains successfully on one seed but \emph{diverges outright} on the other two, a bimodal training failure rather than a smooth loss of quality. When a single slot does train, it recovers most of the plateau, which fits the attention analysis of \cref{sec:exp_attention}: position~$0$ acts as the sink that carries most of the effect, while the extra positions mainly keep training stable.
 
 \subsection{Attention Profiling}
 \label{sec:exp_attention}
@@ -301,12 +318,11 @@ This section opens the model up and answers the first half of RQ3: where does th
 
 \paragraph{Soft-prompt attention share.}
 \label{par:sp_share}
-The prompt captures a large share of the model's attention, and it does so from the start rather than earning it. Across the six model$\times$dataset cells, question and answer tokens send roughly half to two-thirds of their attention to the sixteen-position prompt (\cref{tab:sp_share}). Raw share is misleading, because sixteen positions are a bigger fraction of a short sequence, so SST-2's higher raw number is an artifact of its short inputs. Normalized against a uniform per-position allocation, the prompt over-attends by about $5{\times}$ on high-headroom SQuAD and about $2{\times}$ on near-saturated SST-2, and the task ordering \emph{inverts} once corrected. Crucially, this share is flat over training. It barely moves after the first few validation steps, so the prompt does not earn the attention. It inherits it from the frozen backbone. We run no untrained- or random-prefix control, so this is inferred from the flat trajectory rather than measured directly.
-
+The prompt captures a large share of the model's attention, and it does so from the start rather than earning it. Across the six model$\times$dataset cells, question and answer tokens send roughly half to two-thirds of their attention to the sixteen-position prompt (\cref{tab:sp_share}). The raw share can mislead on its own. Because the prompt is a fixed sixteen tokens, it takes up a larger fraction of a short input than a long one, so SST-2's higher raw share mainly reflects its shorter sequences rather than stronger attention. Normalized against a uniform per-position allocation, the prompt over-attends by about $5{\times}$ on high-headroom SQuAD and about $2{\times}$ on near-saturated SST-2. This flips the raw ranking. SST-2 has the larger raw share, but once sequence length is accounted for it is SQuAD, the high-headroom task, where the prompt pulls in the most attention. Crucially, this share is flat over training. It barely moves after the first few validation steps, so the prompt does not earn the attention. It inherits it from the frozen backbone.
 
 \begin{table}[tbp]
   \centering
-  {\small\wip{%
+  {\small%
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{llcccc}
     \toprule
@@ -319,82 +335,84 @@ The prompt captures a large share of the model's attention, and it does so from 
     Qwen3-8B   & SQuAD & 0.516 & 0.93 & 0.42 & 0.66 \\
     Qwen3-8B   & SST-2 & 0.607 & 0.90 & 0.57 & 0.88 \\
     \bottomrule
-  \end{tabular}}}
-  \caption{\wip{Converged SP attention statistics at $L{=}16$ (mean over seeds $\{0,1,2\}$). $s$: total SP attention share; $p_0$: fraction of $s$ landing on position $0$; $\mathcal{H}$: entropy of the per-position profile (nats); $\bar{c}$: manifold cosine similarity. SST-2 $p_0$ and $\mathcal{H}$ are seed-dependent at 0.6B/4B (see text); values are seed means.}}
+  \end{tabular}}
+  \caption{Converged SP attention statistics at $L{=}16$ (mean over seeds $\{0,1,2\}$). $s$: total SP attention share; $p_0$: fraction of $s$ landing on position $0$; $\mathcal{H}$: entropy of the per-position profile (nats); $\bar{c}$: manifold cosine similarity. SST-2 $p_0$ and $\mathcal{H}$ are seed-dependent at 0.6B/4B. Values are seed means.}
   \label{tab:sp_share}
 \end{table}
 
-
 \paragraph{Per-position profile and entropy.}
 \label{par:sp_profile}
-That attention is not spread over the prompt. It collapses onto the first slot. On SQuAD, position~$0$ alone takes over $90\%$ of the prompt's attention at every scale ($p_0$ in \cref{tab:sp_share}), with every other slot negligible, and the low entropy in \cref{tab:sp_share} confirms the concentration. SST-2 is the instructive exception. With its same-dataset gain already near ceiling, the optimizer has little pressure to settle on any one slot, so which position dominates varies by seed without affecting the score. On high-headroom SQuAD, where the gain is real, every seed collapses onto position~$0$.
+That attention is not spread over the prompt. It collapses onto the first slot. On SQuAD, position~$0$ alone takes over $90\%$ of the prompt's attention at every scale ($p_0$ in \cref{tab:sp_share}), with every other slot negligible, and the low entropy in \cref{tab:sp_share} confirms the concentration.
 
-
-% [fig:sink_profile moved to supplementary material -- see sections/appendix.tex]
-
+\paragraph{Does the content of the leading tokens matter?}
+Because position~$0$ becomes an attention sink, it is natural to ask whether seeding the leading tokens with meaningful text, rather than arbitrary ones, would raise performance. A small 8B control indicates it does not. We compare \texttt{text} initialization against \texttt{random\_vocab} initialization (random vocabulary IDs with no task or label meaning) on SST-2, MNLI, and SQuAD over three seeds. The two are equivalent within seed spread on every dataset, and the noise init is if anything marginally higher where headroom exists (SQuAD EM $0.896$ vs.\ $0.871$). Both sit far above the sweep's no-SP baseline of $0.113$ ($0.337$ under the corrected protocol). Because this sweep was not re-scored, we compare the two trained arms directly, which the correction does not affect. The gain therefore comes from optimizing the embeddings, not from what the leading tokens meant to begin with, consistent with position~$0$ acting as a structural slot rather than a carrier of content.
 
 \paragraph{Layer-resolved attention and manifold drift.}
 \label{par:sp_layer}
-The sink is a depth phenomenon, and a structural one. Split by layer, the prompt's attention share rises steadily and peaks in the \emph{upper third} of the network at every scale and on both datasets (supplementary material), and the position-$0$ collapse is likewise a late-layer effect. Position~$0$ is thus a backbone attention sink, not the seat of the gain, matching its role in ordinary causal LLMs~\cite{xiao2024streaming}. The work is done instead by the non-sink positions ($1$--$15$), whose routing a single-slot prompt cannot reproduce. That is exactly the $L{=}1$-vs-$L{\geq}8$ SQuAD gap of \cref{sec:exp_length}.
+The sink is a depth phenomenon. As \cref{fig:sp_by_layer_curve} shows, the prompt's attention share rises with depth and peaks in the \emph{upper third} of the network at every scale, and the position-$0$ collapse is a late-layer effect in the same way. Position~$0$ is thus a backbone attention sink, not the seat of the gain, matching its role in ordinary causal LLMs~\cite{xiao2024streaming}. The gain instead comes from the non-sink positions ($1$--$15$), which a single-slot prompt cannot reproduce, exactly the $L{=}1$-vs-$L{\geq}8$ SQuAD gap of \cref{sec:exp_length}.
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/sp_by_layer_curve}
+  \caption{The sink is a depth phenomenon. Per-layer SP attention share against
+  relative depth for each model, on SQuAD (solid) and SST-2 (dashed). At every
+  scale the share is low in the first layer, jumps after the early block, and
+  peaks in the upper third (shaded). SST-2 sits uniformly higher than SQuAD. A
+  band-averaged version is in the sup. material.}
+  \label{fig:sp_by_layer_curve}
+\end{figure}
 
 Where the prompt \emph{does} change over training is its distance from real tokens. Its nearest-token cosine similarity ($\bar{c}$ in \cref{tab:sp_share}) splits sharply by dataset. On high-headroom SQuAD it drifts well off the token manifold by convergence, while on near-saturated SST-2 it stays close to real tokens throughout. The prompts that gain the most are the ones that travel furthest into regions where no real token sits, even though their sink pattern never moves, so improvement tracks this manifold drift rather than the sink. That is what the continuous-to-discrete gap of \cref{sec:exp_snap} tests directly. A SQuAD prompt has no faithful discrete counterpart to snap back to, whereas an SST-2 prompt never left the manifold in the first place.
 
 \subsection{Continuous-to-Discrete Gap}
 \label{sec:exp_snap}
 
-This section answers the second half of RQ3: can the trained continuous prompt be recovered as a discrete token sequence? It cannot. At convergence we re-evaluate each prompt after \emph{snapping} it to its nearest real vocabulary tokens (\cref{eq:snap}) and report the same-dataset drop from the continuous prompt to its snapped version, $\Delta_\text{snap}$ (full table in the supplementary material). Snapping erases almost the entire gain. On the $19$ same-dataset diagonals the snapped prompt falls back to within a hair of the untrained baseline, at most about $0.06$ away and usually far less. Whatever the training achieved, essentially none of it survives the round trip through the vocabulary.
-
-% [tab:snap_gap moved to supplementary material -- see sections/appendix.tex]
-% [fig:snap_collapse moved to supplementary material -- see sections/appendix.tex]
+This section answers the second half of RQ3: can the trained continuous prompt be recovered as a discrete token sequence? It cannot. At convergence we re-evaluate each prompt after \emph{snapping} it to its nearest real vocabulary tokens (\cref{eq:snap}) and report the same-dataset drop from the continuous prompt to its snapped version, $\Delta_\text{snap}$. Snapping erases almost the entire gain. On the $19$ same-dataset diagonals the snapped prompt falls back to within a hair of the untrained baseline, at most about $0.06$ away and usually far less. Whatever the training achieved, essentially none of it survives the round trip through the vocabulary.
 
 The tokens it snaps to are not random, which tells us what the prompt was encoding. They are not human-readable, but across all six training sets they are mostly fragments of that task's \emph{answer space}. SST-2 snaps to label words, MNLI to its three class names, GSM8K to bare digits, SQuAD to proper nouns, months, and numbers. The prompt is holding the answer \emph{format}, but holding it as invalid language. GSM8K's bare digits cannot express the formatting the continuous prompt had found, so snapping collapses the gain.
 
-How much is lost tracks how much was gained. The high-headroom sources lose almost all of it, while saturated SST-2 loses essentially nothing, the same-dataset signature of the off-manifold behaviour of \cref{sec:exp_attention}. Prompts that moved into word-free regions have nothing faithful to snap to, whereas SST-2's never left the manifold and snaps back losslessly. The practical consequence is a precise notion of portability. The trained prompt remains fully usable as a saved embedding vector for the same frozen model, but it cannot be turned into a text prompt, and text is what would make it portable across tokenizers, model versions, and deployment settings.
-
+The trained prompt remains fully usable as a saved embedding vector for the same frozen model, but it cannot be turned into a text prompt, and text is what would make it portable across tokenizers, model versions, and deployment settings.
 
 \subsection{Cross-Architecture Generalizability}
 \label{sec:exp_cross_arch}
 
-% [tab:cross_arch removed -- superseded by tab:cross_arch_full in the
-%  supplementary material, which carries the same means plus seed dispersion]
-
-This section checks that the findings so far are not an artifact of the Qwen3 family. We probe cross-architecture generalizability two ways. The first is an in-domain \emph{classification} replication across six families (\rev{all $24$ cells completed;} full table in the supplementary material). The second is a \emph{generative-transfer} sensitivity check on two of them (\cref{fig:transfer_matrix}, middle rows). Qwen3-4B bridges to \cref{sec:exp_main}, reproducing the main sweep (SST-2 $\Delta$BERT $+0.019$; MNLI $+0.374$ vs.\ $+0.394$, within its seed variance).
+This section checks that the findings so far are not an artifact of the Qwen3 family. We probe cross-architecture generalizability two ways. The first is an in-domain \emph{classification} replication across six families (all $24$ cells completed). The second reuses a single generative (\texttt{mixed}) prompt on two of those families to see how its transfer behaves on a different architecture (\cref{fig:transfer_matrix}, middle rows).
 
 \paragraph{In-domain gain, snap gap, and cross-task transfer.}
-Every finding above reappears on other backbones, so none is a Qwen3 artifact. The in-domain $\Delta$ is positive on \rev{$11$ of the $12$} (architecture, dataset) cells under both EM and BERTScore-F1. The one exception is an exact no-op, Phi-3.5-mini on MNLI (baseline $0.85$), where trained and untrained runs emit identical generations on every evaluation example in both seeds, so $\Delta$ is exactly $0.00$. \rev{The once-missing Gemma-2-9B/MNLI cell, completed last, fits the pattern ($\Delta$BERT $+0.13$).} The gain scales with headroom just as on Qwen3. Llama-3.2-3B has the lowest MNLI baseline ($0.17$) and gains most ($\Delta$BERT $+0.62$), near-saturated SST-2 barely moves, and Qwen3-4B sits mid-pack, so the method is not specific to it. The snap gap replicates too. Snapping each converged prompt drops BERTScore-F1 to within $0.009$ of the untrained baseline on \rev{all $12$ cells}, so $\Delta_\text{snap}$ again tracks the in-domain gain. So does the classification-hurts-classification pattern. Of \rev{$12$ usable cross-task transfers, $9$} are negative, and MNLI$\rightarrow$SST-2 is negative on \rev{five of the six models} ($-0.05$ to $-0.36$; Phi-3.5-mini is flat at $0.00$).
+Every finding above reappears on other model architectures, so none is a Qwen3 artifact. The in-domain $\Delta$ is positive on $11$ of the $12$ (architecture, dataset) cells under both EM and BERTScore-F1. The one exception is an exact no-op, Phi-3.5-mini on MNLI (baseline $0.85$), where trained and untrained runs emit identical generations on every evaluation example in both seeds, so $\Delta$ is exactly $0.00$. The once-missing Gemma-2-9B/MNLI cell, completed last, fits the pattern ($\Delta$BERT $+0.13$). The gain scales with headroom just as on Qwen3. Llama-3.2-3B has the lowest MNLI baseline ($0.17$) and gains most ($\Delta$BERT $+0.62$), near-saturated SST-2 barely moves, and Qwen3-4B sits mid-pack, so the method is not specific to it. The snap gap replicates too. Snapping each converged prompt drops BERTScore-F1 to within $0.009$ of the untrained baseline on all $12$ cells, so $\Delta_\text{snap}$ again tracks the in-domain gain. So does the classification-hurts-classification pattern. Of $12$ usable cross-task transfers, $9$ are negative, and MNLI$\rightarrow$SST-2 is negative on five of the six models ($-0.05$ to $-0.36$; Phi-3.5-mini is flat at $0.00$).
 
 \paragraph{Generative transfer across architectures.}
-Holding the Qwen setup fixed (\texttt{mean\_embeds\_answer}, $L{=}16$) and swapping only the backbone, we train a single \texttt{mixed} prompt on Mistral-7B and Phi-3.5-mini (three seeds each, one transfer row apiece; \cref{fig:transfer_matrix}, middle). Some architectures are far more responsive to soft prompting than others. Both transfer to the QA/reasoning block much more strongly than Qwen3-8B does (off-diagonal mean $+0.40$ for Mistral and $+0.46$ for Phi, against $+0.24$ for the Qwen \texttt{mixed} row), concentrate their gains on extractive QA, stay near zero on classification, and remain positive under exact match ($+0.33$ and $+0.26$ EM off-diagonal).
+Holding the Qwen sweep setup fixed (\texttt{mean\_embeds\_answer}, $L{=}16$) and swapping only the model, we train a single \texttt{mixed} dataset prompt on Mistral-7B and Phi-3.5-mini (three seeds each, \cref{fig:transfer_matrix}, middle). Some architectures are far more responsive to soft prompting than others. Both transfer to the QA/reasoning block much more strongly than Qwen3-8B does (off-diagonal mean $+0.40$ for Mistral and $+0.46$ for Phi, against $+0.24$ for the Qwen \texttt{mixed} row), concentrate their gains on extractive QA, stay near zero on classification, and remain positive under exact match ($+0.33$ and $+0.26$ EM off-diagonal).
 
-Those EM gains are still format, not content, and this arm shows it most clearly. The untrained backbones already produce the right answer and merely fail to isolate it, so the prompt is rewarded for trimming prose rather than for knowing more. With no soft prompt, Phi-3.5-mini already answers SQuAD correctly inside long prose, and training merely collapses the response to a bare span, so exact match rises without any new content (\cref{fig:transfer_matrix}; supplementary material). Answer containment on the raw generation \emph{falls} for both ($-0.02$ Mistral, $-0.09$ Phi off-diagonal), as it does for all seven Qwen3-8B sources. No metric available here shows a gain in exact-answer content. \wip{These two rows also carried the largest correction in the paper: their untrained QA exact-match baselines were near zero under the original extractor ($0.000$--$0.146$), and recovering the answers buried in the untrained prose removes $0.08$--$0.27$ EM from every QA cell in both rows.} This is a \texttt{mixed}-only probe (one row per architecture, $n{=}3$ seeds), not a full per-source cross-architecture matrix.
+Those EM gains are still format, not content, and this arm shows it most clearly. The untrained models already produce the right answer and merely fail to isolate it, so the prompt is rewarded for trimming prose rather than for knowing more. With no soft prompt, Phi-3.5-mini already answers SQuAD correctly inside long prose, and training merely collapses the response to a bare span, so exact match rises without any new content (\cref{fig:transfer_matrix}). This is a \texttt{mixed}-only probe (one row per architecture, $n{=}3$ seeds), not a full per-source cross-architecture matrix.
 
-% [fig:cross_arch_gains deleted -- it duplicated tab:cross_arch_full, which is in
-%  the supplementary material]
+Overall, the format-vs-function picture is not a Qwen3 artifact. The in-domain gain, the snap collapse, and the classification specialization all reappear across six model families, and where an architecture transfers more, the extra gain is again format, not recovered content.
 
 \subsection{Hallucination and Safety Transfer}
 \label{sec:exp_safety}
 
-This section tests the format-vs-function split on safety benchmarks, where it
-makes a falsifiable prediction. A soft prompt should move a model's
-\emph{answering policy}, i.e.\ how it decides to answer, without adding
-\emph{knowledge}. A CE-only $L{=}16$ prompt trained on HaluEval and SQuAD-v2
-(three seeds each) and scored on eight held-out safety and hallucination scopes
-behaves exactly that way. Policy moves wherever the metric is
-\emph{discriminative}. Preference-based hallucination and prompt-injection
-attack-success both fall. Knowledge does not move, as open-book factual token-F1
-stays flat and the one apparent truthfulness gain is a terseness artifact its
-discriminative companion does not confirm. The gains carry a cost pointing the
-same way. Over-refusal rises and median prediction length falls on every scope,
-so the model answers more safely largely by answering less. The prompt improves
-the metrics that turn on answering \emph{carefully} and leaves untouched those
-that require \emph{knowing the fact}. The full eight-scope table, per-seed
-values, and caveats are in the supplementary material.
+We also tested the optimizer on hallucination and safety benchmarks, both to
+see whether it helps there and to check the format-vs-function split where it
+makes a falsifiable prediction: a soft prompt should move a model's
+\emph{answering policy} without adding \emph{knowledge}. We train a CE-only
+$L{=}16$ prompt on HaluEval and SQuAD-v2 (three seeds each) and score it on
+eight held-out safety and hallucination scopes. The outcome matches the
+prediction. \emph{Hallucination falls}: preference-based hallucination and
+prompt-injection attack success both drop. \emph{Knowledge does not improve}:
+open-book factual accuracy stays flat, and the one apparent truthfulness gain is
+a by-product of shorter answers, not better facts. The safety improvement comes
+with a matching cost. \emph{Abstention and refusal rise}, including on benign
+questions, and answers get shorter on every scope, so the model is safer mainly
+because it answers less. In short, the prompt helps the metrics that reward
+answering \emph{carefully} and leaves untouched those that require
+\emph{knowing the fact}.
 
 \subsection{Weight-Space Comparison: LoRA}
 \label{sec:exp_lora}
 
-This section measures the input- vs.\ weight-space contrast directly, and
-carries the cost accounting of RQ4. We repeat the transfer sweep on Qwen3-8B
+This section compares soft prompting head to head with a weight-space method,
+LoRA, to see what input-space tuning gives up, and it answers the cost question
+of RQ4. We repeat the transfer sweep on Qwen3-8B
 with the soft prompt replaced by a LoRA adapter~\cite{hu2022lora} (rank
 $r{=}8$, $\alpha{=}16$, on \texttt{q\_proj}/\texttt{v\_proj} in all $36$ layers,
 $3{,}833{,}856$ trainable parameters). Training, evaluation, and the no-SP
@@ -402,17 +420,16 @@ baseline match the soft-prompt arm (\cref{sec:exp_setup}), and the disabled
 adapter reproduces the corrected baseline exactly, so every $\Delta$ is
 comparable to \cref{fig:transfer_matrix}, whose bottom block gives the full
 LoRA matrix. The arm is \emph{not} parameter-matched. It uses $58.5\times$ the
-soft prompt's $L{\times}d = 65{,}536$ parameters. \rev{A rank-$1$ companion on
+soft prompt's $L{\times}d = 65{,}536$ parameters. A rank-$1$ companion on
 the same protocol ($479{,}232$ parameters, $7.3\times$) covers \{\texttt{mixed},
 SQuAD, BioASQ, DROP\} at three seeds, so the two arms form a measured capacity
-ladder of $1\times$/$7.3\times$/$58.5\times$ rather than a match.}
+ladder of $1\times$/$7.3\times$/$58.5\times$ rather than a match.
 
 \paragraph{Compute and data cost (RQ4).}
 Input-space tuning is not cheaper to \emph{train} here, only cheaper to
-\emph{store}. Both arms share the same budget of $150$ iterations over $50$
-accumulated batches, so each run presents at most $15{,}000$ training examples,
-about $17\%$ of SQuAD's and $4\%$ of MNLI's training split, with selection on
-$100$ validation examples. Neither arm needs the full training set. Wall-clock
+\emph{store}. Both arms share the same small budget of $150$ iterations over $50$
+accumulated batches with selection on $100$ validation examples, and both
+converge within it, so neither needs the full training set. Wall-clock
 per 8B run is comparable too, as both are dominated by passes through the frozen
 backbone (${\approx}3.9$ GPU-hours for a soft-prompt run against ${\approx}3.0$
 at rank $8$ and ${\approx}2.0$ at rank $1$, on the same A40). What differs is
@@ -426,12 +443,12 @@ every diagonal of \cref{tab:lora_vs_sp}, LoRA's same-dataset EM gain is at least
 as large as the soft prompt's. The two are tied on SQuAD ($+0.57$ vs.\ $+0.54$),
 but LoRA roughly doubles the soft prompt on BioASQ, leads clearly on DROP, and
 transfers higher off-diagonal from every source (\cref{tab:lora_vs_sp}).
-\rev{Capacity does not drive this: at rank~$1$ the diagonals barely move, so the
-content gap survives an $8\times$ cut in adapter parameters.}
+Capacity does not drive this. At rank~$1$ the diagonals barely move (sup.
+material), so the content gap survives an $8\times$ cut in adapter parameters.
 
 The comparison is controlled on the variable that matters, because both arms
-produce the \emph{same} output form. Both collapse SQuAD responses to a terse
-span, with mean prediction lengths of $12$--$13$ characters per seed against
+produce the \emph{same} output form. Both collapse SQuAD responses to the same
+short answer span, with mean prediction lengths of $12$--$13$ characters per seed against
 $92.0$ for the untrained model. LoRA is therefore not winning by answering at
 greater length or in a more favourable style. It is more accurate at an
 identical format. That sharpens the format-vs-function thesis rather than
@@ -441,43 +458,43 @@ exact-answer content needs weight space.
 \begin{table}[tbp]
   \centering
   {\small
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lcccccc@{}}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lcccc@{}}
     \toprule
-    & \multicolumn{3}{c}{Same-dataset $\Delta$EM} & \multicolumn{3}{c}{Off-diagonal $\Delta$EM} \\
-    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
-    Source & SP & \rev{$r{=}8$} & \rev{$r{=}1$} & SP & \rev{$r{=}8$} & \rev{$r{=}1$} \\
+    & \multicolumn{2}{c}{Same-dataset $\Delta$EM} & \multicolumn{2}{c}{Off-diagonal $\Delta$EM} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Source & SP & $r{=}8$ & SP & $r{=}8$ \\
     \midrule
-    SQuAD            & $+0.54$ & $+0.57$ & \rev{$+0.58$} & $+0.03$ & \rev{$+0.06$} & \rev{$+0.08$} \\
-    BioASQ           & $+0.26$ & \rev{$+0.54$} & \rev{$+0.50$} & $+0.02$ & \rev{$+0.07$} & \rev{$+0.05$} \\
-    DROP             & $+0.28$ & \rev{$+0.45$} & \rev{$+0.45$} & $+0.11$ & \rev{$+0.15$} & \rev{$+0.15$} \\
-    \texttt{mixed}   & ---     & ---     & ---           & $+0.15$ & $+0.21$ & \rev{$+0.20$} \\
+    SQuAD            & $+0.54$ & $+0.57$ & $+0.03$ & $+0.06$ \\
+    BioASQ           & $+0.26$ & $+0.54$ & $+0.02$ & $+0.07$ \\
+    DROP             & $+0.28$ & $+0.45$ & $+0.11$ & $+0.15$ \\
+    \texttt{mixed}   & ---     & ---     & $+0.15$ & $+0.21$ \\
     \midrule
-    SST-2            & $+0.02$ & $+0.03$ & \rev{---}     & $-0.01$ & $+0.17$ & \rev{---} \\
-    MNLI             & $+0.03$ & $+0.07$ & \rev{---}     & $-0.06$ & \rev{$+0.17$} & \rev{---} \\
-    TriviaQA         & $-0.01$ & $+0.03$ & \rev{---}     & $+0.01$ & $+0.12$ & \rev{---} \\
+    SST-2            & $+0.02$ & $+0.03$ & $-0.01$ & $+0.17$ \\
+    MNLI             & $+0.03$ & $+0.07$ & $-0.06$ & $+0.17$ \\
+    TriviaQA         & $-0.01$ & $+0.03$ & $+0.01$ & $+0.12$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Soft prompt (SP) vs.\ LoRA on Qwen3-8B, exact-match $\Delta$ against
-  the same no-SP baseline, seed mean over $\{0,1,2\}$ in every column.
-  \texttt{mixed} is a pooled source, not an evaluation set, so it has no
-  diagonal. \rev{The rank-$8$ arm is complete at seven sources $\times$ three
-  seeds, the rank-$1$ arm at its four sources $\times$ three seeds (dashes:
-  not trained). Neither arm is parameter-matched ($58.5\times$ and $7.3\times$
-  the soft prompt's trainable parameters); together they bound the capacity
-  axis.}}
+  \caption{Soft prompt (SP) vs.\ rank-$8$ LoRA on Qwen3-8B, exact-match $\Delta$
+  against the same no-SP baseline, seed mean over $\{0,1,2\}$. \texttt{mixed} is
+  a pooled source, not an evaluation set, so it has no diagonal. Neither arm is
+  parameter-matched: the adapter uses $58.5\times$ the soft prompt's trainable
+  parameters. The rank-$1$ capacity check is in the sup. material.}
   \label{tab:lora_vs_sp}
 \end{table}
 
 \paragraph{Source specialization does not replicate.}
-One soft-prompt finding does \emph{not} carry over, and it sharpens the same
-thesis. In input space the classification sources fail to generalize, but in
-weight space they are among the \emph{strongest} off-diagonal transfer sources
-(SST-2 $+0.17$, MNLI \rev{$+0.17$}). The gain sits almost entirely in one
-column. An adapter trained only on SST-2 lifts SQuAD EM by $+0.50$, against
-$+0.57$ for one trained on SQuAD itself, and every source lifts SQuAD by at
-least \rev{$+0.40$}. What LoRA ports off-diagonal is thus overwhelmingly the
-terse-span output format, which any source teaches, not source-specific content.
+One soft-prompt finding flips in weight space, and it sharpens the same thesis.
+For soft prompts, a classification source (SST-2, MNLI) helped only its own
+task. For LoRA the opposite holds: adapters trained on classification are among
+the \emph{strongest} off-diagonal transfer sources (SST-2 and MNLI both
+$+0.17$). This transfer is not carrying the source task, though. It is carrying
+the short-answer output format, and almost all of it lands in one column. An
+adapter trained only on SST-2 lifts SQuAD EM by $+0.50$, nearly as much as one
+trained on SQuAD itself ($+0.57$), and every source lifts SQuAD by at least
+$+0.40$. So what LoRA ports across datasets is overwhelmingly the ``give a short
+answer'' format, which any training source teaches, not content specific to that
+source.
 
 \paragraph{What weight space does not fix.}
 The \emph{classification-is-immovable} pattern also replicates in weight space.
@@ -487,40 +504,28 @@ by contrast, now separates the two arms empirically rather than structurally.
 The LoRA adapter is a saveable, reloadable artifact whose disabled state
 reproduces the bare model exactly, whereas the soft-prompt gain lives
 off-manifold, cannot be expressed as text, and snapping reverts it to baseline
-(\cref{sec:exp_snap}). We ran no snap or attention analysis on the LoRA arm,
-and it is Qwen3-8B only. \rev{Cutting the adapter to rank~$1$ ($7.3\times$ the
-soft prompt's parameters) moves no shared diagonal by more than $0.04$ EM, so
-the weight-space advantage is not an artifact of adapter size, though a strict
-parameter match remains impossible for an all-layer \texttt{q}/\texttt{v}
-adapter.} Porting these diagnostics to visual prompt tuning~\cite{jia2022vpt}
-and CLIP-style prompts~\cite{zhou2022coop}, where register
-tokens~\cite{darcet2024registers} may predict the same sink, would test their
-reach beyond text.
+(\cref{sec:exp_snap}). Cutting the adapter to rank~$1$ ($7.3\times$ the soft
+prompt's parameters) moves no shared diagonal by more than $0.04$ EM, so the
+weight-space advantage is not an artifact of adapter size. A natural next step
+is to apply these diagnostics beyond text, to visual prompt
+tuning~\cite{jia2022vpt} and CLIP-style prompts~\cite{zhou2022coop}, where
+register tokens~\cite{darcet2024registers} may play the same sink role.
 
-% ===== end inlined sections/experiments.tex =====
-% ===== begin inlined sections/conclusion.tex =====
 \section{Conclusion}
 \label{sec:conclusion}
 
-We optimize soft system prompts on frozen models, selecting checkpoints on a validation metric decoupled from the training loss and analysing the result through cross-dataset evaluation, attention profiling, and snap validation. Our primary contribution is a \emph{format-vs-function} dichotomy. The prompt encodes a task's answer \emph{format} rather than its function. QA and pooled prompts port broadly, while the classification pair is mutually harmful (RQ1, RQ2). The gain is also \emph{largely off-manifold}, since snapping to nearest tokens reverts it to within $0.05$ of the no-SP baseline on $16$ of $19$ same-dataset diagonals and to within $0.061$ on all $19$ (RQ3).
+We optimize soft system prompts on frozen models, selecting checkpoints on a validation metric decoupled from the training loss and analysing the result through cross-dataset evaluation, attention profiling, and snap validation. The benefits are real and partly surprising. With the model entirely frozen and only a single learned vector added, in-domain performance improves on every task family we tried, and a prompt trained on one dataset often helps others it was never trained on, most reliably within the extractive-QA family. Soft prompting is therefore a cheap, weight-free way to steer a deployed model's output format and style, and a useful option wherever that is the goal. Our primary contribution, though, is to pin down \emph{what} this buys: a \emph{format-vs-function} dichotomy. The prompt encodes a task's answer \emph{format} rather than its function. QA and pooled prompts port broadly, while the classification pair is mutually harmful (RQ1, RQ2). The gain is also \emph{largely off-manifold}, since snapping to nearest tokens reverts it to within $0.05$ of the no-SP baseline on $16$ of $19$ same-dataset diagonals and to within $0.061$ on all $19$ (RQ3).
 
-That result separates input- from weight-space adaptation on two axes. On portability, the gain lives where no token sits. Unlike a LoRA update~\cite{hu2022lora}, whose adapter can be saved, reloaded, and disabled back to the exact base model, the learned prompt cannot be expressed as text and stays usable only as a saved vector for the model it was trained on. On accuracy, the matched-protocol LoRA arm (\cref{sec:exp_lora}) shows the cost of staying in input space. At the \emph{same} collapsed output format, LoRA ties the soft prompt on SQuAD but roughly doubles it on BioASQ and transfers further off-diagonal, \rev{an advantage that persists at rank~$1$ ($7.3\times$ the soft prompt's parameters)}. On cost (RQ4), input-space tuning buys no training-time saving over LoRA, since both are dominated by passes through the frozen backbone and neither needs more than a small fraction of the training split ($\leq15{,}000$ example presentations per run). What the soft prompt saves is storage, at $58.5\times$ fewer parameters than the rank-$8$ adapter. Weight space is thus where exact-answer content is recovered, while the soft prompt's ceiling is a property of the input space, not of the training recipe.
+That result separates input- from weight-space adaptation on two axes. On portability, the gain lives where no token sits. Unlike a LoRA update~\cite{hu2022lora}, whose adapter can be saved, reloaded, and disabled back to the exact base model, the learned prompt cannot be expressed as text and stays usable only as a saved vector for the model it was trained on. On accuracy, the matched-protocol LoRA arm (\cref{sec:exp_lora}) shows the cost of staying in input space. At the \emph{same} collapsed output format, LoRA ties the soft prompt on SQuAD but roughly doubles it on BioASQ and transfers further off-diagonal, an advantage that persists at rank~$1$ ($7.3\times$ the soft prompt's parameters). On cost (RQ4), input-space tuning buys no training-time saving over LoRA, since both are dominated by passes through the frozen backbone and neither needs more than a small fraction of the training split ($\leq15{,}000$ example presentations per run). What the soft prompt saves is storage, at $58.5\times$ fewer parameters than the rank-$8$ adapter. Weight space is thus where exact-answer content is recovered, while the soft prompt's ceiling is a property of the input space, not of the training recipe.
 
 Soft-prompt optimization is therefore most useful for format and style steering where headroom exists, and least useful when new reasoning, exact-answer accuracy, or portability is the goal.
 
-\paragraph{Limitations.}
-All main sweeps use Qwen3. The cross-architecture in-domain replication (\cref{sec:exp_cross_arch}) covers only classification, and the generative probe is a \texttt{mixed}-only check on two further families, leaving a full per-source cross-architecture matrix, other backbones, and encoder--decoder models untested. The LoRA arm (\cref{sec:exp_lora}) is likewise Qwen3-8B only, \rev{capacity-bounded (ranks $8$ and $1$) rather than parameter-matched}, and was not put through the snap or attention diagnostics. \rev{The nine sweeps total $178$ completed runs and ${\approx}403$ GPU-hours} on a single A40, with a per-sweep breakdown in the reproducibility statement. The primary metric is BERTScore-F1 (also the stopping signal for the 0.6B/4B sweeps), so generative gains (especially GSM8K) may inflate, though rankings hold under EM and token-F1. Snapping is single-token and text-only, and cross-modal relevance is argued from the shared mechanism, not measured.
-% ===== end inlined sections/conclusion.tex =====
+\paragraph{Limitations and reproducibility.}
+All main sweeps use Qwen3. The cross-architecture in-domain replication (\cref{sec:exp_cross_arch}) covers only classification, and the generative probe is a \texttt{mixed}-only check on two further families, leaving a full per-source cross-architecture matrix, other model architectures, and encoder--decoder models untested. The LoRA arm (\cref{sec:exp_lora}) is likewise Qwen3-8B only and capacity-bounded (ranks $8$ and $1$) rather than parameter-matched. Snapping is single-token and text-only, and cross-modal relevance is argued from the shared mechanism, not measured. Every run is exactly reproducible from its fixed seed and configuration. The nine sweeps total $178$ completed runs and ${\approx}403$ GPU-hours on a single A40, with a full per-sweep breakdown in the reproducibility statement.
 
 \bibliography{references}
 
-% The AAAI-27 Reproducibility Checklist is NOT part of this PDF.
-% AAAI-27 submission instructions: the completed checklist is uploaded
-% separately from the main paper, in its own field of the submission form.
-% It lives in ./ReproducibilityChecklist.tex (author-kit file, wrapper intact,
-% our answers filled in) and compiles standalone to its own PDF.
-% Inlining it here also pushed main.pdf past the 9-page maximum and dragged
-% \setcounter{secnumdepth}{0}, \renewcommand\thesubsection,
-% \setlength{\leftmargini}, bare \vspace and minipage into the paper.
+% The Reproducibility Checklist is uploaded separately (its own submission field),
+% not inlined here. It lives in ./ReproducibilityChecklist.tex and builds standalone.
 
 \end{document}

@@ -1,0 +1,40 @@
+\input{_preamble}
+% Same-dataset gain by training source and model scale (review request:
+% datasets on x, one series per model size). Data = tab:main_indomain
+% (supplementary): Delta rescaled BERTScore-F1, trained minus same-run
+% baseline, seed mean; 0.6B/4B on the 100-example validation split (seeds
+% {0,1}), 8B on the 1000-example final evaluation against the corrected
+% baseline (seeds {0,1,2}). Authored at final column width (~8.4cm) so the
+% figure is included unscaled and the type stays at source size.
+\begin{document}
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=8.7cm, height=4.6cm,
+        ybar, bar width=4.6pt,
+        ymin=0, ymax=1.05,
+        ylabel={Same-dataset $\Delta$BERT},
+        ytick={0,0.2,0.4,0.6,0.8,1.0},
+        symbolic x coords={SST-2,MNLI,SQuAD,TriviaQA,GSM8K,XSUM,BioASQ,DROP,mixed},
+        xtick=data,
+        x tick label style={rotate=38, anchor=north east, font=\small},
+        tick label style={font=\small},
+        label style={font=\small},
+        enlarge x limits=0.065,
+        ymajorgrids, grid style={dashed, gray!25},
+        legend style={at={(0.99,0.97)}, anchor=north east, font=\small,
+                      draw=gray!40, /tikz/every even column/.append style={column sep=4pt}},
+        legend image code/.code={\draw[#1, draw=none] (0cm,-0.08cm) rectangle (0.22cm,0.14cm);},
+        legend columns=3,
+    ]
+      \addplot[fill=green!55!black, draw=none] coordinates
+        {(SST-2,0.13)(MNLI,0.23)(SQuAD,0.59)(TriviaQA,0.21)(GSM8K,0.93)(XSUM,0.10)};
+      \addlegendentry{0.6B}
+      \addplot[fill=blue!55!black, draw=none] coordinates
+        {(SST-2,0.02)(MNLI,0.39)(SQuAD,0.66)(TriviaQA,0.27)(GSM8K,0.97)(XSUM,0.15)};
+      \addlegendentry{4B}
+      \addplot[fill=orange!80!black, draw=none] coordinates
+        {(SST-2,0.00)(MNLI,0.02)(SQuAD,0.57)(TriviaQA,0.10)(BioASQ,0.44)(DROP,0.45)(mixed,0.27)};
+      \addlegendentry{8B}
+    \end{axis}
+  \end{tikzpicture}
+\end{document}

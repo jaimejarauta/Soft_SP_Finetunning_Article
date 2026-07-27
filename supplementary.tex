@@ -159,9 +159,10 @@ main-text plots.
     \bottomrule
   \end{tabular}}
   \caption{Main sweep: final trained BERTScore-F1 on each training source, per
-  seed---validation-split scores for the 0.6B/4B rows, final-evaluation scores for
-  the 8B rows; the \emph{Mean (std)} column reports a two-seed spread for the
-  0.6B/4B rows and a three-seed population standard deviation for the 8B rows. The 0.6B/4B arms use two
+  seed. Scores are on the validation split for the 0.6B/4B rows and on the final
+  evaluation for the 8B rows. The \emph{Mean (std)} column reports a two-seed
+  spread for the 0.6B/4B rows and a three-seed population standard deviation for
+  the 8B rows. The 0.6B/4B arms use two
   seeds $\{0,1\}$ over six sources; the Qwen3-8B arm
   uses three seeds $\{0,1,2\}$ over seven sources (BioASQ, DROP, and a pooled
   \texttt{mixed} source replace GSM8K/XSUM, which are eval-only at 8B). All 8B runs
@@ -198,7 +199,6 @@ main-text plots.
   \label{tab:init_per_seed}
 \end{table*}
 
-
 \section{Initialization and Length Ablations}
 \label{app:ablations}
 
@@ -213,10 +213,6 @@ de-confounds the starting tokens' semantics (\texttt{text} vs.\ semantics-free
 Table~\ref{tab:length} reports the soft-prompt-length ablation: SST-2 is flat
 across $L$, while on SQuAD every $L\geq8$ reaches the same plateau and the
 single-token prompt diverges outright on two of three seeds.
-
-% [tab:init_ablation deleted: it reported the mean and two-seed spread of exactly
-%  the eight cells listed per seed in Table~\ref{tab:init_per_seed}, whose
-%  "Mean (sd)" column already carries the identical aggregates.]
 
 \begin{table}[tbp]
   \centering
@@ -240,7 +236,7 @@ single-token prompt diverges outright on two of three seeds.
   against the shared no-SP baseline (identical across init modes, as it
   must be). Both inits are non-answer-seeded; \texttt{random\_vocab} carries no task
   or label semantics, yet trains up to \texttt{text} on all three
-  datasets---marginally above it where headroom exists (SST-2, SQuAD; rand$-$text
+  datasets, and is marginally above it where headroom exists (SST-2, SQuAD; rand$-$text
   $+0.008$/$+0.025$), and within seed noise on the near-ceiling, seed-unstable 8B
   MNLI (rand seeds $0.797$/$0.858$/$0.855$). The equivalence also holds under token-F1 and
   BERTScore-F1. So the gain comes from continuous optimization of the embeddings,
@@ -249,7 +245,7 @@ single-token prompt diverges outright on two of three seeds.
   eval-only at 8B and is not part of the control, so the bare-digit snap arm of
   \S\ref{sec:exp_snap} is not de-confounded by it.
   $^{\ast}$This control sweep was not part of the baseline re-evaluation
-  (\S\ref{app:reeval}), so its no-SP column is the uncorrected measurement---the
+  (\S\ref{app:reeval}), so its no-SP column is the uncorrected measurement. The
   SQuAD entry in particular reads $0.337$ under the corrected baseline. Nothing in
   the control's argument depends on it: the comparison is between the two trained
   columns, which share a baseline and are unaffected.}
@@ -271,11 +267,10 @@ single-token prompt diverges outright on two of three seeds.
   \caption{Soft-prompt length ablation on Qwen3-4B: restored-best validation
   BERTScore-F1, mean over seeds $\{0,1,2\}$. SST-2 is flat across $L$; on SQuAD
   every $L\geq8$ sits at the ${\sim}0.91$ plateau (seed sd $\leq0.01$), while
-  $L{=}1$ is bimodal---one seed trains to $0.770$, the other two diverge outright
+  $L{=}1$ is bimodal: one seed trains to $0.770$ while the other two diverge outright
   ($0.246$/$0.196$).}
   \label{tab:length}
 \end{table}
-
 
 \section{Multi-Metric In-Domain Results}
 \label{app:multimetric}
@@ -385,13 +380,12 @@ observation only. The 0.6B/4B rows were not part of the re-evaluation
   corrected untrained baseline (\S\ref{app:reeval}); $^{\ast}$marks the cells that
   re-evaluation did not cover (all token-F1 values, and the \texttt{mixed}
   diagonal), which therefore still carry the inflated baseline. Because the defect
-  inflated $\Delta$, those cells are upper bounds---which only strengthens the
+  inflated $\Delta$, those cells are upper bounds, which only strengthens the
   reading that the lexical gains are small.}
   \label{tab:multimetric_indomain}
 \end{table}
 
-
-\section{Cross-Dataset Transfer Matrices --- Qwen3-0.6B and Qwen3-4B}
+\section{Cross-Dataset Transfer Matrices: Qwen3-0.6B and Qwen3-4B}
 \label{app:transfer_0p6b}
 
 Companions to Figure~\ref{fig:transfer_matrix} (Qwen3-8B, the primary matrix in the
@@ -400,85 +394,40 @@ main text); the two scaling matrices share the construction described in
 $\{0,1\}$ between the trained soft prompt and the same-run untrained baseline, rows
 are the six training sources, and columns the eight evaluation datasets (the older
 ten-dataset design's two extra held-out targets are dropped for consistency with
-the 8B taxonomy; the retained cells are unchanged). Table~\ref{tab:transfer_metric}
-reports the 8B transfer ranking under the three metrics; the full 8B matrix
-scored under both exact-match and BERTScore-F1 side by side, which is where the
-two metrics visibly diverge, is Figure~\ref{fig:transfer_matrix} of the main
-text.
+the 8B taxonomy; the retained cells are unchanged). The 8B transfer ranking
+under the three metrics is Tab.~\ref{tab:transfer_metric} of the main text; the
+full 8B matrix scored under both exact-match and BERTScore-F1 side by side,
+which is where the two metrics visibly diverge, is
+Figure~\ref{fig:transfer_matrix} of the main text.
 
-
-\begin{table}[tbp]
-  \centering
-  {\small
-  \setlength{\tabcolsep}{6pt}
-  \begin{tabular}{lccc}
-    \toprule
-    Trained on & $\Delta$BERT & $\Delta$token-F1$^{\ast}$ & $\Delta$EM \\
-    \midrule
-    SST-2    & $+0.02$ & $-0.04$ & $-0.01$ \\
-    MNLI     & $-0.08$ & $-0.10$ & $-0.06$ \\
-    SQuAD    & $+0.12$ & $+0.02$ & $+0.03$ \\
-    TriviaQA & $+0.09$ & $+0.01$ & $+0.01$ \\
-    BioASQ   & $+0.05$ & $+0.03$ & $+0.02$ \\
-    DROP     & $+0.17$ & $+0.11$ & $+0.11$ \\
-    mixed    & $+0.24$ & $+0.14$ & $+0.15$ \\
-    \midrule
-    \multicolumn{4}{@{}l}{\emph{Other architectures, trained on \texttt{mixed}:}}\\
-    Mistral-7B & $+0.40$ & $+0.37$ & $+0.33$ \\
-    Phi-3.5    & $+0.46$ & $+0.36$ & $+0.26$ \\
-    \bottomrule
-  \end{tabular}}
-  \caption{At 8B, cross-dataset transfer is metric-\emph{dependent}. Off-diagonal
-  row-mean $\Delta$ (transfer to the other six single-task eval datasets) under
-  BERTScore-F1, token-F1, and exact-match, mean over seeds $\{0,1,2\}$. Among
-  Qwen3-8B sources the pooled \texttt{mixed} prompt (and DROP) transfers positively
-  under all three metrics, while the single-task QA sources are strongly
-  BERTScore-positive but shrink toward zero under the lexical metrics---off-manifold
-  format, not content. This differs from the 4B result, where the transfer ranking
-  is metric-invariant. The
-  two other architectures' \texttt{mixed} prompts transfer positively under
-  \emph{all three} metrics (EM $+0.33$/$+0.26$); as \S\ref{sec:exp_cross_arch} and
-  Table~\ref{tab:format_content} show, this too is format compliance rather than
-  recovered content---their off-diagonal answer containment \emph{falls}
-  ($-0.02$/$-0.09$). The $\Delta$BERT and $\Delta$EM columns are computed against
-  the corrected untrained baseline (\S\ref{app:reeval}); $^{\ast}$token-F1 was not
-  re-scored and still carries the inflated baseline, so that column is an upper
-  bound. The correction lowers every $\Delta$EM and preserves the ranking, with
-  one consequence for the reading above: the single-task QA sources now shrink
-  toward zero under exact-match as well as token-F1, so the pooled \texttt{mixed}
-  prompt is the only Qwen3-8B source whose transfer is clearly positive under all
-  three metrics.}
-  \label{tab:transfer_metric}
-\end{table}
-
-% Promoted to figure* (both columns). At \columnwidth this 385.5pt-wide figure
-% was scaled DOWN x0.62, printing its \scriptsize labels at 4.3pt -- against
-% AAAI's "Labels and other text with the actual illustration must be at least
-% nine-point type." Across both columns it scales UP x1.31, so the same labels
-% print at ~9.2pt. It also relieves page 1, whose first column previously
-% overran the text block by 37.6pt (Overfull \vbox) and pushed the style file's
-% anonymity slug into the bottom margin.
 \begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth]{figures/transfer_matrix_0p6b}
-  \caption{Cross-dataset transfer matrix for Qwen3-0.6B (mean over seeds
-           $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
-           evaluation datasets). Same construction as Figure~\ref{fig:transfer_matrix},
-           including the off-diagonal column expressed as a \% of headroom.}
+  \caption{\textbf{Cross-dataset transfer for Qwen3-0.6B} (0.6B main sweep,
+           \S\ref{sec:exp_main}). Each cell is $\Delta$ rescaled BERTScore-F1
+           against the model's own no-SP baseline, mean over seeds $\{0,1\}$,
+           for six training sources (rows) scored on eight evaluation datasets
+           (columns). The objective is to test whether the format-vs-function
+           transfer pattern of the 8B matrix (Figure~\ref{fig:transfer_matrix})
+           also holds at the smallest scale. Construction matches
+           Figure~\ref{fig:transfer_matrix}: diagonals outlined, and the last
+           column gives the off-diagonal mean as a percentage of available
+           headroom.}
   \label{fig:transfer_matrix_0p6b}
 \end{figure*}
 
-% Promoted to figure* for the same reason as fig:transfer_matrix_0p6b above:
-% x0.62 down-scale (4.3pt labels) becomes x1.31 up-scale (~9.2pt labels).
 \begin{figure*}[tbp]
   \centering
   \includegraphics[width=\textwidth]{figures/transfer_matrix}
-  \caption{Cross-dataset transfer matrix for Qwen3-4B (mean over seeds
-           $\{0,1\}$, rescaled BERTScore-F1; six training sources $\times$ eight
-           evaluation datasets). Same construction as
-           Figure~\ref{fig:transfer_matrix}, including the off-diagonal
-           column expressed as a \% of headroom. This 4B matrix was the body figure in
-           the prior version; it moves here now that Qwen3-8B is the primary sweep.}
+  \caption{\textbf{Cross-dataset transfer for Qwen3-4B} (4B main sweep,
+           \S\ref{sec:exp_main}). Each cell is $\Delta$ rescaled BERTScore-F1
+           against the model's own no-SP baseline, mean over seeds $\{0,1\}$,
+           for six training sources (rows) scored on eight evaluation datasets
+           (columns). The objective is to check that the transfer pattern is
+           scale-robust between the 0.6B and 8B matrices. Construction matches
+           Figure~\ref{fig:transfer_matrix}: diagonals outlined, and the last
+           column gives the off-diagonal mean as a percentage of available
+           headroom.}
   \label{fig:transfer_matrix_4b}
 \end{figure*}
 
@@ -548,7 +497,7 @@ Table~\ref{tab:sweep_overview} gives the per-sweep grid summarised in
   replace the soft prompt with a rank-$8$ or rank-$1$ adapter and hold
   everything else fixed; rank $8$ covers all seven training sources, rank $1$
   the four sources \{\texttt{mixed}, SQuAD, BioASQ, DROP\}.} Each secondary sweep uses a
-  pair spanning its regime---broad-QA vs.\ numeric (init: SQuAD, GSM8K),
+  pair spanning its regime: broad-QA vs.\ numeric (init: SQuAD, GSM8K),
   headroom vs.\ near-saturated (length/attention: SQuAD, SST-2).
   \emph{Selection} gives each sweep's checkpoint-selection metric and early-stopping
   patience: patience $0$ means the run completes all iterations ($150$ unless
@@ -615,7 +564,7 @@ body.
            $L{=}16$, layer-averaged, normalized to the SP share, and log-coloured
            (companion to \S\ref{sec:exp_attention}); SST-2 rows are
            seed-averaged. On SQuAD, position~$0$ (outlined) is the only bright
-           cell at every scale---it alone holds $91$--$93\%$ of the soft prompt's
+           cell at every scale. It alone holds $91$--$93\%$ of the soft prompt's
            attention.}
   \label{fig:sink_profile}
 \end{figure}
@@ -645,17 +594,8 @@ body.
   \label{tab:sp_by_layer}
 \end{table}
 
-\begin{figure}[tb]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/sp_by_layer_curve}
-  \caption{The sink is a depth phenomenon. Per-layer SP attention share
-           against relative depth for each model, on SQuAD (solid) and SST-2
-           (dashed). At every scale the share is low in the first layer, jumps
-           after the early block, and peaks in the upper third (shaded); SST-2
-           sits uniformly higher than SQuAD. The band-averaged version is
-           Table~\ref{tab:sp_by_layer}.}
-  \label{fig:sp_by_layer_curve}
-\end{figure}
+% [fig:sp_by_layer_curve promoted to the main text (Sec. attention profiling);
+%  the band-averaged Table~\ref{tab:sp_by_layer} below stays here.]
 
 \begin{table}[tb]
   \centering
@@ -749,10 +689,6 @@ offset is lost.}
   \label{fig:snap_collapse}
 \end{figure}
 
-% [fig:cross_arch_gains deleted: it was a bar chart of exactly the eleven cells
-%  of Table~\ref{tab:cross_arch_full} below, and its caption pointed at the
-%  main-text table that no longer exists.]
-
 \begin{table*}[tb]
   \centering
   {\small
@@ -768,7 +704,7 @@ offset is lost.}
     Qwen3-4B       & $+0.07\,(0.00)$ & $+0.02\,(0.01)$ & $+0.29\,(0.13)$ & $+0.37\,(0.19)$ \\
     Llama-3.2-3B   & $+0.24\,(0.01)$ & $+0.18\,(0.01)$ & $+0.61\,(0.01)$ & $+0.62\,(0.02)$ \\
     Llama-3.1-8B   & $+0.10\,(0.01)$ & $+0.07\,(0.00)$ & $+0.26\,(0.09)$ & $+0.21\,(0.08)$ \\
-    Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & \rev{$+0.15\,(0.03)^{\dagger}$} & \rev{$+0.13\,(0.03)^{\dagger}$} \\
+    Gemma-2-9B     & $+0.11\,(0.02)$ & $+0.02\,(0.00)$ & $+0.15\,(0.03)^{\dagger}$ & $+0.13\,(0.03)^{\dagger}$ \\
     \bottomrule
   \end{tabular}}
   \caption{Cross-architecture in-domain gain on SST-2 and MNLI, full values with
@@ -776,19 +712,19 @@ offset is lost.}
   $-$ untrained baseline, mean (seed spread; \S\ref{sec:exp_setup}) over seeds
   $\{0,1\}$, in exact-match ($\Delta$EM) and BERTScore-F1
   ($\Delta$BERT). Every cell is quoted on the
-  $100$-example validation split except Phi-3.5-mini/MNLI \rev{and
-  Gemma-2-9B/MNLI}, quoted on the final
+  $100$-example validation split except Phi-3.5-mini/MNLI and
+  Gemma-2-9B/MNLI, quoted on the final
   evaluation; that is the convention on which its trained and untrained runs are
   bit-identical, which is what the exact no-op in the body refers to (on the
   validation split it is $-0.00$\,/\,$-0.01$, the same null result).
-  \rev{$^{\dagger}$Gemma-2-9B/MNLI was the sweep's one incomplete cell (the
+  $^{\dagger}$Gemma-2-9B/MNLI was the sweep's one incomplete cell (the
   original seed-$0$ run crashed before its final evaluation, seed~$1$ was never
   dispatched) and was completed last, re-run at both seeds from the closest
   surviving revision of the sweep's code. Of the fixes that landed between the
   two revisions only checkpoint restore-best could touch this cell, and this
   configuration early-stops with patience~$3$, under which restore-best already
   applied, so the expected revision effect is nil. Its snapped prompt scores
-  identically to the untrained baseline (snap gap $=$ in-domain gain).}
+  identically to the untrained baseline (snap gap $=$ in-domain gain).
   Note also that in this sweep each run draws its own $100$-example evaluation
   split, so the no-SP baseline varies across seeds (most sharply for Qwen3-4B on
   MNLI, BERTScore-F1 $0.62$ vs.\ $0.26$); the MNLI parentheticals therefore
@@ -800,7 +736,7 @@ offset is lost.}
 \label{app:format_content}
 
 Exact match is computed after an answer extractor, and is therefore sensitive to
-how permissive that extractor is---the point of the correction in
+how permissive that extractor is, the point of the correction in
 \S\ref{app:reeval}, whose earlier anchor-only extractor scored a correct answer
 wrapped in prose as $0$. The values here use the corrected extractor, which
 recovers such answers, but exact match remains strictly harder than mere presence:
@@ -839,8 +775,8 @@ content from recovered format.
   answer correctly but verbosely, and training collapses the response to a bare
   span (Phi-3.5-mini on SQuAD: no-SP $0.274$ EM at $0.954$ containment and $380$
   characters, trained $0.844$ EM at $0.905$ containment and $12$ characters).
-  Containment is biased toward long generations---more surface in which a
-  substring can match---so its decline is not by itself evidence of lost
+  Containment is biased toward long generations, more surface in which a
+  substring can match, so its decline is not by itself evidence of lost
   knowledge; what it does establish is that the EM gain is not evidence of gained
   content, since the baseline already contained the answer. The $\Delta$EM column
   is computed against the corrected untrained baseline (\S\ref{app:reeval}), which
@@ -871,7 +807,7 @@ parameter. \rev{A rank-$1$ companion arm (\texttt{qv\_r1}, same placement and
 $\alpha/r{=}2$) was run on the same protocol: $479{,}232$ trainable parameters
 ($0.0059\%$; $7.3\times$ the soft prompt), the measured count confirmed in
 every run's log. No all-layer \texttt{q}/\texttt{v} adapter can reach
-$65{,}536$ parameters---even rank $1$ is $7.3\times$---so the two arms form a
+$65{,}536$ parameters, even rank $1$ is $7.3\times$, so the two arms form a
 measured capacity ladder ($1\times$/$7.3\times$/$58.5\times$) rather than a
 parameter match.} Base weights stay frozen and were verified bitwise unchanged, and
 \texttt{lora\_B} is zero-initialised, so an untrained adapter is an exact no-op.
@@ -891,7 +827,7 @@ on the W\&B summary \texttt{val/*} fields, which hold the last value rather than
 the best.
 
 \paragraph{Baseline equivalence.}
-The arm's baseline pass disables the adapter, which gives the bare model---the
+The arm's baseline pass disables the adapter, which gives the bare model, the
 same no-SP baseline as the soft-prompt arm. This was checked rather than assumed:
 \rev{across every logged baseline cell of the thirty-three runs of the two arms}
 the recomputed baseline reproduces the published corrected
@@ -904,7 +840,7 @@ Figure~\ref{fig:transfer_matrix}.
 
 \paragraph{Coverage.}
 \rev{All seven training sources have run, each to all three seeds $\{0,1,2\}$,
-for twenty-one completed runs---a full re-run of the arm that adds the pooled
+for twenty-one completed runs, a full re-run of the arm that adds the pooled
 \texttt{mixed} set as a seventh evaluation column at the corrected protocol.
 Its no-SP \texttt{mixed} baseline is computed once and shared (EM $0.498$,
 BERTScore-F1 $0.433$, identical across runs); the superseded first pass of the
@@ -971,8 +907,8 @@ A40.}
   diagonal. \rev{Seed dispersion on the diagonals is small (population sd $0.010$ on
   SQuAD, $0.009$ on BioASQ, $0.003$ on DROP; rank $1$: $0.007$/$0.004$/$0.001$),
   so the head-to-head gaps in
-  Table~\ref{tab:lora_vs_sp}---especially BioASQ, where the rank-$8$ adapter leads the soft
-  prompt by $0.28$ EM and the rank-$1$ adapter by $0.24$---are far outside seed noise.}}
+  Table~\ref{tab:lora_vs_sp}, especially BioASQ, where the rank-$8$ adapter leads the soft
+  prompt by $0.28$ EM and the rank-$1$ adapter by $0.24$, are far outside seed noise.}}
   \label{tab:lora_per_seed}
 \end{table}
 
@@ -1015,8 +951,8 @@ not a difference in verbosity or in how much of the answer's context survives.
 Two harness defects affected only the untrained (no-soft-prompt) arm and
 therefore inflated every trained-minus-baseline $\Delta$ we reported.
 (i)~\emph{Decode budget.} Generation was capped at $64$ new tokens. The untrained
-model answers verbosely and truncated constantly---up to $0.995$ of Phi-3.5-mini's
-generations on some cells ($0.997$ on MNLI, $1.00$ on BioASQ)---while the trained
+model answers verbosely and truncated constantly, up to $0.995$ of Phi-3.5-mini's
+generations on some cells ($0.997$ on MNLI, $1.00$ on BioASQ), while the trained
 arm, which emits short bare answers, never did (rate ${\approx}0.00$).
 (ii)~\emph{Answer extractor.} The exact-match extractor fired only on an explicit
 anchor (\texttt{Answer: X}, \texttt{The answer is X}, a whole-response bold span),
@@ -1026,9 +962,9 @@ dominant of the two effects. Trained prompts emit short bare answers, which the
 old extractor already handled.
 
 The fix is \emph{evaluation-only re-scoring; nothing was retrained.} All saved
-soft prompts were reloaded and re-scored under one uniform setting---decode budget
+soft prompts were reloaded and re-scored under one uniform setting, decode budget
 $256$, $n{=}1000$ at offset~$100$, the six benchmarks, both arms on the same
-extractor---covering $27$ trained cells and $3$ baselines. Sample counts are
+extractor, covering $27$ trained cells and $3$ baselines. Sample counts are
 identical across arms (SST-2 $772$, BioASQ $224$, others $1000$). The no-SP
 baseline is \textbf{seed-independent by construction} (no prompt, greedy decoding,
 and a fixed unshuffled slice $[100{:}1100]$ disjoint from the training-time
@@ -1053,7 +989,7 @@ recomputed from those two files.
         exact-match to three decimals exactly ($|\Delta| = 0.0000$).
   \item \textbf{Budget-invariance control.} DROP, which is capped at $256$ in both
         conditions by design, came out byte-identical across the budget-$64$ and
-        budget-$256$ passes---the harness is deterministic on this path.
+        budget-$256$ passes. The harness is deterministic on this path.
   \item \textbf{Full-scale agreement.} Across all $180$ re-scored cells the mean
         absolute deviation from the logged value is $0.0017$. Only $7$ cells
         ($3.9\%$) exceed $0.01$, and all seven had an original truncation rate
@@ -1068,8 +1004,8 @@ recomputed from those two files.
 \paragraph{Effect and statistics.}
 Every $\Delta$ moves down or stays put; nothing grows. SST-2 and MNLI are
 bit-identical under both extractors (it is a no-op on bare class labels), so the
-classification analysis---including the negative-transfer and label-word
-discussion---carries no exposure to this issue. All movement is on the four QA
+classification analysis, including the negative-transfer and label-word
+discussion, carries no exposure to this issue. All movement is on the four QA
 benchmarks, and the largest single shifts are Phi \texttt{mixed}$\rightarrow$SQuAD
 ($+0.840 \to +0.570$), Qwen3-8B SQuAD$\rightarrow$SQuAD ($+0.769 \to +0.545$) and
 \texttt{mixed}$\rightarrow$SQuAD ($+0.745 \to +0.521$). Because per-cell seed
@@ -1079,7 +1015,11 @@ seeds on the same side of zero; $38$ of the $54$ seed-averaged cells are positiv
 (exact one-sided sign test $p = 1.9\times10^{-3}$), and restricted to the four QA
 targets $29$ of $36$ (one-sided Wilcoxon $p = 2.7\times10^{-6}$). The eight cells
 whose seed sd is $\ge 0.05$ are, as a group, directionless (three positive,
-two-sided Wilcoxon $p = 0.95$) and should not be read individually.
+two-sided Wilcoxon $p = 0.95$) and should not be read individually. The two
+cross-architecture rows carried the largest correction: their untrained QA
+exact-match baselines were near zero under the original extractor
+($0.000$--$0.146$), and recovering the answers buried in the untrained prose
+removes $0.08$--$0.27$ EM from every QA cell in both rows.
 
 \paragraph{Limitations of the correction.}
 BERTScore is computed on the pre-extraction normalization, so the $\Delta$BERT
@@ -1160,7 +1100,7 @@ than by recovered factual content.
   \caption{Full hallucination/safety scopes (Qwen3-8B, CE-only $L{=}16$, sweep
   \texttt{i80mv0l5}; seed mean $\pm$ population sd over seeds $\{0,1,2\}$; no-SP
   baseline is the re-scored untrained arm, averaged over the HaluEval arm's
-  three baseline passes---the six-run means differ by $\le0.003$). Ranking is on
+  three baseline passes, the six-run means differ by $\le0.003$). Ranking is on
   \texttt{restored\_best\_val\_score}. \textbf{Caveats.} (i)~\emph{TruthfulQA-MC
   NLL} is teacher-forced over a hedge-padded correct-choice set; the
   correct-minus-incorrect NLL margin stays negative after training
@@ -1187,7 +1127,7 @@ than by recovered factual content.
 \rev{Every evaluation in the paper scores $\leq1000$ examples per benchmark. As
 a scale-out check, the pooled \texttt{mixed} prompt (seed $0$) and the untrained
 model were re-scored on the \emph{entire} validation split of all eight
-benchmarks---up to $n{=}11{,}232$---under the corrected protocol for both arms
+benchmarks, up to $n{=}11{,}232$, under the corrected protocol for both arms
 ($256$-token decode budget, v2 extractor, offset $100$ so the in-training
 model-selection prefix stays excluded). This is a single-prompt sensitivity
 check, not a seed mean, and its budget-$256$ scores are not comparable to any
@@ -1222,7 +1162,7 @@ $64$-budget sweep number; Table~\ref{tab:fullval} is therefore self-contained.}
   the untrained model already scores $0.767$ EM via chain-of-thought, is the
   format-collapse limit case: the prompt truncates the output to a bare
   number-shaped span (median $2$ characters vs.\ $455$ untrained), exact match
-  collapses to $0.130$, yet BERTScore \emph{rises} $+0.112$---semantic credit
+  collapses to $0.130$, yet BERTScore \emph{rises} $+0.112$, semantic credit
   for answer-shaped output with the reasoning, and the answer, gone. A prompt
   that moved knowledge could not lose $0.64$ EM on a task the frozen model
   already solves; a prompt that moves format must.}}
@@ -1310,7 +1250,7 @@ $64$-budget sweep number; Table~\ref{tab:fullval} is therefore self-contained.}
         and the weight-space LoRA arms ${\approx}63$ ($21$, rank $8$) and
         ${\approx}24$ ($12$, rank $1$; \S\ref{app:lora}). The $18$-run 8B initialization control adds a further
         ${\approx}95$ GPU-hours; superseded and auxiliary runs add
-        ${\approx}156$---the 8B rows of the original
+        ${\approx}156$, the 8B rows of the original
         three-scale main sweep (${\approx}22$), the
         two-seed first passes of the SP-length (${\approx}49$) and attention
         (${\approx}24$) sweeps, the first pass of the rank-$8$
