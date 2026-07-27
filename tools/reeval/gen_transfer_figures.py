@@ -70,7 +70,7 @@ MIXED_BASE = {'em_v2': {QW: .43, MI: .27, PH: .28},
               'bert':  {QW: .43, MI: .31, PH: .26}}
 # The LoRA arm's own measured no-SP `mixed` baseline (corrected protocol,
 # identical across its runs; see App. S7 "Coverage").
-LORA_MIXED_BASE = {'em_v2': 0.498, 'bert': 0.433}
+LORA_MIXED_BASE = {'em_v2': 0.43, 'bert': 0.433}
 
 MATRIX_ROWS = ([(QW, s) for s in SRC] + [(MI,'mixed'), (PH,'mixed')]
                + [(LO, s) for s in LORA_SRC])
@@ -193,7 +193,9 @@ def panel(metric, x0, dx=DX, h=CH, row_labels=True, compact=False):
             A(rf'  \node[lbldark, anchor=east] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}}};')
         elif model == LO:
             nm = r'\texttt{mixed}' if src == 'mixed' else LABEL[src]
-            A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\(LoRA)}};')
+            # (LoRA) tag dropped per review: the block title already reads
+            # "LoRA (weight space), Qwen3-8B", so the per-row tag is redundant.
+            A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}}};')
         else:
             nm = 'Mistral-7B' if model == MI else 'Phi-3.5'
             A(rf'  \node[lblmodel, anchor=east, align=right] at ({x0-0.5833*dx:.2f}, {y:.2f}) {{{nm}\\(mixed)}};')

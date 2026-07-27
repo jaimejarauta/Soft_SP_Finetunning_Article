@@ -746,6 +746,14 @@ end: it runs on the \emph{raw, pre-extraction} generation and scores $1$ if the
 gold string appears anywhere in it. The gap between the two separates recovered
 content from recovered format.
 
+A concrete instance of this format transfer is the extractive-QA block of the
+main-text transfer matrix. The Qwen3-8B SQuAD prompt, run on datasets it never
+trained on, lifts the other extractive targets (BioASQ $+0.32$, DROP $+0.28$
+BERT), which is why it is one of that block's strongest feeders. The gain is a
+format effect. It appears under BERTScore, where a short answer-shaped span
+scores well, and largely vanishes under exact match, as \cref{tab:format_content}
+shows for the same rows.
+
 \begin{table}[tbp]
   \centering
   {\small
@@ -842,7 +850,7 @@ Figure~\ref{fig:transfer_matrix}.
 \rev{All seven training sources have run, each to all three seeds $\{0,1,2\}$,
 for twenty-one completed runs, a full re-run of the arm that adds the pooled
 \texttt{mixed} set as a seventh evaluation column at the corrected protocol.
-Its no-SP \texttt{mixed} baseline is computed once and shared (EM $0.498$,
+Its no-SP \texttt{mixed} baseline is computed once and shared (EM $0.43$,
 BERTScore-F1 $0.433$, identical across runs); the superseded first pass of the
 arm is charged under superseded runs in the reproducibility statement. Three of
 the $21$ runs are marked \emph{crashed} by the experiment tracker: its logger
@@ -878,7 +886,7 @@ A40.}
   off-diagonal mean is over the five non-diagonal single-task columns (all six for
   \texttt{mixed}, which has no diagonal). \rev{$^{\ast}$The \texttt{mixed}
   \emph{evaluation} column is scored against the arm's own measured no-SP
-  \texttt{mixed} baseline (EM $0.498$, BERTScore-F1 $0.433$) at the corrected
+  \texttt{mixed} baseline (EM $0.43$, BERTScore-F1 $0.433$) at the corrected
   protocol; it has no re-scored soft-prompt counterpart and is excluded from
   the off-diagonal mean. Values are from the re-run of the arm; the superseded
   first pass agrees on every qualitative pattern (largest cell shift $0.07$ EM,

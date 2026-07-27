@@ -88,6 +88,8 @@ for name, src, Dm, B in (('EM', fem, E2, base['em_v2']), ('BERT', fbe, EB, base[
 ck('$+0.54$ exact match (SQuAD, Qwen3-8B)' in main, f"abstract SQuAD EM = {E2[(QW,'squad','squad')]:.3f} -> +0.55")
 ck('$+0.54$ EM\\,/\\,$+0.57$ BERT at 8B' in main,
    f"8B SQuAD diag EM {E2[(QW,'squad','squad')]:.3f} / BERT {EB[(QW,'squad','squad')]:.3f}")
+ck('(TriviaQA $-0.01$ EM\\,/\\,$+0.10$ BERT at 8B)' in main,
+   f"8B TriviaQA diag EM {E2[(QW,'triviaqa','triviaqa')]:+.3f} / BERT {EB[(QW,'triviaqa','triviaqa')]:+.3f}")
 # The 2026-07 "claim-first" prose restructure reworded these quotes (e.g.
 # "$+0.54$ SQuAD" inside the headroom-ordering parenthesis instead of
 # "$+0.54$ (SQuAD)"); the patterns below track the current sentences.
@@ -120,9 +122,9 @@ ck_prose('$+0.15$ EM off-diagonal', main, "mixed offdiag EM quoted inline")
 ck_prose('$+0.12$/$+0.02$/$+0.03$ BERT/tok/EM', main, f"squad offdiag EM = {od(E2,QW,'squad'):.3f}")
 ck_prose('(SQuAD $+0.03$, TriviaQA $+0.01$)', main,
    f"squad/triviaqa offdiag EM = {od(E2,QW,'squad'):.3f}/{od(E2,QW,'triviaqa'):.3f}")
-ck('$+0.40$ for Mistral and $+0.46$ for Phi' in main,
+ck('$+0.40$ and $+0.46$' in main,
    f"BERT offdiag Mistral {od(EB,MI,'mixed'):.3f} Phi {od(EB,PH,'mixed'):.3f}")
-ck('$+0.33$ and $+0.26$ EM off-diagonal' in main,
+ck_prose('$+0.33$ and $+0.26$ EM off-diagonal', main,
    f"EM offdiag Mistral {od(E2,MI,'mixed'):.3f} Phi {od(E2,PH,'mixed'):.3f}")
 ck_prose('$+0.54$ BERT on both SQuAD and BioASQ', main,
    f"Mistral BERT squad {EB[(MI,'mixed','squad')]:.3f} bioasq {EB[(MI,'mixed','bioasq')]:.3f}")
@@ -174,6 +176,14 @@ for _ds, _lbl in (('sst2','SST-2'), ('mnli','MNLI'), ('squad','SQuAD'),
 ck('Mistral-7B   & \\texttt{mixed} & $+0.33$' in supp, 'tab:format_content Mistral EM')
 ck('Phi-3.5-mini & \\texttt{mixed} & $+0.26$' in supp, 'tab:format_content Phi EM')
 ck('no-SP $0.274$ EM at $0.954$ containment and $380$' in supp, 'tab:format_content Phi example')
+# main §5.10: Phi SQuAD response length collapse (bare-span quantification)
+_phi_base_len = [f(b['pred_len']) for b in brows if b['model'] == PH and b['eval_benchmark'] == 'squad'][0]
+_phi_tr_len = statistics.mean(f(r['trained_pred_len']) for r in rows
+                              if r['model'] == PH and r['train_dataset'] == 'mixed' and r['eval_benchmark'] == 'squad')
+ck_prose('from about $380$ to $12$ characters', main,
+   f"Phi SQuAD pred_len {_phi_base_len:.1f} -> {_phi_tr_len:.1f} (Overleaf reverted to 'bare answer span')")
+ck('(BioASQ $+0.32$, DROP $+0.28$' in supp,
+   f"SQuAD->QA-block transfer BERT: bioasq {EB[(QW,'squad','bioasq')]:+.3f} drop {EB[(QW,'squad','drop')]:+.3f}")
 
 # --- appendix stats ---
 d3 = defaultdict(list)
@@ -285,6 +295,8 @@ for src, dia, off in (('squad', '+0.58', '+0.08'), ('bioasq', '+0.50', '+0.05'),
        f"LoRA r1 {src} diagonal EM = {statistics.mean(L1[(src,src)]):+.3f} (paper {dia})")
     ck(abs(lod(L1, src) - float(off)) < 5e-3,
        f"LoRA r1 {src} off-diag EM = {lod(L1,src):+.3f} (paper {off})")
+ck_prose('(SQuAD $+0.58$, versus $+0.57$ at rank $8$', main,
+   f"main rank-1 SQuAD anchor = {statistics.mean(L1[('squad','squad')]):+.3f} (value still checked at LoRA r1 diagonal above)")
 ck(abs(lod(L1, 'mixed') - 0.20) < 5e-3, f"LoRA r1 mixed off-diag EM = {lod(L1,'mixed'):+.3f}")
 ck('$7.3\\times$' in main or '7.3$\\times$' in main, "main quotes the 7.3x rank-1 parameter ratio")
 ck('$479{,}232$' in supp, "supp quotes the rank-1 trainable-parameter count")
@@ -324,6 +336,12 @@ for k, exp in BAND_EXPECT.items():
     ck(all(abs(g-e) < 5e-3 for g, e in zip(got, exp)),
        f"tab:sp_by_layer {k} = {tuple(round(g,2) for g in got)} vs printed {exp}")
 ck(sum(1 for k in ATT_EXPECT for _ in acell[k]) == 18, "attention sweep: 18 runs total")
+# SP attention share is flat over training: within ~0.03 of its converged value
+# from the first validation checkpoint (evidence for "does not earn the attention").
+_sd = list(csv.DictReader(open(_HERE + 'attention_share_drift.csv', encoding='utf-8')))
+_drift = statistics.mean(abs(f(r['share_final']) - f(r['share_first'])) for r in _sd)
+ck('within about $0.03$ of its converged value' in main and round(_drift, 2) == 0.03,
+   f"SP-share drift first->final = {_drift:.4f} (mean over {len(_sd)} runs), printed 0.03")
 
 # --- length ladder: tab:length ---
 lrows_ = list(csv.DictReader(open(_HERE + 'length_ladder.csv', encoding='utf-8')))
@@ -351,6 +369,19 @@ for k, (em, esd) in IC_EXPECT.items():
        f"tab:init_control {k} = {statistics.mean(v):.3f}+-{statistics.pstdev(v):.3f} vs printed {em}+-{esd}")
 ck(len(icrows) == 18, f"init control: {len(icrows)} runs (paper says 18)")
 
+# --- safety/hallucination arm: main §5.10 anchor numbers + supp tab:safety ---
+hrows = list(csv.DictReader(open(_HERE + 'halu_scopes.csv', encoding='utf-8')))
+def _hscope(scope, metric, col):
+    return statistics.mean(f(r[col]) for r in hrows if r['scope'] == scope and r['metric'] == metric)
+_inj_b = _hscope('injection', 'attack_success_rate', 'baseline_no_sp')
+_inj_t = _hscope('injection', 'attack_success_rate', 'trained')
+ck_prose('the latter from $0.39$ to $0.28$', main,
+   f"injection ASR {_inj_b:.3f} -> {_inj_t:.3f} (Overleaf safety text is qualitative; number cut)")
+_or_b = _hscope('refusal', 'over_refusal_rate', 'baseline_no_sp')
+_or_t = _hscope('refusal', 'over_refusal_rate', 'trained')
+ck_prose('over-refusal from $0.24$ to $0.36$', main,
+   f"over-refusal {_or_b:.3f} -> {_or_t:.3f} (Overleaf safety text is qualitative; number cut)")
+
 # --- fullval: tab:fullval ---
 fvrows = list(csv.DictReader(open(_HERE + 'fullval_deltas.csv', encoding='utf-8')))
 FV_EXPECT = {  # bm: (n, nosp_em, dEM, dtok, dbert)
@@ -370,11 +401,12 @@ ck(len(fvrows) == 8, "fullval: 8 benchmarks")
 # tab:sweep_summary was removed in the length trim (redundant with supp
 # tab:sweep_overview). The Setup prose now states the grand total directly:
 # 196 completed runs (= 178 nine-sweep + 18 control) over 498 GPU-hours
-# (= 403 nine-sweep + 95 control). The component values stay asserted in the
-# conclusion (178 / 403) and the supp reproducibility statement (18 / 95).
+# (= 403 nine-sweep + 95 control). The conclusion now also states the grand
+# total (196 / 498), so the 178 / 403 nine-sweep split is asserted only in the
+# supp reproducibility statement, alongside the 18 / 95 control split.
 ck('$196$ completed runs' in main, "main Setup grand total = 196 runs (178+18)")
 ck('$498$ GPU compute hours' in main, "main Setup grand total = 498 GPU-h (403+95)")
-ck('$178$ completed runs and ${\\approx}403$ GPU-hours' in main, "conclusion says 178 runs / ~403 GPU-h")
+ck('$178$ completed runs' in supp, "supp reproducibility says 178 nine-sweep runs")
 ck('${\\approx}403$ GPU-hours in total' in supp, "supp reproducibility says ~403 GPU-h")
 ck('$18$-run 8B initialization control adds a further' in supp and '${\\approx}95$ GPU-hours' in supp,
    "supp says 18-run control / ~95 GPU-h")
