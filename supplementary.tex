@@ -59,7 +59,7 @@
 % is in Table 1, "Commands that must not be used"); it is currently unused here
 % but defined so markup can move between the two documents freely.
 \newif\ifdraftmarkers
-\draftmarkerstrue        % <-- SET TO \draftmarkersfalse BEFORE SUBMITTING
+\draftmarkersfalse        % <-- SET TO \draftmarkersfalse BEFORE SUBMITTING
 \ifdraftmarkers
   \providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
   \providecommand{\wip}[1]{{\normalfont\color{blue}#1}}

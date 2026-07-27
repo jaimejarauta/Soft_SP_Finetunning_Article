@@ -55,7 +55,7 @@
 % fails the build if any coloured text survives. Do not rename \wip to \trim
 % (\trim is on the author kit's forbidden-command list).
 \newif\ifdraftmarkers
-\draftmarkerstrue        % <-- SET TO \draftmarkersfalse BEFORE SUBMITTING
+\draftmarkersfalse        % <-- SET TO \draftmarkersfalse BEFORE SUBMITTING
 \ifdraftmarkers
   % Author-review marker (red, bold): flags factual/verification points.
   \providecommand{\review}[1]{{\normalfont\bfseries\color{red}[REVIEW: #1]}}
@@ -521,7 +521,7 @@ That result separates input- from weight-space adaptation on two axes. On portab
 Soft-prompt optimization is therefore most useful for format and style steering where headroom exists, and least useful when new reasoning, exact-answer accuracy, or portability is the goal.
 
 \paragraph{Limitations and reproducibility.}
-All main sweeps use Qwen3. The cross-architecture in-domain replication (\cref{sec:exp_cross_arch}) covers only classification, and the generative probe is a \texttt{mixed}-only check on two further families, leaving a full per-source cross-architecture matrix, other model architectures, and encoder--decoder models untested. The LoRA arm (\cref{sec:exp_lora}) is likewise Qwen3-8B only and capacity-bounded (ranks $8$ and $1$) rather than parameter-matched. Snapping is single-token and text-only, and cross-modal relevance is argued from the shared mechanism, not measured. Every run is exactly reproducible from its fixed seed and configuration. The nine sweeps total $178$ completed runs and ${\approx}403$ GPU-hours on a single A40, with a full per-sweep breakdown in the reproducibility statement.
+All main sweeps use Qwen3. The cross-architecture in-domain replication (\cref{sec:exp_cross_arch}) covers only classification, and the generative probe is a \texttt{mixed}-only check on two further families, leaving a full per-source cross-architecture matrix, other model architectures, and encoder--decoder models untested. The LoRA arm (\cref{sec:exp_lora}) is likewise Qwen3-8B only and capacity-bounded (ranks $8$ and $1$) rather than parameter-matched. Snapping is single-token and text-only, and cross-modal relevance is argued from the shared mechanism, not measured. Every run is exactly reproducible from its fixed seed and configuration. In total, $196$ completed runs consume ${\approx}498$ GPU-hours on a single A40 (the nine sweeps plus the initialization control), with a full per-sweep breakdown in the reproducibility statement.
 
 \bibliography{references}
 
