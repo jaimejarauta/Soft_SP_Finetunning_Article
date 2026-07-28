@@ -27,6 +27,7 @@
 \usepackage{amsmath,amssymb,bm}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{tikz}
 % \usepackage{rotating}        % was: sidewaysfigure* for the landscape dual-metric
                                % matrix, removed (illegible at AAAI type sizes;
                                % superseded by Fig. 2 of the main text)
@@ -1287,5 +1288,134 @@ $64$-budget sweep number; Table~\ref{tab:fullval} is therefore self-contained.}
         from the logged prediction artifacts.}
 \end{itemize}
 % ===== end inlined sections/reproducibility.tex =====
+
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}p{0.33\textwidth}p{0.14\textwidth}p{0.16\textwidth}p{0.31\textwidth}@{}}
+\toprule
+BioASQ question & Gold & SQuAD prompt & MNLI prompt \\
+\midrule
+Which is the defective protein causing the lysosomal storage disease Fabry?
+ & alpha-galactosidase A
+ & alpha-galactosidase A
+ & Answer: Alpha-galactosidase A ($\alpha$-Gal A) \\
+\addlinespace
+What disease is Loxapine prominently used for?
+ & schizophrenia
+ & Schizophrenia
+ & Answer: Loxapine is prominently used for the treatment of schizophrenia. \\
+\addlinespace
+What is the generic name of drug Adempas?
+ & Riociguat
+ & Riociguat
+ & The generic name of the drug Adempas is **Riociguat**. \\
+\bottomrule
+\end{tabular}
+\caption{What transfers is answer format. The same frozen Qwen3-8B answers the
+same BioASQ questions under two soft prompts that differ only in training
+source. Both prompts recover the correct fact. Only the SQuAD prompt states it
+as a bare span, so only it scores exact match. Across BioASQ the SQuAD prompt
+cuts the median answer from 225 to 12 characters, and it does so while
+containing the gold answer \emph{less} often than the MNLI prompt ($0.33$
+against $0.48$), yet still scores higher EM ($0.28$ against $0.18$).
+Generations are verbatim, including markdown, seed $0$.}
+\label{tab:format_examples}
+\end{table*}
+
+\begin{table}[tbp]
+  \centering
+  {\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccc ccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Same-dataset $\Delta$EM} & \multicolumn{3}{c}{Off-diagonal $\Delta$EM} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Source & SP & $r{=}8$ & $r{=}1$ & SP & $r{=}8$ & $r{=}1$ \\
+    \midrule
+    SQuAD            & $+0.54$ & $+0.57$ & $+0.58$ & $+0.03$ & $+0.06$ & $+0.08$ \\
+    BioASQ           & $+0.26$ & $+0.54$ & $+0.51$ & $+0.02$ & $+0.07$ & $+0.05$ \\
+    DROP             & $+0.28$ & $+0.45$ & $+0.45$ & $+0.11$ & $+0.15$ & $+0.15$ \\
+    \midrule
+    SST-2            & $+0.02$ & $+0.03$ & --      & $-0.01$ & $+0.17$ & -- \\
+    MNLI             & $+0.03$ & $+0.07$ & --      & $-0.06$ & $+0.17$ & -- \\
+    TriviaQA         & $-0.01$ & $+0.03$ & --      & $+0.01$ & $+0.12$ & -- \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Soft prompt (SP) against rank-$8$ and rank-$1$ LoRA on Qwen3-8B,
+  exact-match $\Delta$ against the same no-SP baseline, seed mean over
+  $\{0,1,2\}$. No arm is parameter-matched. The adapters use $58.5\times$ and
+  $7.3\times$ the soft prompt's trainable parameters. Rank $1$ was run on the
+  four QA sources only, as a capacity check. It reproduces the rank-$8$
+  diagonal to within $0.03$, so the weight-space advantage does not come from
+  the parameter count.}
+  \label{tab:lora_vs_sp}
+\end{table}
+
+
+% requires only: \usepackage{tikz}
+\begin{figure}[t]
+\centering
+\definecolor{initcol}{RGB}{31,119,180}
+\definecolor{optcol}{RGB}{214,69,44}
+\begin{tikzpicture}[scale=0.85,font=\footnotesize]
+
+% ---- token manifold ----
+\draw[fill=gray!10,draw=gray!40,dashed,line width=0.3pt]
+  plot[smooth cycle,tension=0.8] coordinates
+  {(0.2,0.6) (1.2,0.2) (2.8,0.25) (4.3,0.6) (4.9,1.5)
+   (4.2,2.35) (2.8,2.6) (1.3,2.4) (0.3,1.7)};
+\node[gray!70,anchor=west] at (-0.1,0.05) {token manifold};
+
+% ---- scattered vocabulary ----
+\foreach \x/\y in {0.7/1.2, 1.1/2.0, 2.0/0.7, 2.4/1.4, 3.2/1.9,
+                   3.6/1.0, 4.2/1.8, 1.5/1.0, 2.7/2.1, 4.5/1.2}
+  \fill[gray!45] (\x,\y) circle (1.1pt);
+
+% ---- nearest-token radius ----
+\draw[dotted,gray!65,line width=0.4pt]
+  ([shift={(200:2.27)}]3.4,3.1) arc (200:312:2.27);
+\node[gray!65,rotate=-20,anchor=west] at (4.75,2.10) {nearest-token radius};
+
+% ---- three vocabulary tokens, all beyond that radius ----
+\foreach \x/\y/\w in {0.9/0.8/Paris, 2.9/0.45/1987, 4.45/0.85/March}{
+  \fill[black!70] (\x,\y) circle (1.6pt);
+  \node[black!70,anchor=north,inner sep=2pt] at (\x,\y) {\texttt{\w}};}
+
+% ---- trajectory ----
+\draw[->,initcol!55,line width=0.7pt]
+  (1.7,1.6) .. controls (2.4,1.8) and (2.9,2.5) .. (3.32,3.02);
+\foreach \x/\y in {2.20/1.95, 2.66/2.30, 3.05/2.70}
+  \draw[initcol!70,fill=white,line width=0.5pt] (\x,\y) circle (2.2pt);
+
+% ---- endpoints ----
+\fill[initcol] (1.7,1.6) circle (2.6pt);
+\node[initcol,anchor=north east,inner sep=2pt] at (1.72,1.54) {\texttt{helpful}};
+\fill[optcol] (3.4,3.1) circle (3.2pt);
+\draw[white,line width=0.5pt] (3.4,3.1) circle (1.3pt);
+\node[optcol,anchor=south west,inner sep=2pt] at (3.50,3.12) {optimised $\mathbf{P}$};
+
+% ---- snap: solid back to init, ghost to a farther token ----
+\draw[->,optcol,line width=0.9pt] (3.24,2.94) -- (1.92,1.74);
+\node[optcol,rotate=42,anchor=south] at (2.60,2.30) {snap};
+\draw[->,optcol!35,dashed,line width=0.6pt] (3.56,2.88) -- (4.36,1.16);
+\node[optcol!45,rotate=-65,anchor=south,inner sep=1pt] at (4.12,1.95) {too far};
+
+% ---- annotations ----
+\node[initcol!80,anchor=west] at (0.05,3.35)
+  {training: $\bar{c}\,{=}\,1.0 \rightarrow 0.66$};
+\node[optcol!85,anchor=west] at (0.05,2.95)
+  {snap: $\Delta_{\text{snap}}\,{=}\,-0.57$ BERT};
+\end{tikzpicture}
+\caption{Why the gain does not survive snapping. The prompt starts on a real
+token and drifts off the manifold during training, falling to $\bar{c}\,{=}\,0.66$
+on SQuAD. It never travels far enough for any other token to become the nearest
+one, so every competing token stays outside the dotted radius. Projecting back
+therefore returns the token it started from and erases the gain.}
+\label{fig:snap_stall}
+\end{figure}
+
+
 
 \end{document}
