@@ -344,7 +344,7 @@ The sink emerges with depth. In \cref{fig:sp_by_layer_curve}, prompt attention r
 \label{sec:exp_snap}
 Where the prompt \emph{does} change over training is its distance from real tokens. Its nearest-token cosine similarity ($\bar{c}$ in \cref{tab:sp_share}) splits sharply by dataset: on high-headroom SQuAD the prompt drifts well off the token manifold by convergence, whereas on near-saturated SST-2 it stays close to real tokens throughout. The prompts that gain the most are the ones that travel furthest into regions where no real token sits, even though their attention-sink pattern never moves, so improvement tracks this manifold drift rather than the sink. This predicts that high-performing prompts have no faithful discrete counterpart to snap back to.
 
-To test this directly, we replace each converged prompt vector with its nearest vocabulary token (\cref{eq:snap}). Across the $19$ same-dataset diagonals, this \emph{snapping} removes almost the entire gain, returning performance to within about $0.06$ of the untrained baseline. We also tested a stronger brute-force alignment over nearest-neighbour candidates, but it did not improve recovery. Thus, the collapse is not merely an artefact of greedy nearest-neighbour projection.
+To test this directly, we replace each converged prompt vector with its nearest vocabulary token (\cref{eq:snap}). Across the $19$ same-dataset diagonals, this \emph{snapping} removes almost the entire gain, returning performance to within about $0.06$ of the untrained baseline. A stronger brute-force alignment over nearest-neighbour candidates did not improve recovery. Thus, the collapse is not merely an artefact of greedy nearest-neighbour projection.
 
 \begin{figure}[t]
   \centering
@@ -354,7 +354,7 @@ To test this directly, we replace each converged prompt vector with its nearest 
 \end{figure}
 
 
-The snapped tokens nevertheless reflect the task's answer space: SST-2 produces label words, MNLI class names, GSM8K digits, and SQuAD names, dates, and numbers. The continuous prompt therefore encodes answer format, but in vectors that cannot be faithfully expressed as a discrete token sequence.
+The snapped tokens nevertheless reflect the task's answer space: SST-2 produces label words, MNLI class names, GSM8K digits, and SQuAD names or numbers. The continuous prompt therefore encodes answer format in vectors that cannot be faithfully expressed as a discrete token sequence.
 
 \subsection{Cross-Architecture Generalizability}
 \label{sec:exp_cross_arch}
@@ -385,7 +385,7 @@ The results support this claim. HaluEval hallucination falls from $0.56$ to $0.0
 We compare soft prompting with LoRA to measure the limitations and cost of input-space tuning. On Qwen3-8B, we repeat the transfer sweep using a rank-$8$ LoRA adapter~\cite{hu2022lora} with $\alpha{=}16$, applied to \texttt{q\_proj} and \texttt{v\_proj} in all $36$ layers. Training, evaluation, and baselines are identical to the soft-prompt setup, so all gains are directly comparable (\cref{fig:transfer_matrix}). The comparison is not parameter-matched: rank-$8$ LoRA has $3{,}833{,}856$ trainable parameters, $58.5\times$ more than the $65{,}536$-parameter soft prompt. We also run rank-$1$ with $479{,}232$ parameters on {\texttt{mixed}, SQuAD, BioASQ, DROP}.
 
 \paragraph{Compute and data cost (RQ4).}
-Soft prompting is cheaper to store, but not to train. Both methods use the same small training budget and converge without requiring the full dataset. Their runtimes are also comparable because both are dominated by forward and backward passes through the backbone: approximately $3.9$ GPU-hours for soft prompting, $3.0$ for rank-$8$ LoRA, and $2.0$ for rank-$1$ LoRA on an A40. The soft prompt is much smaller, requiring only about $0.13$\,MB at bf16.
+Soft prompting is cheaper to store, but not to train. Both methods use the same small training budget and converge without requiring the full dataset. Their runtimes are also comparable because both are dominated by forward and backward passes through the backbone: approximately $3.9$ GPU-h for soft prompting, $3.0$ for rank-$8$ LoRA, and $2.0$ for rank-$1$ LoRA on an A40. The soft prompt is much smaller, requiring only about $0.13$\,MB.
 
 \paragraph{Accuracy at matched format.}
 LoRA is at least as accurate as soft prompting on every same-dataset comparison, and its advantage grows on harder tasks. The methods perform similarly on SQuAD ($+0.57$ vs.\ $+0.54$ EM), but LoRA roughly doubles the gain on BioASQ, performs better on DROP, and transfers more strongly across datasets. Rank-1 LoRA reproduces the rank-8 diagonal to within $0.03$ EM on all three QA sources, so the advantage does not come from the larger parameter count.
@@ -435,9 +435,9 @@ The two methods differ more clearly in how their learned behaviour is represente
 \section{Conclusion}
 \label{sec:conclusion}
 
-We study soft system-prompt optimization on frozen language models using cross-dataset transfer, attention profiling, and snap validation. Soft prompts improve in-domain performance and often transfer across datasets, especially within extractive QA. However, they primarily learn answer \emph{format} rather than new task capabilities: QA and pooled prompts transfer broadly, whereas classification prompts specialize and often harm other tasks (RQ1, RQ2).
+We study soft system-prompt optimization on frozen language models using cross-dataset transfer, attention profiling, and snap validation. Soft prompts improve in-domain performance and often transfer across datasets. However, they primarily learn answer \emph{format} rather than new task capabilities: QA and mixed prompts transfer broadly, whereas classification prompts specialize and often harm other tasks (RQ1, RQ2).
 
-Most of the learned effect also lies outside the vocabulary manifold. Snapping the prompt to its nearest tokens returns performance to within $0.061$ of the no-prompt baseline on all $19$ same-dataset settings, showing that the learned prompt cannot be faithfully converted into text (RQ3). The hallucination and safety results support the same interpretation: improvements arise mainly from shorter, more cautious responses and increased refusal, while factual accuracy remains unchanged.
+Most of the learned effect also lies outside the vocabulary manifold. Snapping the prompt to its nearest tokens returns performance to within $0.061$ of the no-prompt baseline on all $19$ same-dataset settings, showing that the learned prompt cannot be converted back to text (RQ3). The hallucination and safety results support the same interpretation: improvements come from shorter, more cautious responses and increased refusal, while factual accuracy remains unchanged.
 
 LoRA exposes the limits of input-space adaptation (RQ4). Under a matched protocol, it matches soft prompting on SQuAD, performs substantially better on BioASQ, and transfers more strongly across datasets, even at rank~$1$. Soft prompting offers no training-time advantage in our setup, but requires $58.5\times$ fewer parameters than rank-$8$ LoRA.
 
@@ -448,11 +448,12 @@ Overall, soft prompts are effective for compact format and style steering when t
 
 Future work should investigate:
 \begin{itemize}
-    \item whether the format--function distinction persists in models with $32$B parameters and beyond;
-    \item whether soft prompts can control the reasoning budget and shorten reasoning traces without reducing answer accuracy;
-    \item whether similar effects occur in visual prompt tuning~\cite{jia2022vpt}, CLIP-style prompt learning~\cite{zhou2022coop}, and models with register tokens~\cite{darcet2024registers};
-    \item the use of soft prompts in vision-language models and vision-language-action models for safety-critical automotive tasks, including hazard recognition, uncertainty handling, and safe action selection; and
+    \item Whether the format--function distinction persists in models with $32$B parameters and beyond.
+    \item Whether soft prompts can control the reasoning budget and shorten reasoning without reducing answer accuracy.
+    \item Whether similar effects occur in visual prompt tuning~\cite{jia2022vpt}, CLIP-style prompt learning~\cite{zhou2022coop}, or register-token models~\cite{darcet2024registers}.
+    \item Using soft prompts in vision-language and VLA models for safety-critical automotive tasks, including hazard recognition, uncertainty handling, and safe action choice.
 \end{itemize}
+
 
 
 % \paragraph{Limitations and reproducibility.}
