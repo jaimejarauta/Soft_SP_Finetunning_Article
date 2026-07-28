@@ -204,6 +204,36 @@ others. Table~\ref{tab:init_control} is the 8B initialization \emph{control}
 (\texttt{text} vs.\ semantics-free \texttt{random\_vocab}); Table~\ref{tab:length}
 is the length ablation: SST-2 is flat across $L$, SQuAD reaches the same plateau
 for every $L\geq8$, and the single-token prompt diverges on two of three seeds.
+Table~\ref{tab:task_text} lists the exact \texttt{task\_text} initialization
+string used for each training source.
+
+\begin{table*}[tbp]
+  \centering
+  {\small
+  \begin{tabular}{@{}l p{0.82\textwidth}@{}}
+    \toprule
+    Source & \texttt{task\_text} keyword string \\
+    \midrule
+    SST-2    & \ttfamily sentiment positive negative classify opinion tone polarity emotion feeling review text label subjective attitude expression mood words phrases rating \\
+    MNLI     & \ttfamily entailment contradiction neutral classify relationship premise hypothesis inference logical implication meaning textual semantic conclusion evidence reasoning language \\
+    SQuAD    & \ttfamily reading comprehension extract answer passage context span locate evidence question paragraph factual explicit text find position document \\
+    BioASQ   & \ttfamily biomedical biology medicine disease gene protein drug treatment clinical symptom diagnosis therapy molecular cell receptor pathway answer \\
+    DROP     & \ttfamily reading comprehension passage extract number count date calculate discrete reason compare span answer question arithmetic subtract add difference \\
+    TriviaQA & \ttfamily knowledge answer question factual recall trivia history science geography culture world facts information topic entity name \\
+    GSM8K    & \ttfamily math solve step number calculate arithmetic algebra equation integer result operation word problem reason logic total sum difference rate \\
+    XSUM     & \ttfamily summarize article sentence concise abstract key point main idea brief overview compress document news highlight report topic coverage \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Exact \texttt{task\_text} initialization strings per training source
+  (\S\ref{sec:method_init}): a front-loaded, keyword-dense description of each task,
+  written by us and containing no material from the dataset itself. Key concepts
+  come first, so truncation to the prompt length $L$ retains the most relevant
+  tokens. The \texttt{text} mode instead uses one fixed string,
+  \texttt{"You are a helpful assistant."}, for every dataset. These strings affect
+  only \emph{initialization}; the converged score is insensitive to them
+  (Table~\ref{tab:init_per_seed}).}
+  \label{tab:task_text}
+\end{table*}
 
 \begin{table}[tbp]
   \centering
