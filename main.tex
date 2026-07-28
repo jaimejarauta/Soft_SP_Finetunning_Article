@@ -345,6 +345,14 @@ Continuous-to-Discrete Gap means where the prompt changes its distance from real
 
 To test this directly, we replace each converged prompt vector with its nearest vocabulary token (\cref{eq:snap}). Across the $19$ same-dataset diagonals, this \emph{snapping} removes almost the entire gain, returning performance to within about $0.06$ of the untrained baseline. We also tested a stronger brute-force alignment over nearest-neighbour candidates, but it did not improve recovery. Thus, the collapse is not merely an artefact of greedy nearest-neighbour projection.
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[height=0.45\columnwidth]{figures/snap_stall} % 80% of column width
+  \caption{The prompt starts on a real vocabulary token (blue) and training moves it step by step, along the dashed path, to the optimised position (red). The soft prompt has not moved enough off of the original token, therefore snapping the prompt to its nearest token returns it to exactly where training began, which is why the snapped prompt scores no better than the untrained model.}
+  \label{fig:snap_stall}
+\end{figure}
+
+
 The snapped tokens nevertheless reflect the task's answer space: SST-2 produces label words, MNLI class names, GSM8K digits, and SQuAD names, dates, and numbers. The continuous prompt therefore encodes answer format, but in vectors that cannot be faithfully expressed as a discrete token sequence.
 
 The trained prompt remains fully usable as a saved embedding vector for the same frozen model, but it cannot be turned into a text prompt, and text is what would make it portable across tokenizers, model versions, and deployment settings.

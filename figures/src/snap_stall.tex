@@ -1,0 +1,61 @@
+\input{_preamble}
+
+% Colours for the snap-stall schematic.
+\definecolor{initcol}{RGB}{38,104,166}
+\definecolor{optcol}{RGB}{206,76,42}
+\definecolor{vocabcol}{RGB}{56,132,110}
+
+\begin{document}
+\begin{tikzpicture}[
+  scale=0.92, font=\footnotesize,
+  line cap=round, line join=round,
+  waypoint/.style={draw=initcol!70, fill=white, line width=0.6pt},
+  flow/.style    ={->, initcol!65, dash pattern=on 2.2pt off 1.9pt,
+                   line width=0.7pt, shorten >=3.5pt, shorten <=3.5pt},
+  snaparr/.style ={->, optcol, line width=1.1pt},
+  ghost/.style   ={->, optcol!40, dash pattern=on 2pt off 2pt, line width=0.8pt},
+]
+
+% ---- the decisive circle: nothing else is this close ----
+\draw[fill=initcol!4, draw=gray!60,
+      dash pattern=on 3pt off 2.2pt, line width=0.9pt]
+  (2.9,2.4) circle (1.5);
+
+% ---- competing vocabulary tokens, all outside ----
+\foreach \x/\y/\w in {0.75/2.95/useful, 2.55/0.45/assist, 4.80/1.55/polite}{
+  \fill[vocabcol, opacity=0.18] (\x,\y) circle (4.6pt);
+  \fill[vocabcol]               (\x,\y) circle (2.0pt);
+  \node[vocabcol, anchor=north, inner sep=3pt] at (\x,\y) {\texttt{\w}};}
+
+% ---- zigzag trajectory ----
+\foreach \a/\b/\c/\d in {1.70/1.50/2.30/1.55, 2.30/1.55/2.05/2.05,
+                         2.05/2.05/2.75/2.10, 2.75/2.10/2.90/2.40}
+  \draw[flow] (\a,\b) -- (\c,\d);
+\foreach \x/\y in {2.30/1.55, 2.05/2.05, 2.75/2.10}
+  \draw[waypoint] (\x,\y) circle (2.4pt);
+
+% ---- initial prompt, sitting on the circle ----
+\fill[initcol, opacity=0.15] (1.7,1.5) circle (6pt);
+\fill[initcol]               (1.7,1.5) circle (2.9pt);
+\node[initcol, anchor=north east, inner sep=3pt] at (1.68,1.42)
+  {\texttt{helpful}};
+
+% ---- optimised prompt at the centre ----
+\fill[optcol, opacity=0.10] (2.9,2.4) circle (8.5pt);
+\fill[optcol, opacity=0.20] (2.9,2.4) circle (5.5pt);
+\fill[optcol]               (2.9,2.4) circle (3.1pt);
+\node[optcol, anchor=west, inner sep=5pt] at (2.96,2.90)
+  {optimised $\mathbf{P}$};
+
+% ---- snap, label parallel to the arc ----
+\draw[snaparr]
+  (2.8,2.55) .. controls (2.20,3.45) and (0.95,2.70) .. (1.62,1.62);
+\node[optcol, rotate=0, anchor=south, inner sep=2pt] at (2.2,2.9) {snap};
+
+% ---- unreachable alternative, label parallel to the arrow ----
+\draw[ghost] (3.15,2.20) -- (4.62,1.68);
+\node[optcol!55, rotate=-19.5, anchor=south, inner sep=2pt]
+  at (3.66,2.) {too far};
+
+\end{tikzpicture}
+\end{document}

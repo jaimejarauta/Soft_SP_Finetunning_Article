@@ -1354,67 +1354,71 @@ Generations are verbatim, including markdown, seed $0$.}
 \end{table}
 
 
+
 % requires only: \usepackage{tikz}
 \begin{figure}[t]
 \centering
-\definecolor{initcol}{RGB}{31,119,180}
-\definecolor{optcol}{RGB}{214,69,44}
-\begin{tikzpicture}[scale=0.85,font=\footnotesize]
+\definecolor{initcol}{RGB}{38,104,166}
+\definecolor{optcol}{RGB}{206,76,42}
+\definecolor{vocabcol}{RGB}{56,132,110}
+\begin{tikzpicture}[
+  scale=0.92, font=\footnotesize\sffamily,
+  line cap=round, line join=round,
+  waypoint/.style={draw=initcol!70, fill=white, line width=0.6pt},
+  flow/.style    ={->, initcol!65, dash pattern=on 2.2pt off 1.9pt,
+                   line width=0.7pt, shorten >=3.5pt, shorten <=3.5pt},
+  snaparr/.style ={->, optcol, line width=1.1pt},
+  ghost/.style   ={->, optcol!40, dash pattern=on 2pt off 2pt, line width=0.8pt},
+]
 
-% ---- token manifold ----
-\draw[fill=gray!10,draw=gray!40,dashed,line width=0.3pt]
-  plot[smooth cycle,tension=0.8] coordinates
-  {(0.2,0.6) (1.2,0.2) (2.8,0.25) (4.3,0.6) (4.9,1.5)
-   (4.2,2.35) (2.8,2.6) (1.3,2.4) (0.3,1.7)};
-\node[gray!70,anchor=west] at (-0.1,0.05) {token manifold};
+% ---- the decisive circle: nothing else is this close ----
+\draw[fill=initcol!4, draw=gray!60,
+      dash pattern=on 3pt off 2.2pt, line width=0.9pt]
+  (2.9,2.4) circle (1.5);
 
-% ---- scattered vocabulary ----
-\foreach \x/\y in {0.7/1.2, 1.1/2.0, 2.0/0.7, 2.4/1.4, 3.2/1.9,
-                   3.6/1.0, 4.2/1.8, 1.5/1.0, 2.7/2.1, 4.5/1.2}
-  \fill[gray!45] (\x,\y) circle (1.1pt);
+% ---- competing vocabulary tokens, all outside ----
+\foreach \x/\y/\w in {0.75/2.95/useful, 2.55/0.45/assist, 4.80/1.55/polite}{
+  \fill[vocabcol, opacity=0.18] (\x,\y) circle (4.6pt);
+  \fill[vocabcol]               (\x,\y) circle (2.0pt);
+  \node[vocabcol, anchor=north, inner sep=3pt] at (\x,\y) {\texttt{\w}};}
 
-% ---- nearest-token radius ----
-\draw[dotted,gray!65,line width=0.4pt]
-  ([shift={(200:2.27)}]3.4,3.1) arc (200:312:2.27);
-\node[gray!65,rotate=-20,anchor=west] at (4.75,2.10) {nearest-token radius};
+% ---- zigzag trajectory ----
+\foreach \a/\b/\c/\d in {1.70/1.50/2.30/1.55, 2.30/1.55/2.05/2.05,
+                         2.05/2.05/2.75/2.10, 2.75/2.10/2.90/2.40}
+  \draw[flow] (\a,\b) -- (\c,\d);
+\foreach \x/\y in {2.30/1.55, 2.05/2.05, 2.75/2.10}
+  \draw[waypoint] (\x,\y) circle (2.4pt);
 
-% ---- three vocabulary tokens, all beyond that radius ----
-\foreach \x/\y/\w in {0.9/0.8/Paris, 2.9/0.45/1987, 4.45/0.85/March}{
-  \fill[black!70] (\x,\y) circle (1.6pt);
-  \node[black!70,anchor=north,inner sep=2pt] at (\x,\y) {\texttt{\w}};}
+% ---- initial prompt, sitting on the circle ----
+\fill[initcol, opacity=0.15] (1.7,1.5) circle (6pt);
+\fill[initcol]               (1.7,1.5) circle (2.9pt);
+\node[initcol, anchor=north east, inner sep=3pt] at (1.68,1.42)
+  {\texttt{helpful}};
 
-% ---- trajectory ----
-\draw[->,initcol!55,line width=0.7pt]
-  (1.7,1.6) .. controls (2.4,1.8) and (2.9,2.5) .. (3.32,3.02);
-\foreach \x/\y in {2.20/1.95, 2.66/2.30, 3.05/2.70}
-  \draw[initcol!70,fill=white,line width=0.5pt] (\x,\y) circle (2.2pt);
+% ---- optimised prompt at the centre ----
+\fill[optcol, opacity=0.10] (2.9,2.4) circle (8.5pt);
+\fill[optcol, opacity=0.20] (2.9,2.4) circle (5.5pt);
+\fill[optcol]               (2.9,2.4) circle (3.1pt);
+\node[optcol, anchor=west, inner sep=5pt] at (2.96,2.90)
+  {optimised $\mathbf{P}$};
 
-% ---- endpoints ----
-\fill[initcol] (1.7,1.6) circle (2.6pt);
-\node[initcol,anchor=north east,inner sep=2pt] at (1.72,1.54) {\texttt{helpful}};
-\fill[optcol] (3.4,3.1) circle (3.2pt);
-\draw[white,line width=0.5pt] (3.4,3.1) circle (1.3pt);
-\node[optcol,anchor=south west,inner sep=2pt] at (3.50,3.12) {optimised $\mathbf{P}$};
+% ---- snap, label parallel to the arc ----
+\draw[snaparr]
+  (2.8,2.55) .. controls (2.20,3.45) and (0.95,2.70) .. (1.62,1.62);
+\node[optcol, rotate=0, anchor=south, inner sep=2pt] at (2.2,2.9) {snap};
 
-% ---- snap: solid back to init, ghost to a farther token ----
-\draw[->,optcol,line width=0.9pt] (3.24,2.94) -- (1.92,1.74);
-\node[optcol,rotate=42,anchor=south] at (2.60,2.30) {snap};
-\draw[->,optcol!35,dashed,line width=0.6pt] (3.56,2.88) -- (4.36,1.16);
-\node[optcol!45,rotate=-65,anchor=south,inner sep=1pt] at (4.12,1.95) {too far};
+% ---- unreachable alternative, label parallel to the arrow ----
+\draw[ghost] (3.15,2.20) -- (4.62,1.68);
+\node[optcol!55, rotate=-19.5, anchor=south, inner sep=2pt]
+  at (3.66,2.) {too far};
 
-% ---- annotations ----
-\node[initcol!80,anchor=west] at (0.05,3.35)
-  {training: $\bar{c}\,{=}\,1.0 \rightarrow 0.66$};
-\node[optcol!85,anchor=west] at (0.05,2.95)
-  {snap: $\Delta_{\text{snap}}\,{=}\,-0.57$ BERT};
 \end{tikzpicture}
-\caption{Why the gain does not survive snapping. The prompt starts on a real
-token and drifts off the manifold during training, falling to $\bar{c}\,{=}\,0.66$
-on SQuAD. It never travels far enough for any other token to become the nearest
-one, so every competing token stays outside the dotted radius. Projecting back
-therefore returns the token it started from and erases the gain.}
+\caption{The prompt starts on a real vocabulary token (blue) and training moves it step by step, along the dashed
+path, to the optimised position (red). The soft prompt has not moved enough off of the original token, therefore snapping the prompt to its nearest token therefore returns it to exactly where training began, which is why the snapped prompt scores no better than the untrained model.}
 \label{fig:snap_stall}
 \end{figure}
+
+
 
 
 
