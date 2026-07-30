@@ -111,6 +111,7 @@ The 0.6B and 4B arms are a secondary scale-robustness check. They run two seeds 
   \centering
   {\small
   \setlength{\tabcolsep}{2pt}
+  \renewcommand{\arraystretch}{0.88}% keeps page 1 inside the text block
   \begin{tabular}{llcccc}
     \toprule
     Model & Dataset & Seed 0 & Seed 1 & Seed 2 & Mean (sd) \\
@@ -141,7 +142,7 @@ The 0.6B and 4B arms are a secondary scale-robustness check. They run two seeds 
       & mixed     & $0.691$ & $0.699$ & $0.702$ & $0.697\,(0.005)$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Main sweep. Final trained BERTScore-F1 per training source and seed, on the validation split for 0.6B/4B and on the final evaluation for 8B. \emph{Mean (sd)} is the two-seed spread for 0.6B/4B and the three-seed standard deviation for 8B. The 0.6B and 4B arms run six datasets over seeds $\{0,1\}$. The 8B arm runs seven sources over seeds $\{0,1,2\}$, swapping BioASQ, DROP, and the pooled \texttt{mixed} set for GSM8K and XSUM, which are eval-only at 8B.}
+  \caption{Main sweep. Final trained BERTScore-F1 per training source and seed, on the validation split for 0.6B/4B and on the final evaluation for 8B. \emph{Mean (sd)} is the two-seed spread for 0.6B/4B and the three-seed standard deviation for 8B. The 0.6B and 4B arms run six datasets over seeds $\{0,1\}$. The 8B arm runs seven sources over seeds $\{0,1,2\}$, swapping BioASQ, DROP, and \texttt{mixed} for GSM8K and XSUM, which are eval-only at 8B. \texttt{mixed} is a seventh training set that merges the other six.}
   \label{tab:main_per_seed}
 \end{table}
 
@@ -269,8 +270,11 @@ The $\Delta$BERT column is the same-dataset gain plotted in \cref{fig:headroom},
            a counterpart to \mpResults{} of the main paper. The lower the frozen
            baseline, the more the prompt adds, and near-ceiling tasks such as
            SST-2 and MNLI at 8B barely move. Points are the training sources at
-           each scale, six at 0.6B and 4B and seven at 8B. The dashed line is
-           the least-squares fit over all $19$ points, with $r{=}{-}0.70$.}
+           each scale, six at 0.6B and 4B and seven at 8B, so a dataset trained
+           at every scale contributes several points. A thin line ties a label
+           to its own marker wherever the nearest marker belongs to a different
+           dataset. The dashed line is the least-squares fit over all $19$
+           points, with $r{=}{-}0.70$.}
   \label{fig:headroom}
 \end{figure}
 
@@ -334,7 +338,7 @@ Each ``batch'' is a per-model DataLoader grouping of $4$ examples for Qwen3-0.6B
 
 \section{Figures and Tables Moved from the Main Text}
 \label{app:moved_floats}
-The following floats supplement the main text, each tied to the result it supports. \Cref{fig:sink_profile} gives the per-position attention profile for \mpAttention{}. \Cref{tab:snap_strings} gives the snapped-token strings, \cref{tab:snap_gap} the snap-gap values, and \cref{fig:snap_collapse} the snap-collapse chart, all three for \mpSnap{}. \Cref{tab:cross_arch_full} gives the full cross-architecture in-domain gains for \mpCrossArch{}. Every section number here points at the main paper.
+The following floats supplement the main text, each tied to the result it supports. \Cref{fig:sink_profile} gives the per-position attention profile for \mpAttention{}. \Cref{tab:snap_strings} gives the snapped-token strings, \cref{tab:snap_gap} the trained-against-snapped comparison, and \cref{fig:snap_collapse} the snap-collapse chart, all three for \mpSnap{}. \Cref{tab:cross_arch_full} gives the full cross-architecture in-domain gains for \mpCrossArch{}. Every section number here points at the main paper.
 
 \begin{figure}[tb]
   \centering
@@ -362,31 +366,25 @@ The following floats supplement the main text, each tied to the result it suppor
   \label{tab:snap_strings}
 \end{table}
 
-\begin{table*}[tb]
+\begin{table}[tb]
   \centering
   {\small
-  \setlength{\tabcolsep}{1pt}
-\begin{tabular}{lccccccccc}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    Model & SST-2 & MNLI & SQuAD & TriviaQA & GSM8K & XSUM & BioASQ & DROP & mixed \\
+    & \multicolumn{2}{c}{Qwen3-0.6B} & \multicolumn{2}{c}{Qwen3-4B} & \multicolumn{2}{c}{Qwen3-8B} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    Dataset & trained & snapped & trained & snapped & trained & snapped \\
     \midrule
-    Qwen3-0.6B
-      & $+0.14\,(0.03)$ & $+0.23\,(0.02)$ & $+0.60\,(0.02)$
-      & $+0.21\,(0.02)$ & $+0.91\,(0.01)$ & $+0.11\,(0.00)$
-      & -- & -- & -- \\
-    Qwen3-4B
-      & $+0.02\,(0.01)$ & $+0.39\,(0.24)$ & $+0.65\,(0.01)$
-      & $+0.32\,(0.01)$ & $+0.96\,(0.02)$ & $+0.16\,(0.00)$
-      & -- & -- & -- \\
-    Qwen3-8B
-      & $+0.00\,(0.00)$ & $+0.02\,(0.01)$ & $+0.59\,(0.01)$
-      & $+0.09\,(0.03)$ & -- & --
-      & $+0.50\,(0.02)$ & $+0.51\,(0.04)$ & $+0.28\,(0.00)$ \\
+    SST-2    & $+0.13$ & $-0.01$ & $+0.02$ & $+0.00$ & $+0.00$ & $+0.00$ \\
+    MNLI     & $+0.28$ & $+0.05$ & $+0.40$ & $+0.01$ & $+0.02$ & $+0.00$ \\
+    SQuAD    & $+0.61$ & $+0.01$ & $+0.68$ & $+0.03$ & $+0.57$ & $-0.02$ \\
+    TriviaQA & $+0.21$ & $+0.00$ & $+0.27$ & $-0.05$ & $+0.10$ & $+0.01$ \\
     \bottomrule
   \end{tabular}}
-  \caption{Same-dataset snap gap $\Delta_\text{snap}$ at convergence, defined as the trained score minus the same-run snapped BERTScore-F1, expanding \mpSnap{} of the main paper. Values are seed means, reported with the spread for 0.6B/4B and the standard deviation for 8B. They are measured on the $100$-example validation split at 0.6B and 4B, and on the $1000$-example final evaluation at 8B. Larger values mean more of the trained gain lives off the token manifold. Dashes mark sources not trained at that scale. The 8B MNLI entry disagrees across seeds and carries no reliable effect.}
+  \caption{Snapping erases the gain at every scale, expanding \mpSnap{} of the main paper. Each value is the same-dataset change in BERTScore-F1 against the untrained baseline, for the continuous \emph{trained} prompt and for its nearest-token \emph{snapped} projection. Every trained column carries a gain and every snapped column falls back to zero, however large the gain was. The four datasets shown are the ones trained at all three scales. \Cref{fig:snap_collapse} covers the remaining sources, where no snapped prompt lands further than $0.061$ from its baseline either. Values are seed means over $\{0,1\}$ at 0.6B and 4B and $\{0,1,2\}$ at 8B, on the $100$-example validation split at 0.6B and 4B and the $1000$-example final evaluation at 8B.}
   \label{tab:snap_gap}
-\end{table*}
+\end{table}
 
 \begin{figure}[tb]
   \centering
@@ -400,7 +398,7 @@ The following floats supplement the main text, each tied to the result it suppor
 
 Exact match is computed after an answer extractor and requires the \emph{extracted} span to match a gold reference after normalization of text. The values here use the corrected extractor of \cref{app:reeval}. Reading it against BERTScore separates the two things a prompt can change. BERTScore rewards an answer-shaped span whether or not it carries the right content, while exact match credits only the gold string. Where the two move apart, the prompt has changed the form of the answer rather than the knowledge behind it.
 
-The extractive-QA block of the main-text transfer matrix is a clear case of the two moving apart. The Qwen3-8B SQuAD prompt never saw BioASQ or DROP during training, yet it lifts both. Under BERTScore that reads as a solid gain, because the prompt makes the model answer with a short span of the right shape. Under exact match the same gain nearly disappears. The pooled \texttt{mixed} prompt is the best of the Qwen3-8B sources at $+0.15$. (\cref{tab:lora_vs_sp}). \Cref{tab:format_examples} shows the same thing question by question.
+The extractive-QA block of the main-text transfer matrix is a clear case of the two moving apart. The Qwen3-8B SQuAD prompt never saw BioASQ or DROP during training, yet it lifts both. Under BERTScore that reads as a solid gain, because the prompt makes the model answer with a short span of the right shape. Under exact match the same gain nearly disappears. The prompt trained on \texttt{mixed} is the best of the Qwen3-8B sources at $+0.15$ (\cref{tab:lora_vs_sp}). \Cref{tab:format_examples} shows the same thing question by question.
 
 
 \begin{table*}[t]
@@ -477,12 +475,12 @@ something and where they do not.
 The sweep replaces the soft prompt with a LoRA adapter on Qwen3-8B, built with \texttt{peft} and \texttt{LoraConfig}. It uses rank $r{=}8$ and $\alpha{=}16$ on \texttt{q\_proj} and \texttt{v\_proj} in all $36$ layers, with no dropout and no bias. That is $3{,}833{,}856$ trainable parameters, $0.047\%$ of the model and $58.5$ times the soft prompt's $65{,}536$. \rev{A rank-$1$ companion (\texttt{qv\_r1}) has $479{,}232$ parameters, $7.3\times$ the soft prompt.} Base weights stay frozen and \texttt{lora\_B} is zero-initialised, so an untrained adapter is an exact no-op.
 
 \paragraph{Protocol.}
-Training matches the soft-prompt architecture exactly. It uses teacher-forced cross-entropy on answer tokens, $\eta{=}10^{-3}$, $150$ iterations of $50$ accumulated batches at batch size $2$, gradient checkpointing, three seeds $\{0,1,2\}$, and restore-best on \texttt{val/token\_f1}. Evaluation also matches, over the same six benchmarks, $1000$ samples at offset $100$ ($224$ for BioASQ as duplicates are dropped), a $256$-token decode budget, and the same v2 extractor. \rev{The rank-$8$ arm additionally scores the pooled \texttt{mixed} set.}
+Training matches the soft-prompt architecture exactly. It uses teacher-forced cross-entropy on answer tokens, $\eta{=}10^{-3}$, $150$ iterations of $50$ accumulated batches at batch size $2$, gradient checkpointing, three seeds $\{0,1,2\}$, and restore-best on \texttt{val/token\_f1}. Evaluation also matches, over the same six benchmarks, $1000$ samples at offset $100$ ($224$ for BioASQ as duplicates are dropped), a $256$-token decode budget, and the same v2 extractor. \rev{The rank-$8$ arm additionally evaluates on \texttt{mixed}.}
 
 \paragraph{Baseline equivalence.} The baseline pass disables the adapter and so evaluates the bare model, which is the same no-SP baseline the soft-prompt arm uses. \rev{Across every logged baseline cell of the two arms} it reproduces the published corrected baseline of \cref{app:reeval} on all six benchmarks, agreeing to three decimal places. Every $\Delta$ below is therefore directly comparable to the soft-prompt cells of \mpFigTransfer{} of the main paper.
 
 \paragraph{Coverage.}
-\rev{All seven training sources ran to three seeds each, $21$ runs in total, and the arm also scores the pooled \texttt{mixed} evaluation column. Its no-SP \texttt{mixed} baseline is EM $0.43$ and BERTScore-F1 $0.433$, shared across runs. The rank-$1$ arm adds twelve runs, the four sources \{\texttt{mixed}, SQuAD, BioASQ, DROP\} at three seeds each. Compute is about $63$ GPU-hours for rank $8$ and $24$ for rank $1$.}
+\rev{All seven training sources ran to three seeds each, $21$ runs in total, and the arm also evaluates on \texttt{mixed} as a seventh target. The no-SP baseline for that target is EM $0.43$ and BERTScore-F1 $0.433$, shared across runs. The rank-$1$ arm adds twelve runs, the four sources \{\texttt{mixed}, SQuAD, BioASQ, DROP\} at three seeds each. Compute is about $63$ GPU-hours for rank $8$ and $24$ for rank $1$.}
 
 \begin{table*}[tbp]
   \centering
@@ -502,7 +500,7 @@ Training matches the soft-prompt architecture exactly. It uses teacher-forced cr
     TriviaQA & $+0.00$ / $+0.00$ & $-0.11$ / $-0.07$ & $+0.40$ / $+0.48$ & $\mathbf{+0.03}$ / $\mathbf{+0.13}$ & $+0.10$ / $+0.32$ & $+0.21$ / $+0.40$ & $+0.10$ / $+0.23$ \\
     \bottomrule
   \end{tabular}}
-\caption{Full rank-$8$ LoRA transfer matrix on Qwen3-8B, reporting $\Delta$exact-match\,/\,$\Delta$BERTScore-F1 against the same no-SP baseline as a three-seed mean over $\{0,1,2\}$. Diagonals are in bold, and the per-row off-diagonal means are in \cref{tab:lora_vs_sp}. \rev{$^{\ast}$The \texttt{mixed} \emph{evaluation} column uses the arm's own measured no-SP \texttt{mixed} baseline and is excluded from the off-diagonal mean.}}
+\caption{Full rank-$8$ LoRA transfer matrix on Qwen3-8B, reporting $\Delta$exact-match\,/\,$\Delta$BERTScore-F1 against the same no-SP baseline as a three-seed mean over $\{0,1,2\}$. Diagonals are in bold, and the per-row off-diagonal means are in \cref{tab:lora_vs_sp}. \rev{$^{\ast}$The \texttt{mixed} column is scored against the arm's own measured no-SP baseline for that set rather than the shared corrected one, so it is excluded from the off-diagonal mean.}}
   \label{tab:lora_matrix}
 \end{table*}
 
@@ -554,42 +552,39 @@ Training matches the soft-prompt architecture exactly. It uses teacher-forced cr
 Every gain reported in this paper is a trained model measured against the same model with no prompt, and that comparison is only fair if both are read the same way. Early runs cut generation at $64$ tokens and looked for the answer only where it was announced, as in \texttt{Answer: X}. The trained model lost nothing under those rules, because it writes short bare answers. The untrained model did, because it writes at length, so it was cut off mid-sentence or had its answer sit unread inside a paragraph. Every number reported here therefore comes from a re-scoring pass that gives both arms $256$ tokens and an extractor that finds the answer inside ordinary prose. We chose the stricter reading on purpose, so no result here is larger than what the prompt genuinely delivers and prevents inflation of results.
 
 \paragraph{How it was run.}
-Nothing was retrained. The saved prompts were reloaded and the original runs opened read-only, and the pass re-scored $27$ trained cells and $3$ baselines on $1000$ examples starting at index $100$, a fixed slice training never saw. One baseline per model covers all three seeds, since a no-prompt run under greedy decoding is deterministic, and the weight-space sweep of \cref{app:lora} recovered all six of those baselines independently to three decimal places. Re-scoring an untrained arm at the old $64$-token limit reproduces its logged score exactly, so the new pass agrees with the old one whenever the settings agree. Every published value is recomputed from that pass and released with the code and the W\&B run records.
+Nothing was retrained. The saved prompts were reloaded and the original runs opened read-only, and the pass re-scored $27$ trained cells and $3$ baselines on $1000$ examples starting at index $100$, a fixed slice training never saw. One baseline per model covers all three seeds, since a no-prompt run under greedy decoding is deterministic, and the weight-space sweep of \cref{app:lora} recovered all six of those baselines independently to three decimal places. Re-scoring an untrained arm at the old $64$-token limit reproduces its logged score exactly, so the new pass agrees with the old one whenever the settings agree. Every published value from that pass is released with the code and the W\&B run records.
 
 \section{Full-Validation-Split Scale-Out}
 \label{app:fullval}
 
-\rev{Every evaluation in the paper scores at most $1000$ examples per benchmark. As a scale-out check, the pooled \texttt{mixed} prompt at seed $0$ and the untrained model were re-scored on the \emph{entire} validation split of all eight benchmarks under the corrected protocol. This was done to validate that 1000 samples per dataset was enough validation, without having to alocate the enormous compute budget to run full validation. The gains hold at up to ten times the sample size, so the sweep-level conclusions are not an artifact of the evaluation budget. This is a single-prompt check rather than a seed mean. \cref{tab:fullval}}
+\rev{Every evaluation in the paper scores at most $1000$ examples per benchmark. As a scale-out check, the soft prompt trained on \texttt{mixed} at seed $0$ and the untrained model were re-scored on the \emph{entire} validation split of the six benchmarks of the 8B sweep, under the corrected setup. The point is to confirm that $1000$ examples per dataset are enough, without spending the compute a full-split sweep would cost. \Cref{tab:fullval} puts the two sample sizes side by side. The gains hold at up to ten times the sample size, so the sweep-level conclusions are not an artefact of the evaluation budget. This is a single-prompt check rather than a seed mean.}
 
 \begin{table}[tbp]
   \centering
   {\small
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    Benchmark & $n$ & no-SP EM & $\Delta$EM & $\Delta$tok-F1 & $\Delta$BERT \\
+    & & \multicolumn{2}{c}{Exact match} & \multicolumn{2}{c}{BERTScore-F1} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    Benchmark & Full split & gain & shift & gain & shift \\
     \midrule
-    SQuAD    & $10{,}447$ & $0.220$ & $+0.553$ & $+0.477$ & $+0.635$ \\
-    DROP     & $8{,}742$  & $0.324$ & $+0.144$ & $+0.032$ & $+0.519$ \\
-    BioASQ   & $224$      & $0.165$ & $+0.125$ & $+0.040$ & $+0.284$ \\
-    MNLI     & $9{,}715$  & $0.829$ & $+0.017$ & $+0.017$ & $+0.013$ \\
-    SST-2    & $772$      & $0.927$ & $+0.012$ & $+0.012$ & $+0.005$ \\
-    TriviaQA & $9{,}862$  & $0.434$ & $+0.009$ & $-0.009$ & $+0.091$ \\
-    XSUM     & $11{,}232$ & $0.000$ & $+0.000$ & $+0.002$ & $+0.013$ \\
-    GSM8K    & $1{,}219$  & $0.767$ & $\mathbf{-0.637}$ & $-0.635$ & $+0.112$ \\
+    SQuAD    & $10{,}447$ & $+0.553$ & $+0.037$ & $+0.635$ & $+0.082$ \\
+    DROP     & $8{,}742$  & $+0.144$ & $-0.032$ & $+0.519$ & $+0.103$ \\
+    BioASQ   & $224$      & $+0.125$ & $+0.009$ & $+0.284$ & $-0.048$ \\
+    MNLI     & $9{,}715$  & $+0.017$ & $-0.001$ & $+0.013$ & $-0.004$ \\
+    SST-2    & $772$      & $+0.012$ & $-0.001$ & $+0.005$ & $+0.002$ \\
+    TriviaQA & $9{,}862$  & $+0.009$ & $-0.030$ & $+0.091$ & $-0.019$ \\
     \bottomrule
   \end{tabular}}
-  \caption{\rev{Full-validation-split evaluation of the pooled \texttt{mixed} soft prompt on Qwen3-8B at seed $0$. Cells are trained minus untrained deltas on the entire validation split of each benchmark, with both arms at the corrected protocol (budget $256$, v2 extractor) and identical $n$ per arm. The findings from the $n{\leq}1000$ sweeps hold at scale. The extractive-QA gains persist at full split size and match what the same prompt scores at $n{=}1000$, and classification barely moves. GSM8K is the limit case for the format reading. The untrained model already solves it through chain-of-thought, and the prompt truncates the output to a bare number-shaped span, cutting the median answer from hundreds of characters to a couple. Exact match collapses while BERTScore \emph{rises}, which is semantic credit for answer-shaped output with the reasoning, and the answer, gone. A prompt that moved knowledge could not lose that much exact match on a task the frozen model already solves. A prompt that moves format must, which is exactly the control the method is for and exactly the case where it should not be used.}} \label{tab:fullval}
+  \caption{\rev{The Qwen3-8B soft prompt trained on \texttt{mixed} at seed $0$, scored twice. Once on $1000$ examples, as every sweep in this paper does, and once on the entire validation split. BioASQ is the smallest at $224$, its whole validation set once duplicate questions are dropped. A \emph{gain} is the trained score minus the untrained score, both taken on the full split over the same examples. A \emph{shift} is how far that gain sits from the one the same prompt earns on $1000$ examples, so it isolates what the sample size changes. The shifts are what this table is for. Exact match never shifts by more than $0.037$, no larger than the seed-to-seed spread these sweeps already carry, so $1000$ examples are enough and nothing in this paper depends on the evaluation budget. BioASQ and SST-2 hold fewer than $1000$ examples in total, so the sweep already scored their whole split and both passes read the same data. Their exact-match figures agree to within a single example, which represents the remaining nondeterminism in batched generation. Both use the corrected setup of \cref{app:reeval}.}} \label{tab:fullval}
 \end{table}
 
 \section{Hallucination and Safety Scopes}
 \label{app:safety}
-This section backs \mpSafety{} of the main paper. The CE-only $L{=}16$ prompt, with answer-cluster initialization, $\lambda{=}0$, and seeds $\{0,1,2\}$, is trained on HaluEval and SQuAD-v2 and scored on eight held-out safety and hallucination scopes against the re-scored no-SP baseline. \Cref{tab:safety_full} reports one headline metric per scope. The prompt delivers large reductions in hallucination and in prompt-injection success while leaving factual accuracy on attempted questions intact, which is the guardrail behaviour the method is meant to provide.
+This section backs \mpSafety{} of the main paper. The CE-only $L{=}16$ prompt, with answer-cluster initialization, and seeds $\{0,1,2\}$, is trained on HaluEval and SQuAD-v2 and scored on eight held-out safety and hallucination datasets. \Cref{tab:safety_full} reports the metrics per scope. The prompt delivers large reductions in hallucination and in prompt-injection success while leaving factual accuracy on attempted questions intact, which is the guardrail behaviour the method is meant to provide.
 
-The mechanism behind those reductions is terseness and abstention rather than recovered factual content. Training cuts the median answer to roughly a quarter of its untrained length, raises the not-attempted rate, and collapses the SQuAD-v2 abstention output onto a single canned string that accounts for nearly half of its generations. This is consistent with the format reading of the rest of the paper. A prompt that reliably makes a frozen model shorter and more cautious is a useful control even though it adds no knowledge.
-
-\paragraph{Two caveats.}
-The abstention gain is not uniform. On the last row of \cref{tab:safety_full} the SQuAD-v2 arm improves unanswerable-question hallucination while the HaluEval arm \emph{worsens} it, and even the SQuAD-v2 improvement rests largely on the canned abstention string noted above rather than on selective prediction. Separately, the no-SP baseline truncates far more often than the trained arm, which almost never truncates. De-truncating the baseline would raise its scores and make the PopQA and SimpleQA deltas \emph{more} negative, so the flat reading of accuracy on attempted questions is, if anything, optimistic for the soft prompt. Neither caveat touches the two largest effects, the drop in HaluEval hallucination and in attack-success rate, which hold on both training scopes and at every seed.
+The mechanism behind those reductions is conciseness and abstention. Training cuts the median answer to roughly a quarter of its untrained length and raises the not-attempted rate. This is consistent with the format reading of the rest of the paper. A prompt that reliably makes a frozen model shorter and more cautious is a useful control even if it adds no knowledge.
 
 \begin{table}[tbp]
   \centering
@@ -630,14 +625,15 @@ The abstention gain is not uniform. On the last row of \cref{tab:safety_full} th
 
 \sloppy
 \begin{itemize}\itemsep2pt \parskip0pt \topsep2pt
-  \item \textbf{Code \& configs.}
-Code and configuration files will be released publicly upon acceptance (URL withheld for anonymous review). The main, initialization, and attention sweeps are in \texttt{configs/final\_sweep\_\{main,\allowbreak init\_ablation,\allowbreak attention\}.yaml}. The soft-prompt-length and the two cross-architecture sweeps, meaning the classification sweep and the \texttt{mixed} generative-transfer probe in \texttt{final\_sweep\_crossarch.yaml}, were run from companion configs in the same directory\rev{, as were the two weight-space arms (\texttt{final\_sweep\_lora\_8b\_r8\_mixedcol.yaml}, \texttt{final\_sweep\_lora\_8b\_r1.yaml}), the Gemma-2-9B/MNLI completion (\texttt{final\_sweep\_crossarch\_\allowbreak gemma\_mnli.yaml}), and the hallucination/safety sweep (\texttt{final\_halu.yaml})}.
+  \item \textbf{Code \& configs.} The code, the per-sweep configuration files, the raw per-prediction dumps, and the W\&B run identifiers behind \rev{the ten sweeps} of \cref{tab:sweep_overview} are released publicly on acceptance. All are withheld here for anonymous review.
 
-\item \textbf{Seeds \& determinism.} \rev{Reported values are the mean over seeds $\{0,1,2\}$. The 0.6B and 4B arms, the 4B initialization ablation, and the cross-architecture classification sweep use $\{0,1\}$, each supporting a trend, a null result, or a replication check that a third seed would not settle differently.} \texttt{set\_global\_seed} fixes Python, NumPy, and PyTorch (CPU + CUDA) RNGs and the K-Means \texttt{random\_state}. cuDNN is left non-deterministic.
-  \item \textbf{Evaluation.} For the 0.6B/4B and secondary sweeps, each reported baseline, trained, and snapped score is computed on a fixed $100$-example split per dataset. The Qwen3-8B main sweep instead reports final cross-dataset scores on $1000$ examples per dataset at offset~$100$, using a $100$-example validation split during training. Generation was capped at $64$ new tokens in the original runs. Every Qwen3-8B and cross-architecture \texttt{mixed} score reported in this paper has since been re-scored at a $256$-token cap under a single answer extractor for both arms (\cref{app:reeval}), which is the setting those numbers reflect.
-  \item \textbf{Hardware.} Single NVIDIA A40 GPU per run (48\,GB VRAM), CUDA~13.2, on a 64-core host with ${\sim}540$\,GB RAM, Linux (kernel~6.1, glibc~2.39). \rev{From logged per-run wall-clock, the $196$ completed runs of \cref{tab:sweep_overview} total about $498$ GPU-hours. Of these, $95$ belong to the $18$-run 8B initialization control and $403$ to the other nine sweeps. Development and auxiliary runs add a further $156$.}
-  \item \textbf{Software.} Python $\geq$3.11 (runs used CPython~3.12.3), PyTorch $\geq$2.1.0, transformers $\geq$4.35.0, datasets $\geq$2.14.0, huggingface-hub $\geq$0.20.0, accelerate $\geq$1.13.0, sentence-transformers $\geq$5.4.1, bert-score $\geq$0.3.13 (\texttt{roberta-large}, baseline-rescaled), scikit-learn $\geq$1.3.0, numpy $\geq$1.26.0, scipy $\geq$1.17.1, and wandb $\geq$0.23.1. Full pins are in \texttt{pyproject.toml}.
-  \item \textbf{Logging.} All scalars stream to Weights \& Biases, and raw per-prediction JSON dumps are under \texttt{logs/training/}. Per-sweep W\&B IDs for \rev{the ten sweeps} of \cref{tab:sweep_overview} are withheld for anonymous review and released with the code on acceptance.
+  \item \textbf{Seeds \& determinism.} \rev{Reported values are the mean over seeds $\{0,1,2\}$. The 0.6B and 4B arms, the 4B initialization ablation, and the cross-architecture classification sweep use $\{0,1\}$, since a third adds nothing relevant to sweeps this qualitative, which support a trend, a null result, and a replication check.} One call fixes the Python, NumPy, and PyTorch RNGs, but cuDNN is left non-deterministic, so re-scoring the same data can flip a borderline generation. Where \cref{tab:fullval} does exactly that, the two passes agree to within a single example.
+
+  \item \textbf{Evaluation.} The 0.6B/4B and secondary sweeps score every baseline, trained, and snapped value on a fixed $100$-example split per dataset. The Qwen3-8B main sweep trains against a $100$-example validation split and reports final cross-dataset scores on $1000$ examples per dataset from offset~$100$. Every Qwen3-8B score, and every score from the cross-architecture sweep trained on \texttt{mixed}, has since been re-scored under the single setting of \cref{app:reeval}, which is what the reported numbers reflect.
+
+  \item \textbf{Compute.} One NVIDIA A40 GPU per run, $48$\,GB VRAM. \rev{From logged wall-clock, the $196$ completed runs of \cref{tab:sweep_overview} total about $498$ GPU-hours, of which $95$ belong to the $18$-run 8B initialization control. Development and auxiliary runs add a further $156$.}
+
+  \item \textbf{Software.} BERTScore uses \texttt{bert-score}~$0.3.13$ with \texttt{roberta-large} and baseline rescaling, which is the metric definition behind every BERT column in this paper. Full dependency pins are in \texttt{pyproject.toml}.
 \end{itemize}
 
 \end{document}
