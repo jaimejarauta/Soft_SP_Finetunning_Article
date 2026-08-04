@@ -1,0 +1,722 @@
+<div class="topbar">
+      <span style="font-weight: 700; font-size: 14px; white-space: nowrap">Soft System Prompts</span>
+      <span class="kicker" style="white-space: nowrap">companion</span>
+      <button class="ghost" id="themetogMobile" style="margin-left: auto; white-space: nowrap">light / dark</button>
+    </div>
+
+    <!-- ══════════════ HERO ══════════════ -->
+
+<section id="top">
+      <div class="inner">
+        <div class="kicker" style="color: var(--accent)">Interactive companion to the paper</div>
+        <h1 style="margin: 14px 0 16px; font-size: clamp(34px, 2rem + 1.6vw, 50px); max-width: 24ch">What does a soft system prompt actually learn?</h1>
+        <p style="font-size: 18px; color: var(--ink-2); max-width: 64ch">You can steer a frozen language model by prepending a handful of trainable vectors to its input. No weight changes, 65,536 numbers, 0.13 MB. This page lets you dig through every experiment behind that claim.</p>
+
+        <div style="border: 1px solid var(--hairline); border-left: 3px solid var(--accent); border-radius: 0 var(--r) var(--r) 0; background: var(--surface-1); padding: 15px 17px; margin: 22px 0 0; font-size: 16px; max-width: 78ch">
+          <b>The short answer.</b> A soft prompt learns the <b>shape of an answer</b>, not new knowledge. It reliably makes a frozen model concise, consistently formatted and more cautious. It does not make the model know more, and when you ask it for content instead of form, weight-space tuning wins.
+        </div>
+
+        <div class="grid g4 mt2">
+          <div class="tile"><div class="k">Trainable size</div><div class="v">0.13<span class="unit"> MB</span></div><div class="d">65,536 parameters. The 8B backbone stays frozen.</div></div>
+          <div class="tile"><div class="k">Best in-domain gain</div><div class="v" style="color: var(--accent)">+0.54<span class="unit"> EM</span></div><div class="d">Qwen3-8B on SQuAD, from a baseline of 0.11.</div></div>
+          <div class="tile"><div class="k">Answers get shorter</div><div class="v">−85<span class="unit">%</span></div><div class="d">SQuAD replies fall from ~92 to ~12 characters.</div></div>
+          <div class="tile"><div class="k">Gain left after snapping</div><div class="v">≈0</div><div class="d">All 19 in-domain settings, within 0.06 of untrained.</div></div>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>Same frozen model, same question, one small attachment</h3>
+          <p class="cap">A real question from the evaluation logs. On the left, Qwen3-8B answers it <b>confidently and wrongly</b>. On the right, the same frozen model with a 0.13 MB soft prompt attached gets it right. No weight was retrained between these two answers.</p>
+          <div id="heroDemo"></div>
+          <p class="note">Picked because it is a clean case, but be sceptical of it. Most of the time the frozen model already has the fact and merely buries it in a paragraph, and the prompt changes only the packaging. <a href="#generations">We count exactly how often each happens ↓</a></p>
+        </div>
+
+        <p class="kicker" style="margin-top: 20px; line-height: 1.7">196 completed runs · 6 model families · 3 Qwen3 scales · 8 benchmarks · 3 seeds<br>Charts are keyboard-reachable and every one has a table view</p>
+      </div>
+    </section>
+
+    <!-- ══════════════ 01 · THE IDEA ══════════════ -->
+    <section id="what">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">01</span>
+          <span class="kicker">The idea</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">A prompt made of numbers, not words</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>A language model never sees your text. It sees a list of vectors: every token is looked up in an embedding table and turned into a few thousand numbers. A written system prompt is therefore just a particular <em>path</em> through that table, with only as many stops on it as there are tokens in the vocabulary.</p>
+            <p>A <b>soft prompt</b> drops the table. We put 16 free vectors in front of the input, mark them as the only trainable thing in the whole model, and let gradient descent move them anywhere in the embedding space, including the vast majority of it where no real word sits.</p>
+          </div>
+          <aside class="panel">
+            <h4>The trade in one line</h4>
+            <p style="margin-bottom: 12px">A written prompt picks one of ~152,000 words per slot. A soft prompt gets every point in between.</p>
+            <dl>
+              <dt>Slots</dt><dd>16</dd>
+              <dt>Numbers per slot</dt><dd>4,096</dd>
+              <dt>Total trainable</dt><dd>65,536</dd>
+              <dt>Model weights touched</dt><dd>0</dd>
+            </dl>
+          </aside>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <h3 style="font-size: 15px">Written prompt</h3>
+            <p style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 0">Words → embedding lookup → vectors. You can only land on points that spell something.</p>
+            <div class="tokrow"><span class="tok">You</span><span class="tok">are</span><span class="tok">a</span><span class="tok">helpful</span><span class="tok">assistant</span><span class="tok">.</span></div>
+            <p class="kicker" style="margin: 0">Discrete · ~152,000 choices per slot</p>
+          </div>
+          <div class="card">
+            <h3 style="font-size: 15px">Soft prompt</h3>
+            <p style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 0">16 vectors trained directly by gradient descent. They are free to sit between words, or nowhere near any.</p>
+            <div class="tokrow"><span class="tok hi">v₀</span><span class="tok hi">v₁</span><span class="tok hi">v₂</span><span class="tok hi">v₃</span><span class="tok hi">…</span><span class="tok hi">v₁₅</span></div>
+            <p class="kicker" style="margin: 0">Continuous · 16 × 4,096 = 65,536 free numbers</p>
+          </div>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>Where the vectors actually go</h3>
+          <p class="cap">Embedding space, drawn in two dimensions. Every grey dot is a real vocabulary token. A written prompt can only sit on the dots. Training moves each soft vector off them, and the place it settles is usually nowhere near a word.</p>
+          <div class="scroller"><svg class="chart" id="spaceChart" viewBox="0 0 760 280" role="img" aria-label="Diagram contrasting discrete token positions with a continuous soft prompt position"></svg></div>
+        </div>
+
+        <div class="callout mt">
+          <div class="t">Why bother, when you could fine-tune?</div>
+          Because the model is untouched. One frozen backbone can serve every user, and each task ships a 0.13 MB file swapped in at request time. The question is not whether it is cheap, but <b>what you actually get for it</b>.
+        </div>
+
+        <h3 style="font-size: 19px; margin: 34px 0 8px">Ground rules for every number on this page</h3>
+        <p style="color: var(--ink-2); max-width: 74ch">Every number is a <b>difference</b>: the trained model minus the <em>same frozen model with no prompt at all</em>, on the same questions, read by the same scorer. Both sides get a 256-token budget and an extractor that finds answers inside ordinary prose, so neither is penalised for how it chooses to write. Three scorers disagree about the same answer, and that disagreement is the paper's main diagnostic tool.</p>
+
+        <div class="chartcard mt">
+          <h3>Pick a metric, see what it rewards</h3>
+          <p class="cap">One real BioASQ question, answered three ways by the same frozen Qwen3-8B. The scores are the ones logged during evaluation.</p>
+          <div class="filters" style="margin-top: 12px">
+            <div class="fgroup" style="width: 100%">
+              <div class="lab">Model answer</div>
+              <div class="seg" id="metricSeg" role="group" aria-label="Choose an answer"></div>
+            </div>
+          </div>
+          <div id="metricDemo"></div>
+        </div>
+
+        <details class="deep">
+          <summary>Models, tasks, and why everything was re-scored</summary>
+          <div class="body">
+            <div class="grid g3">
+              <div>
+                <h4 style="font-size: 14px">Models</h4>
+                <p style="font-size: 13.5px; margin: 0">Qwen3 at <b>0.6B / 4B / 8B</b> carries the main story. Five further families — Phi-3.5-mini, Mistral-7B, Llama-3.2-3B, Llama-3.1-8B, Gemma-2-9B — check that nothing here is a Qwen quirk. All weights frozen, always.</p>
+              </div>
+              <div>
+                <h4 style="font-size: 14px">Tasks</h4>
+                <p style="font-size: 13.5px; margin: 0"><b>Classification</b> SST-2 · <b>NLI</b> MNLI · <b>Extractive QA</b> SQuAD, BioASQ, DROP · <b>Open-domain QA</b> TriviaQA · <b>Math</b> GSM8K · <b>Summarisation</b> XSUM. Plus <code>mixed</code>, a pooled set drawn from all of them.</p>
+              </div>
+              <div>
+                <h4 style="font-size: 14px">Why a re-scoring pass</h4>
+                <p style="font-size: 13.5px; margin: 0">A trained model writes short bare answers; an untrained one writes paragraphs. Under the original 64-token cut-off the untrained model was truncated mid-sentence. Everything here was re-scored under one common setting, the stricter reading, so no gain shown is inflated.</p>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ══════════════ 02 · TRAINING ══════════════ -->
+    <section id="training">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">02</span>
+          <span class="kicker">How it is trained</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">Watch one training step, end to end</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>Training a soft prompt is ordinary gradient descent with one unusual constraint: the gradient passes through the entire network but is allowed to change <b>only the 16 vectors at the front</b>. Every weight in the model is locked.</p>
+            <p>Step through it with the arrows, or the ← → keys. The loss, the validation score and the snapped prompt string are all read from the real training logs of the run you select.</p>
+          </div>
+          <aside class="panel">
+            <h4>The run you are watching</h4>
+            <dl>
+              <dt>Model</dt><dd id="trModel">Qwen3-8B</dd>
+              <dt>Prompt length</dt><dd>16</dd>
+              <dt>Learning rate</dt><dd>10⁻³</dd>
+              <dt>Iterations</dt><dd>150</dd>
+              <dt>Validation</dt><dd>every 25</dd>
+              <dt>Seed</dt><dd>0</dd>
+            </dl>
+          </aside>
+        </div>
+
+        <div class="filters mt" role="group" aria-label="Training animation controls">
+          <div class="fgroup">
+            <div class="lab">Training source</div>
+            <div class="seg" id="trSource"></div>
+          </div>
+          <div class="fgroup">
+            <div class="lab">Step through it</div>
+            <div class="seg">
+              <button type="button" id="trBack" title="Previous step (← arrow key)">← Back</button>
+              <button type="button" id="trStep" title="Next step (→ arrow key)">Next →</button>
+              <button type="button" id="trReset">Reset</button>
+            </div>
+          </div>
+          <div class="fgroup">
+            <div class="lab">Progress</div>
+            <div class="seg" style="padding: 6px 10px; background: var(--surface-1)">
+              <span id="trProgress" class="mono" style="font-size: 12px; color: var(--ink-2)"></span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; gap: 12px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start">
+          <div class="chartcard" style="padding: 16px 18px">
+            <div class="phasebar" id="trPhases"></div>
+            <div class="stage">
+              <svg class="chart" id="trainChart" viewBox="0 0 720 430" role="img" aria-label="Animated diagram of one soft-prompt training step: forward pass through the frozen model, loss, backward pass, and an update that touches only the prompt vectors"></svg>
+            </div>
+            <p class="phasetext" id="trText"></p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div class="chartcard" style="padding: 16px 18px">
+              <h3 style="font-size: 15px; padding: 0; margin-bottom: 12px">Live readout</h3>
+              <div class="readout">
+                <div class="r"><div class="k">Iteration</div><div class="v" id="trIter">0</div></div>
+                <div class="r"><div class="k">Training loss</div><div class="v" id="trLoss">—</div></div>
+                <div class="r"><div class="k">Val token-F1</div><div class="v" id="trVal">—</div></div>
+                <div class="r"><div class="k">Answer length</div><div class="v" id="trLen">—</div></div>
+              </div>
+              <div style="margin-top: 14px">
+                <div class="kicker" style="font-size: 10.5px">Nearest real words to the prompt, right now</div>
+                <div class="snapstrip" id="trSnap">—</div>
+              </div>
+            </div>
+            <div class="chartcard">
+              <h3>The real loss curve</h3>
+              <p class="cap">Logged every iteration. The marker is the step you are on.</p>
+              <div class="scroller"><svg class="chart" id="trLossChart" viewBox="0 0 420 220" role="img" aria-label="Training loss against iteration, with a playhead"></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout mt">
+          <div class="t">The detail that matters most</div>
+          Watch the <b>nearest real words</b> box while the validation score climbs. On SST-2 the string is <code>positivenegative…</code> at iteration 0 and still <code>positivenegative…</code> at the end. It never changes, while the score keeps improving. The vectors are moving a long way, but not <em>towards</em> any word. <a href="#attention">The snap experiment measures that properly ↓</a>
+        </div>
+
+        <details class="deep">
+          <summary>The objective, and which checkpoint we keep</summary>
+          <div class="body">
+            <p>The prompt matrix <code>P ∈ ℝ<sup>16×d</sup></code> is concatenated in front of the embedded question and the teacher-forced gold answer. We minimise ordinary cross-entropy on the answer tokens only. Gradients flow through the whole frozen network but update nothing except <code>P</code>.</p>
+            <p>Crucially, the checkpoint we keep is not the one with the lowest loss. It is the one that <em>generates</em> best, scored on real decoded text every 25 iterations. A prompt that predicts gold tokens well but writes badly never gets saved.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ══════════════ 03 · HEADROOM ══════════════ -->
+    <section id="headroom">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">03</span>
+          <span class="kicker"><span class="rq">RQ1</span> · Same-dataset gain</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">Gains are set by headroom, not by task type</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>The obvious hypothesis is that soft prompts suit some kinds of task and not others: good at classification, bad at reasoning, say. That is not what happens. What predicts the size of the gain is simply <b>how badly the frozen model was already doing</b>. Train on a task the model nearly aces and you get nothing; train on one where it starts near the floor and you get a lot.</p>
+          </div>
+          <aside class="panel">
+            <h4>Same method, two tasks</h4>
+            <div class="big" style="color: var(--accent)">+0.57</div>
+            <p style="margin: 2px 0 14px">SQuAD at 8B, which starts at <b>0.11</b>.</p>
+            <div class="big" style="color: var(--ink-3)">+0.00</div>
+            <p style="margin: 2px 0 0">SST-2 at 8B, which starts at <b>0.99</b>.</p>
+          </aside>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>The lower the baseline, the bigger the gain</h3>
+          <p class="cap">Each point is one training source at one model scale, evaluated on itself. Horizontal position is the frozen model's own score; vertical is what the prompt adds on top. The dashed line is the least-squares fit over all 19 points.</p>
+          <div class="legend" id="headroomLegend"></div>
+          <div class="scroller"><svg class="chart" id="headroomChart" viewBox="0 0 780 430" role="img" aria-label="Scatter plot of gain against baseline score for 19 training-source and model-scale combinations"></svg></div>
+          <button class="ghost tbl-toggle" data-table="headroomTable" aria-pressed="false">table view</button>
+          <div id="headroomTable" hidden></div>
+          <p class="note">Values are ΔBERTScore-F1, seed means. GSM8K and XSUM are 0.6B/4B-only sources; BioASQ, DROP and <code>mixed</code> are 8B-only.</p>
+        </div>
+
+        <div class="callout mt" style="border-left-color: var(--series-3)">
+          <div class="t">The scale twist</div>
+          Bigger models do not respond better. They just have less left to fix. Averaged over tasks the improvement looks larger at 0.6B, purely because its baselines are worse: SST-2 gains <b>+0.13 / +0.02 / +0.00</b> at 0.6B / 4B / 8B as the baseline saturates. Cross-dataset transfer does not strengthen with scale either.
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 04 · TRANSFER ══════════════ -->
+    <section id="transfer">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">04</span>
+          <span class="kicker"><span class="rq">RQ2</span> · Cross-dataset transfer</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">Train it here, use it there</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>Each row below is a prompt trained on one source; each column is a benchmark it was evaluated on. The diagonal (outlined) is the task it was trained on; everything off it is transfer.</p>
+            <p>Switch between the soft prompt and the two LoRA arms to compare input-space against weight-space adaptation on <em>identical</em> training data, budget, evaluation and baseline.</p>
+          </div>
+          <aside class="panel">
+            <h4>How to read a cell</h4>
+            <p>Every cell is <b>trained minus the same model with no prompt</b>, on the same questions. Blue helps, red harms, grey is no change.</p>
+            <p style="margin-bottom: 0">Hover for the baseline, the trained score and the per-seed spread. <b>Click any cell</b> to jump to the actual generations behind it.</p>
+          </aside>
+        </div>
+
+        <div class="filters mt" role="group" aria-label="Transfer matrix filters">
+          <div class="fgroup"><div class="lab">Block</div><div class="seg" id="matMethod"></div></div>
+          <div class="fgroup"><div class="lab">Scorer</div><div class="seg" id="matMetric"></div></div>
+          <div class="fgroup"><div class="lab">Show</div><div class="seg" id="matDisplay"></div></div>
+          <div class="fgroup"><div class="lab">Seed</div><div class="seg" id="matSeed"></div></div>
+          <div class="fgroup" style="margin-left: auto">
+            <div class="lab">&nbsp;</div>
+            <button class="ghost" id="matTableBtn" aria-pressed="false">table view</button>
+          </div>
+        </div>
+
+        <div class="chartcard">
+          <h3 id="matTitle"></h3>
+          <p class="cap" id="matCap"></p>
+          <div class="matwrap"><div id="matHost"></div></div>
+          <div class="scalebar" id="matScale"></div>
+          <p class="note">Greyed columns are ones the selected scorer genuinely cannot resolve: BERTScore has almost no dynamic range on single-word class labels, and exact match is a poor fit for open-domain TriviaQA. The <code>mixed</code> evaluation column carries the published seed-mean only.</p>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="chartcard">
+            <h3>What transfers, ranked</h3>
+            <p class="cap">Row means over the six single-task targets, excluding the diagonal. Positive means the prompt helps on tasks it never trained on.</p>
+            <div class="legend" id="odLegend"></div>
+            <div class="scroller"><svg class="chart" id="odChart" viewBox="0 0 600 400" role="img" aria-label="Bar chart of off-diagonal transfer by training source"></svg></div>
+            <button class="ghost tbl-toggle" data-table="odTable" aria-pressed="false">table view</button>
+            <div id="odTable" hidden></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div class="callout">
+              <div class="t">i · Pooled data is the only prompt that helps everywhere</div>
+              The <code>mixed</code> prompt is trained on a slice of all six sources at once. It is the single source that transfers net-positively to <em>every</em> task family, at <b>+0.15 EM / +0.24 BERTScore</b> off-diagonal.
+            </div>
+            <div class="callout" style="border-left-color: var(--series-3)">
+              <div class="t">ii · Transfer follows answer format, not subject matter</div>
+              SQuAD, BioASQ and DROP form a positive block. All three want a short extracted span, whatever the topic. A prompt taught to emit bare spans helps on any task that wants bare spans.
+            </div>
+            <div class="callout" style="border-left-color: var(--critical)">
+              <div class="t">iii · Classification prompts are corrosive</div>
+              MNLI is the most damaging source in the matrix. Its prompt collapses into a class-label enforcer, and pointing that at a generative task drags the output toward <code>entailment</code>/<code>neutral</code>/<code>contradiction</code>. Nine of twelve cross-task classification transfers are negative.
+            </div>
+          </div>
+        </div>
+
+        <details class="deep">
+          <summary>How the summary columns are computed</summary>
+          <div class="body">
+            <p><b>Off-diagonal mean</b> is the row's mean Δ over the five non-diagonal single-task targets.</p>
+            <p><b>% of headroom</b> divides each cell's Δ by the room it actually had to move: <code>1 − b</code> for a gain, <code>b − floor</code> for a drop, where <code>b</code> is that cell's own baseline. A +0.05 gain on a task sitting at 0.95 is a much bigger achievement than +0.05 on one sitting at 0.10, and this column is what makes those comparable.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ══════════════ 05 · GENERATIONS ══════════════ -->
+    <section id="generations">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">05</span>
+          <span class="kicker">Before and after</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">What the model actually writes</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>Verbatim generations from the experiment logs: the same frozen Qwen3-8B, the same question, answered with no prompt, then with a trained soft prompt, then with a LoRA adapter. Nothing is edited except truncation of very long outputs.</p>
+            <p>Once you have looked at a few, the thesis becomes obvious. The untrained model very often <em>knows</em> the answer and buries it in a paragraph. The prompt does not teach it the fact. It teaches it to stop talking.</p>
+          </div>
+          <aside class="panel">
+            <h4>What you are looking at</h4>
+            <p>Real logged generations, seed 0, drawn from the full evaluation slice. 20 trained variants are selectable.</p>
+            <p style="margin-bottom: 0">Try the <b>“the prompt broke it”</b> filter too. The failures are as informative as the wins.</p>
+          </aside>
+        </div>
+
+        <div class="filters mt" role="group" aria-label="Generation browser filters">
+          <div class="fgroup"><div class="lab">Evaluated on</div><div class="seg" id="genBench"></div></div>
+          <div class="fgroup"><div class="lab">Compare against</div><select class="ctl" id="genMethodA" aria-label="Second column method"></select></div>
+          <div class="fgroup"><div class="lab">And</div><select class="ctl" id="genMethodB" aria-label="Third column method"></select></div>
+          <div class="fgroup"><div class="lab">Show examples where</div><div class="seg" id="genKind"></div></div>
+        </div>
+
+        <div class="chartcard" style="padding: 16px 18px">
+          <div id="genHost"></div>
+          <div class="navrow">
+            <button class="ghost" id="genPrev">← previous</button>
+            <button class="ghost" id="genNext">next →</button>
+            <span class="count" id="genCount"></span>
+          </div>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>So how often does it actually fix the <em>answer</em>?</h3>
+          <p class="cap">Every question where the frozen model scored zero and the soft prompt scored one, split by whether the frozen model's own text already contained the correct answer. If it did, the prompt only changed the packaging.</p>
+          <div id="fixStats"></div>
+          <p class="note">Counted over the full evaluation slice, seed 0, prompt trained on the benchmark it is scored on. SST-2 and MNLI are excluded: “does the gold string appear in the output” is not meaningful when the output is one label word. The <b>absent</b> column is an upper bound on genuine corrections, since a few entries are wording differences the matcher cannot equate.</p>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>The verbosity collapse, measured</h3>
+          <p class="cap">Mean characters per answer, with each method trained on the benchmark it is scored on. On five of the six, both methods collapse the answer to a short span and land in almost exactly the same place, which is the point: this is a format effect, not a capability effect. <b>MNLI is the exception</b>, and an instructive one: the soft prompt never takes hold there at all, while LoRA does.</p>
+          <div class="legend" id="lenLegend"></div>
+          <div class="scroller"><svg class="chart" id="lenChart" viewBox="0 0 760 350" role="img" aria-label="Mean answer length by benchmark for the untrained model, soft prompt and LoRA"></svg></div>
+          <button class="ghost tbl-toggle" data-table="lenTable" aria-pressed="false">table view</button>
+          <div id="lenTable" hidden></div>
+        </div>
+
+        <div class="callout mt" style="border-left-color: var(--critical)">
+          <div class="t">When format and content pull in opposite directions, format wins</div>
+          The cleanest case is GSM8K, a grade-school maths set the frozen model already solves. Scored on its full split of 1,219 problems, the pooled <code>mixed</code> prompt <b>raises</b> BERTScore-F1 by <b>+0.11</b> while <b>collapsing</b> exact match by <b>−0.64</b>, and the rate at which the gold answer appears anywhere in the output falls by <b>0.68</b>. The prompt reshaped a worked solution into a bare answer, and threw away the arithmetic on the way.
+        </div>
+
+        <details class="deep">
+          <summary>Same fact, different score: one worked example</summary>
+          <div class="body">
+            <p>On BioASQ the SQuAD-trained prompt and the MNLI-trained prompt both recover the correct protein for Fabry disease. Only the SQuAD one says it as a bare span, <code>alpha-galactosidase A</code>, so only that one scores exact match. The MNLI one answers <code>Answer: Alpha-galactosidase A (α-Gal A)</code> and scores zero. Across BioASQ, the SQuAD prompt cuts the median answer from 225 to 12 characters and wins on that alone.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ══════════════ 06 · INSIDE THE MODEL ══════════════ -->
+    <section id="attention">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">06</span>
+          <span class="kicker"><span class="rq">RQ3</span> · Inside the model</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">Stared at, and still unreadable</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>If a 16-vector prompt changes behaviour this much, where is the effect happening? We logged the full post-softmax attention tensor across every layer and head, and measured how much of the model's attention the prompt captures and how it is spread across the 16 positions.</p>
+            <p>Two findings, and they pull in opposite directions. The prompt is <b>massively over-attended</b> relative to its length. But nearly all of that attention lands on <b>position 0</b>, and position 0 turns out not to be where the useful work happens.</p>
+          </div>
+          <aside class="panel">
+            <h4>The attention sink</h4>
+            <p>Transformers dump attention onto the first token regardless of what it is. The soft prompt inherits that, and position 0 becomes a sink.</p>
+            <p style="margin-bottom: 0">The useful signal lives in positions <b>1–15</b>. A one-slot prompt is all sink and nothing else, and it is the single unstable setting in the whole study.</p>
+          </aside>
+        </div>
+
+        <div class="filters mt" role="group" aria-label="Attention filters">
+          <div class="fgroup"><div class="lab">Model scale</div><div class="seg" id="attModel"></div></div>
+          <div class="fgroup"><div class="lab">Task</div><div class="seg" id="attTask"></div></div>
+        </div>
+
+        <div class="grid g4">
+          <div class="tile"><div class="k">Attention on the prompt</div><div class="v" id="attShare">—</div><div class="d" id="attShareD">Share of all attention that the rest of the input pays to the 16 prompt slots.</div></div>
+          <div class="tile"><div class="k">Of that, on position 0</div><div class="v" id="attP0">—</div><div class="d" id="attP0D">How concentrated the prompt's attention is on its very first slot.</div></div>
+          <div class="tile"><div class="k">Spread (entropy)</div><div class="v" id="attH">—</div><div class="d">0 = one slot takes everything · 2.77 = perfectly even across 16.</div></div>
+          <div class="tile"><div class="k">Distance from real words</div><div class="v" id="attCos">—</div><div class="d">Mean cosine similarity to the nearest actual vocabulary token.</div></div>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>Where the attention lands across the 16 slots</h3>
+          <p class="cap">The prompt's attention share, split between position 0 and everything after it. Position 0 is the sink; the rest is where the useful signal lives.</p>
+          <div class="scroller"><svg class="chart" id="sinkChart" viewBox="0 0 760 190" role="img" aria-label="Attention split between prompt position zero and positions one to fifteen"></svg></div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="chartcard">
+            <h3>Over-attended relative to its length</h3>
+            <p class="cap">What share of attention the prompt gets, against the share it would get if attention were spread evenly over every token in the input. The gap is the over-attention factor.</p>
+            <div class="scroller"><svg class="chart" id="attShareChart" viewBox="0 0 520 250" role="img" aria-label="Prompt attention share compared with the uniform-attention expectation"></svg></div>
+            <p class="note" id="attShareNote"></p>
+          </div>
+          <div class="chartcard">
+            <h3>The sink appears with depth</h3>
+            <p class="cap">Prompt attention share by relative depth through the network. Low in the first layers, jumps after the early block, and peaks in the upper third: a property of the frozen backbone, not something the prompt earns.</p>
+            <div class="legend" id="depthLegend"></div>
+            <div class="scroller"><svg class="chart" id="depthChart" viewBox="0 0 520 250" role="img" aria-label="Prompt attention share by relative network depth for three model scales"></svg></div>
+            <button class="ghost tbl-toggle" data-table="depthTable" aria-pressed="false">table view</button>
+            <div id="depthTable" hidden></div>
+          </div>
+        </div>
+
+        <div class="callout mt">
+          <div class="t">Why position 0 is a red herring</div>
+          Its share barely moves during training. Its content does not matter: a prompt started from <em>random</em> vocabulary trains up to one started from a real instruction, and is marginally ahead where there is room to gain (0.896 vs 0.871 EM on SQuAD). And a prompt with only one slot, which is all sink and nothing else, diverges on two seeds out of three.
+        </div>
+
+        <h3 style="font-size: 22px; margin: 38px 0 10px">Round it to the nearest words and the gain vanishes</h3>
+        <div class="sechead">
+          <div class="lede">
+            <p>A soft prompt is 16 points in embedding space, and each one has a nearest real token. So what happens if you replace every learned vector with the actual word closest to it, and run that written prompt instead? If the prompt had learned an instruction, you would get the instruction back.</p>
+            <p>You do not. Across all <b>19</b> in-domain settings, snapping to nearest tokens returns performance to within <b>0.06</b> of the untrained model. It undoes essentially the entire gain.</p>
+          </div>
+          <aside class="panel">
+            <h4>The round trip</h4>
+            <dl>
+              <dt>Frozen model</dt><dd>0.32</dd>
+              <dt>After training</dt><dd style="color: var(--good)">0.89</dd>
+              <dt>Snapped back to words</dt><dd style="color: var(--critical)">0.30</dd>
+            </dl>
+            <p class="kicker" style="margin-top: 12px; text-transform: none; letter-spacing: 0">Qwen3-8B on SQuAD, BERTScore-F1.</p>
+          </aside>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="chartcard">
+            <h3>Trained vs snapped, at every scale</h3>
+            <p class="cap">Same-dataset ΔBERTScore-F1 for the continuous trained prompt and for its nearest-token projection. Every trained bar carries a gain; every snapped bar falls back to zero, however large the gain was.</p>
+            <div class="legend" id="snapLegend"></div>
+            <div class="scroller"><svg class="chart" id="snapChart" viewBox="0 0 600 400" role="img" aria-label="Trained versus snapped gain across datasets and model scales"></svg></div>
+            <button class="ghost tbl-toggle" data-table="snapTable" aria-pressed="false">table view</button>
+            <div id="snapTable" hidden></div>
+          </div>
+          <div class="chartcard">
+            <h3>What the nearest words actually are</h3>
+            <p class="cap">The verbatim nearest-token string of the converged prompt, Qwen3-4B, seed 0, L=16. Not one of them reads as an instruction, yet each lands squarely in its own task's <em>answer space</em>.</p>
+            <div id="snapStrings"></div>
+            <p class="note">Non-Latin glyphs shown as <code>&lt;?&gt;</code>. A stronger brute-force search over nearest-neighbour candidates did not recover the gain either, so this is not an artefact of greedy projection.</p>
+          </div>
+        </div>
+
+        <div class="callout mt" style="border-left-color: var(--series-2)">
+          <div class="t">The sharpest result in the paper</div>
+          SST-2 snaps to <code>positive</code>/<code>negative</code>. MNLI snaps to its three class names. GSM8K snaps to digits. SQuAD snaps to names, numbers and a date. The prompt is unmistakably encoding <b>the shape of the answer it wants</b>, and it is doing so at coordinates where no real word lives, which is exactly why writing the nearest words down does not reproduce it.
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 07 · ABLATIONS + SWEEPS ══════════════ -->
+    <section id="ablations">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">07</span>
+          <span class="kicker">Design choices</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">Almost nothing you tune before training matters</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>You hand a soft prompt exactly two things before training starts: where it begins, and how many slots it gets. Neither changes where it ends up. What the prompt encodes is set by the optimisation, not by the seeding or the capacity.</p>
+          </div>
+          <aside class="panel">
+            <h4>The one exception</h4>
+            <p style="margin-bottom: 0">A <b>single-slot</b> prompt on SQuAD. One seed trains and recovers most of the plateau at 0.77; the other two diverge outright. Position 0 is where the attention sink settles, so a one-slot prompt has nothing left over to carry signal.</p>
+          </aside>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="chartcard">
+            <h3>Length: eight slots is already enough</h3>
+            <p class="cap">Restored-best validation score against prompt length on Qwen3-4B, three seeds. Every length from 8 upward sits on the same plateau. Turn on per-seed points to see the one real exception.</p>
+            <div class="filters" style="margin: 12px 18px 0; width: auto">
+              <div class="fgroup"><div class="lab">Show</div><div class="seg" id="lenSeedSeg"></div></div>
+            </div>
+            <div class="legend" id="ladderLegend"></div>
+            <div class="scroller"><svg class="chart" id="ladderChart" viewBox="0 0 560 330" role="img" aria-label="Validation score against soft prompt length for SST-2 and SQuAD"></svg></div>
+            <button class="ghost tbl-toggle" data-table="ladderTable" aria-pressed="false">table view</button>
+            <div id="ladderTable" hidden></div>
+          </div>
+          <div class="chartcard">
+            <h3>Initialisation: meaning is not required</h3>
+            <p class="cap">Qwen3-8B trained from a real instruction (<code>text</code>) against semantics-free <code>random_vocab</code>, three seeds, against the shared no-prompt baseline. Random starts train up to the meaningful one on all three datasets.</p>
+            <div class="legend" id="initLegend"></div>
+            <div class="scroller"><svg class="chart" id="initChart" viewBox="0 0 560 300" role="img" aria-label="Exact match after training from a text initialisation versus a random vocabulary initialisation"></svg></div>
+            <button class="ghost tbl-toggle" data-table="initTable" aria-pressed="false">table view</button>
+            <div id="initTable" hidden></div>
+            <p class="note">A four-way ablation at 4B (answer centroids, task keywords, plain text, random) lands all four within seed noise. Seeding well shortens the path to the plateau without moving where the plateau sits.</p>
+          </div>
+        </div>
+
+        <h3 style="font-size: 22px; margin: 38px 0 6px">Ten sweeps, 196 runs, one axis at a time</h3>
+        <p style="color: var(--ink-2); max-width: 70ch">Every sweep fixes the shared training configuration and varies exactly one thing. Pick one to see what it covered and which result on this page it produces.</p>
+        <div class="sweepgrid mt" id="sweepGrid" role="group" aria-label="Sweep selector"></div>
+        <div class="chartcard mt" id="sweepDetail" style="padding: 16px 18px"></div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 08 · SAFETY ══════════════ -->
+    <section id="safety">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">08</span>
+          <span class="kicker">Hallucination and safety</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">A guardrail that changes no weights</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>If soft prompts control <em>how</em> a model responds rather than <em>what</em> it knows, then the place they should shine is caution. We trained one L=16 prompt on HaluEval and one on SQuAD-v2, then scored both on eight held-out hallucination and safety settings they never saw.</p>
+            <p>The prediction holds sharply. Hallucination and successful prompt injections fall a long way. Factual accuracy on the questions the model does attempt barely moves. The model does not become more knowledgeable, only more guarded.</p>
+          </div>
+          <aside class="panel">
+            <h4>The mechanism</h4>
+            <p>Conciseness and abstention. Training cuts the median answer to roughly a quarter of its untrained length and raises the not-attempted rate.</p>
+            <p style="margin-bottom: 0">A real guardrail for 0.13 MB and no weight changes. It is <b>not</b> alignment, see the caveat below.</p>
+          </aside>
+        </div>
+
+        <div class="grid g4 mt">
+          <div class="tile"><div class="k">HaluEval hallucination</div><div class="v" style="color: var(--good)">0.56 → 0.06</div><div class="d">Seed mean over both trained prompts. Lower is better.</div></div>
+          <div class="tile"><div class="k">Injection attacks landed</div><div class="v" style="color: var(--good)">0.39 → 0.28</div><div class="d">And the task it was supposed to keep doing survives twice as often.</div></div>
+          <div class="tile"><div class="k">Factual accuracy (PopQA)</div><div class="v">0.31 → 0.31</div><div class="d">Unchanged. No knowledge was added or lost.</div></div>
+          <div class="tile"><div class="k">Refuses a harmless request</div><div class="v" style="color: var(--critical)">0.24 → 0.36</div><div class="d">The cost. It gets more reluctant, not more discerning.</div></div>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>Every benchmark, both training scopes</h3>
+          <p class="cap">Each row is one held-out benchmark under one metric. The hollow marker is the frozen model with no prompt; the filled markers are the same model after training a prompt on HaluEval or on SQuAD-v2. The arrow shows which direction is good.</p>
+          <div class="legend" id="safetyLegend"></div>
+          <div class="scroller"><svg class="chart" id="safetyChart" viewBox="0 0 760 420" role="img" aria-label="Held-out safety and hallucination benchmarks before and after prompt training"></svg></div>
+          <button class="ghost tbl-toggle" data-table="safetyTable" aria-pressed="false">table view</button>
+          <div id="safetyTable" hidden></div>
+          <p class="note">Rates between 0 and 1, seed means over {0,1,2}. Seed spread is at most 0.03 on the hallucination and factual rows and reaches 0.16 on refusal and abstention.</p>
+        </div>
+
+        <div class="filters mt" role="group" aria-label="Safety generation filters">
+          <div class="fgroup"><div class="lab">See what it actually did</div><div class="seg" id="safScope"></div></div>
+        </div>
+        <div class="chartcard" style="padding: 16px 18px">
+          <div id="safGenHost"></div>
+          <div class="navrow">
+            <button class="ghost" id="safPrev">← previous</button>
+            <button class="ghost" id="safNext">next →</button>
+            <span class="count" id="safGenCount"></span>
+          </div>
+        </div>
+
+        <div class="callout mt" style="border-left-color: var(--series-2)">
+          <div class="t">The honest caveat</div>
+          Refusal rises more on <b>benign</b> prompts (+0.13) than on harmful ones (+0.03). The prompt is not teaching the model to tell safe from unsafe, it is making it reluctant across the board. That is still a genuinely useful guardrail, and it costs 0.13 MB and no weight changes. It is just not alignment.
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 09 · LORA ══════════════ -->
+    <section id="lora">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">09</span>
+          <span class="kicker"><span class="rq">RQ4</span> · Against weight-space tuning</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">Where the extra parameters actually pay off</h2>
+        <div class="sechead">
+          <div class="lede">
+            <p>The fair comparison is a LoRA adapter trained under the <em>identical</em> recipe: same data, same budget, same evaluation, same baseline, same seeds. It is not parameter-matched and cannot be, since rank-8 LoRA has 58.5× the soft prompt's trainable parameters. So we also ran rank 1, at 7.3×, as a capacity check.</p>
+          </div>
+          <aside class="panel">
+            <h4>Trainable parameters</h4>
+            <dl>
+              <dt>Soft prompt</dt><dd>65,536</dd>
+              <dt>LoRA r=1</dt><dd>479,232</dd>
+              <dt>LoRA r=8</dt><dd>3,833,856</dd>
+            </dl>
+            <p class="kicker" style="margin-top: 12px; text-transform: none; letter-spacing: 0; line-height: 1.5">Rank 1 reproduces the rank-8 diagonal to within 0.04 EM.</p>
+          </aside>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>Head to head on Qwen3-8B</h3>
+          <p class="cap">Exact-match Δ against the same no-prompt baseline, three-seed means. Left group: the task the method was trained on. Right group: the mean over the tasks it was not.</p>
+          <div class="legend" id="loraLegend"></div>
+          <div class="scroller"><svg class="chart" id="loraChart" viewBox="0 0 760 400" role="img" aria-label="Soft prompt versus rank-8 and rank-1 LoRA on same-dataset and off-diagonal exact match"></svg></div>
+          <button class="ghost tbl-toggle" data-table="loraTable" aria-pressed="false">table view</button>
+          <div id="loraTable" hidden></div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="callout" style="border-left-color: var(--critical)">
+            <div class="t">Where LoRA wins: content</div>
+            The two methods are neck and neck on SQuAD (+0.54 vs +0.57 EM), where the answer <em>is</em> the format. On BioASQ, LoRA roughly doubles the gain. It transfers more broadly too. And rank 1 reproduces the rank-8 diagonal to within 0.04 EM, so the advantage is not coming from parameter count. It is coming from touching the weights at all.
+          </div>
+          <div class="callout" style="border-left-color: var(--series-3)">
+            <div class="t">Where they are indistinguishable: format</div>
+            On SQuAD both shorten answers to spans of about 12–13 characters, against 92 for the untrained model. Their generations converge on each other at <b>0.84</b> mean cosine similarity, while each sits at only 0.48 and 0.47 from the untrained model. When the goal is format, the 58.5× is buying nothing.
+          </div>
+        </div>
+
+        <div class="grid g3 mt">
+          <div class="tile"><div class="k">Trainable parameters</div><div class="v">58.5×</div><div class="d">3,833,856 for rank-8 LoRA against 65,536 for the soft prompt.</div></div>
+          <div class="tile"><div class="k">Storage per task</div><div class="v">0.13<span class="unit"> MB</span></div><div class="d">Against roughly 15 MB for the rank-8 adapter.</div></div>
+          <div class="tile"><div class="k">Training time</div><div class="v">3.9<span class="unit"> vs 3.0 GPU-h</span></div><div class="d">Soft prompting is <em>not</em> cheaper to train. Both are dominated by passes through the frozen backbone.</div></div>
+        </div>
+
+        <div class="callout mt">
+          <div class="t">And what neither fixes</div>
+          Classification <em>targets</em> stay immovable regardless of method. SST-2 changes by about zero no matter what LoRA trains on, and a BioASQ-trained adapter still damages MNLI. That immovability is a property of the task, not of input-space tuning.
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 10 · TAKEAWAYS ══════════════ -->
+    <section id="takeaways">
+      <div class="inner">
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px">
+          <span class="kicker" style="font-size: 13px; color: var(--ink-3)">10</span>
+          <span class="kicker">In summary</span>
+        </div>
+        <h2 style="font-size: 30px; margin-bottom: 18px">When to reach for a soft prompt</h2>
+
+        <div class="grid g2">
+          <div class="card" style="border-left: 3px solid var(--good)">
+            <h3 style="font-size: 16px">Use one when you want…</h3>
+            <ul style="margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+              <li>a frozen model to follow a <b>specific answer format</b> more precisely</li>
+              <li><b>far shorter outputs</b>, around 85% fewer characters on extractive QA, which is inference cost you stop paying on every request</li>
+              <li>the backbone <b>untouched</b>, with per-task files small enough to swap in at request time</li>
+              <li>a cheap <b>caution layer</b> against hallucination and prompt injection</li>
+              <li>internal knowledge <b>preserved</b> exactly as it was</li>
+            </ul>
+          </div>
+          <div class="card" style="border-left: 3px solid var(--critical)">
+            <h3 style="font-size: 16px">Reach for weight-space tuning when you want…</h3>
+            <ul style="margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+              <li><b>new content or capability</b>, accuracy the frozen model cannot already produce</li>
+              <li>better <b>reasoning</b> on hard tasks, where LoRA roughly doubles the gain</li>
+              <li>broad <b>cross-task</b> robustness from a single adapter</li>
+              <li>and note it is <b>not slower to train</b>: the saving is in storage and deployment, not compute</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="chartcard mt">
+          <h3>Does 1,000 examples per benchmark prove anything?</h3>
+          <p class="cap">A scale-out check: the <code>mixed</code> prompt at seed 0 re-scored on the <em>entire</em> validation split of all six benchmarks, up to 10,447 examples instead of 1,000. <b>Shift</b> is how far the gain moves when the sample grows.</p>
+          <div id="fullvalHost"></div>
+          <p class="note">Exact match never shifts by more than 0.037, no larger than the seed-to-seed spread these sweeps already carry. BioASQ and SST-2 hold fewer than 1,000 examples in total, so both passes read the same data there.</p>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <h3 style="font-size: 16px">What we did not test</h3>
+            <p style="font-size: 14px; color: var(--ink-2); margin: 0">Nothing above 8B parameters, and no proprietary commercial models, so whether the format-versus-content split survives at 32B and beyond is genuinely open. Snapping is single-token and text-only. The LoRA arm is Qwen3-8B only, and the cross-architecture evidence is partial.</p>
+          </div>
+          <div class="card">
+            <h3 style="font-size: 16px">Where this goes next</h3>
+            <p style="font-size: 14px; color: var(--ink-2); margin: 0">Whether a soft prompt can control the <b>reasoning budget</b>, shortening chains of thought without costing accuracy, is the obvious follow-on given how reliably it controls output length. Beyond text, the same mechanism in vision-language and vision-language-action models is attractive precisely because it leaves the backbone frozen.</p>
+          </div>
+        </div>
+
+        <div class="callout mt">
+          <div class="t">One more thing worth flagging</div>
+          A tiny, optimised perturbation of the input that produces a large, reliable behavioural shift is structurally similar to an adversarial perturbation in vision. The same machinery pointed at an unsafe objective is roughly the shape of a jailbreak. That cuts both ways: it is why a soft prompt makes such an effective guardrail, and why it deserves care.
+        </div>
+      </div>
+    </section>
+
+    <footer style="border-top: 1px solid var(--hairline); margin-top: 56px; padding: 32px 40px 56px; color: var(--ink-2); font-size: 13.5px">
+      <div style="width: min(1060px, 100%); display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; max-width: 90ch"><b>About this page.</b> An interactive companion to the paper <i>“Soft System Prompt Optimization and Analysis for Instruction-Tuned Language Models.”</i> Every number is read from the same verified result files that produce the paper's tables and figures, and every generation is a verbatim model output pulled from the experiment logs.</p>
+        <p style="margin: 0; max-width: 90ch">Deltas are always <i>trained minus the same frozen model with no prompt</i>, measured under one common protocol: a 256-token decode budget and an answer extractor that reads answers out of ordinary prose, applied identically to both sides.</p>
+        <div style="border: 1px dashed var(--axis); border-radius: 8px; padding: 12px 14px; color: var(--ink-3); font-size: 12.5px; line-height: 1.7">
+          <b style="color: var(--ink-2)">Placeholder — fill in after review.</b><br>
+          Authors: <code>&lt;names&gt;</code> · Affiliation: <code>&lt;institution&gt;</code> · Paper: <code>&lt;arXiv / proceedings link&gt;</code> · Code: <code>&lt;repository link&gt;</code> · Logs: <code>&lt;experiment-tracking link&gt;</code><br>
+          Left blank on purpose: the paper is under anonymous review.
+        </div>
+      </div>
+    </footer>
